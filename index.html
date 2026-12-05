@@ -72,6 +72,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <div class="lbl-row"><span class="lbl" id="courseLbl">Deine Plätze</span><button class="linkbtn" id="locBtn">Nach Entfernung</button></div>
       <div id="courseList" style="display:flex;flex-direction:column;gap:8px"></div>
     </div>
+    <button class="crow tpl" id="bagBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21l5-18M10 21l4-14M15 21l3-10"/></svg></span><span><b>Meine Schläger</b><small id="bagSub"></small></span></button>
     <div class="sect">
       <span class="lbl">Neuen Platz laden</span>
       <form class="search" id="searchForm" autocomplete="off">
@@ -80,6 +81,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       </form>
       <div id="searchOut" style="display:flex;flex-direction:column;gap:8px"></div>
     </div>
+    <p class="note" id="ver" style="text-align:center;margin-top:18px;opacity:.7">Version 5.12.2026 · v7</p>
   </section>
 
   <style>
@@ -176,15 +178,19 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
   .hole-tag em{font-style:normal;color:var(--go2);margin-left:6px}
   .icon-btn{width:44px;height:44px;display:flex;align-items:center;justify-content:center}
   .icon-btn svg{width:20px;height:20px}
-  .course{flex:1;position:relative;overflow:hidden;touch-action:manipulation;cursor:crosshair;background:#17421e}
+  .course{flex:1;position:relative;overflow:hidden;touch-action:none;cursor:crosshair;background:#17421e}
+  .zreset{position:absolute;right:10px;top:10px;z-index:5;display:none;min-width:44px;height:36px;padding:0 12px;border-radius:999px;background:rgba(15,23,42,.85);border:1px solid var(--line);font-weight:900;font-size:.8rem}
+  .zreset.on{display:block}
+  .zhint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:5;padding:5px 12px;border-radius:999px;background:rgba(15,23,42,.8);font-size:.72rem;font-weight:700;color:#cbd5e1;pointer-events:none;transition:opacity .4s}
   #courseSvg{position:absolute;inset:0;width:100%;height:100%;display:block}
-  .banner{height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+  .banner{height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
   .banner b{display:block;font-size:1.6rem;font-weight:900;letter-spacing:-.03em;line-height:1}
   .banner span{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:5px 12px;font-size:.82rem;font-weight:700;border-radius:999px;background:var(--card)}
   .banner span:empty{display:none}
+  .banner span strong{font-weight:900;color:#fff}
   .banner i{width:9px;height:9px;border-radius:50%;display:inline-block}
   .banner.pop b{animation:pop 1.7s cubic-bezier(.2,1,.3,1) forwards}
-  @keyframes pop{0%{font-size:3.4rem;transform:scale(1.5);opacity:0}14%{font-size:3.4rem;transform:scale(1);opacity:1}62%{font-size:3.4rem}100%{font-size:1.6rem}}
+  @keyframes pop{0%{font-size:2.8rem;transform:scale(1.5);opacity:0}14%{font-size:2.8rem;transform:scale(1);opacity:1}62%{font-size:2.8rem}100%{font-size:1.6rem}}
   .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:20}
   .flash.go{animation:flash .6s ease-out}
   @keyframes flash{0%{opacity:0}6%{opacity:1}18%{opacity:1}100%{opacity:0}}
@@ -196,6 +202,29 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
   .tool.ob{color:#fca5a5}.tool.in{color:var(--go2)}
   .landing{animation:land .45s cubic-bezier(.2,1.5,.4,1)}
   @keyframes land{0%{transform:scale(0)}100%{transform:scale(1)}}
+  .dstrip{display:flex;flex-direction:column;gap:6px;padding:2px 10px 10px}
+  .dstrip:empty{display:none}
+  .drow{display:grid;gap:6px}
+  .drow.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .drow.h{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
+  .db{border-radius:12px;background:var(--card);padding:5px 6px 6px;text-align:center;border:1px solid var(--line)}
+  .db small{display:block;font-size:.62rem;font-weight:800;color:var(--mute);letter-spacing:.01em}
+  .db b{display:block;font-size:1.35rem;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+  .db b em{font-style:normal;font-size:.7rem;color:var(--mute);margin-left:2px}
+  .db.gr{background:rgba(34,197,94,.14);border-color:rgba(74,222,128,.35)}.db.gr b{color:#dcfce7}
+  .db.mid{background:rgba(34,197,94,.3);border-color:var(--go2)}.db.mid b{font-size:1.6rem;color:#fff}
+  .db.wa{background:rgba(14,116,144,.25);border-color:rgba(56,189,248,.4)}.db.wa b{color:#e0f2fe;font-size:1.05rem}
+  .db.bu{background:rgba(161,131,74,.25);border-color:rgba(243,229,171,.35)}.db.bu b{color:#fff7e0;font-size:1.05rem}
+  .db.tp{background:rgba(250,204,21,.14);border-color:rgba(250,204,21,.35)}.db.tp b{color:#fde68a;font-size:1rem}
+  .dg{display:inline-flex;align-items:baseline;gap:4px;padding:5px 10px;border-radius:12px;background:var(--card);font-size:.72rem;color:var(--mute);font-weight:700}
+  .dg b{font-size:1rem;color:var(--ink);font-weight:900}
+  .dg.pin{background:rgba(34,197,94,.18)}.dg.pin b{color:#bbf7d0}
+  .dg.tip{background:rgba(250,204,21,.16)}.dg.tip b{color:#fde68a;font-size:.85rem}
+  .tool.gps{color:#7dd3fc}
+  .clubs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .club{min-height:52px;border-radius:14px;background:var(--card);border:2px solid var(--line);font-weight:900;font-size:.95rem}
+  .club.sug{border-color:#facc15}
+  .club.on{background:rgba(34,197,94,.2);border-color:var(--go2)}
   .loading{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#cbd5e1;font-weight:700;font-size:.9rem;pointer-events:none}
   .loading.on{display:flex}
   </style>
@@ -207,18 +236,23 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
         <div style="width:44px"></div>
       </div>
       <div class="banner" id="banner"><b id="bannerBig">Schlag 1</b><span id="bannerSub"></span></div>
+      <div class="dstrip" id="dstrip"></div>
     </div>
     <div class="course" id="course">
       <svg id="courseSvg" viewBox="0 36 400 590" preserveAspectRatio="xMidYMid meet" aria-label="Golfbahn: tippe, wo der Ball liegt">
         <g id="art"></g>
+        <g id="dist"></g>
         <g id="shots"></g>
         <g id="pulse"><circle r="14" fill="none" stroke="#facc15" stroke-width="2.5"><animate attributeName="r" values="7;22;7" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;.15;1" dur="1.6s" repeatCount="indefinite"/></circle><circle r="5" fill="#fff" stroke="#0f172a" stroke-width="1.5"/></g>
       </svg>
       <div class="loading" id="loading">Bahn wird gezeichnet …</div>
+      <button class="zreset" id="zreset" aria-label="Zoom zurücksetzen">1×</button>
+      <div class="zhint" id="zhint">Mit zwei Fingern zoomen</div>
     </div>
     <div class="flash" id="flash"></div>
     <div class="tools">
       <button class="tool" id="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Zurück</button>
+      <button class="tool gps" id="gpsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg><span id="gpsLbl">Hier (GPS)</span></button>
       <button class="tool ob" id="ob"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>Aus (OB)</button>
       <button class="tool in" id="holed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 20V4l9 4-9 4"/><ellipse cx="12" cy="20" rx="7" ry="1.6"/></svg>Eingelocht</button>
     </div>
@@ -370,9 +404,13 @@ const DB = (() => {
   };
 })();
 
-const newRound = (course, seq, name) => ({course, seq, name, date: new Date().toLocaleDateString('de-DE', {weekday:'long', day:'numeric', month:'long'}), holes: Array(seq ? seq.length : 18).fill(null)});
+const newRound = (course, seq, name) => ({id: Date.now(), course, seq, name, date: new Date().toLocaleDateString('de-DE', {weekday:'long', day:'numeric', month:'long'}), holes: Array(seq ? seq.length : 18).fill(null)});
 let S = (() => { try { return JSON.parse(localStorage.getItem(KEY)); } catch(e){ return null; } })() || {round: null, history: []};
-S.history = S.history || []; S.parOv = S.parOv || {};
+S.history = S.history || []; S.parOv = S.parOv || {}; S.clubLog = S.clubLog || [];
+const ALL_CLUBS = ['Driver','Holz 3','Holz 5','Holz 7','Hybrid 3','Hybrid 4','Hybrid 5','Eisen 3','Eisen 4','Eisen 5','Eisen 6','Eisen 7','Eisen 8','Eisen 9','PW','GW','SW','LW'];
+S.bag = S.bag || ['Driver','Holz 3','Hybrid 4','Eisen 5','Eisen 6','Eisen 7','Eisen 8','Eisen 9','PW','GW','SW'];
+if (S.askClub === undefined) S.askClub = true;
+if (S.round && !S.round.id) S.round.id = Date.now();
 if (S.round && !('seq' in S.round)){
   const C = {'gk-AB':['A','B'], 'gk-CA':['C','A'], 'gk-CB':['C','B']}[S.round.course];
   if (C){ S.round.seq = C.flatMap(l => Array.from({length:9}, (_, k) => l + (k + 1))); S.round.name = 'Gut Kaden ' + C.join('+'); S.round.course = 'gk'; }
@@ -410,6 +448,7 @@ function renderStart(){
   $('resumeBox').innerHTML = open ? `<button class="crow resume" data-a="resume"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l12 8-12 8z"/></svg></span><span><b>Runde fortsetzen</b><small>${esc(r.name)} · ${r.holes.filter(h => h && h.done).length} von ${r.holes.length} Löchern</small></span></button>` : '';
   const list = Object.values(COURSES).map(c => ({c, d: here && c.lat ? km(here, c) : null}));
   list.sort((a, b) => a.d != null && b.d != null ? a.d - b.d : a.c.name.localeCompare(b.c.name, 'de'));
+  $('bagSub').textContent = `${S.bag.length} im Bag` + (clubAvg().length ? ' · Weiten aus ' + S.clubLog.length + ' Schlägen' : '');
   $('courseLbl').textContent = here ? 'Deine Plätze · nach Entfernung' : 'Deine Plätze';
   $('locBtn').style.display = here ? 'none' : '';
   const pin = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20V4l9 4-9 4"/></svg>';
@@ -421,6 +460,7 @@ function locate(){
   try { navigator.geolocation.getCurrentPosition(p => { here = {lat: p.coords.latitude, lon: p.coords.longitude}; if (view === 'start') renderStart(); }, () => {}, {timeout: 8000, maximumAge: 600000}); } catch(e){}
 }
 $('locBtn').addEventListener('click', locate);
+$('bagBtn').addEventListener('click', () => { sheetReturn = null; bagSheet(); });
 
 $('courseList').addEventListener('click', e => { const b = e.target.closest('[data-course]'); if (b) pickCourse(b.dataset.course); });
 $('resumeBox').addEventListener('click', e => { if (e.target.closest('[data-a="resume"]')) goHome(); });
@@ -624,9 +664,9 @@ function processOSM(meta, rings, els){
     z += items.filter(i => i.c === 'bunker' && poly(i)).map(i => P2(i.z, i)).join('');
     const ri = it => ({c: it.c, z: it.z, p: it.c === 'tree' ? [it.p[0].map(Math.round)] : rnd(it.p)});
     const tp = T(tee), pp = T(end);
-    holes[h.id] = {id: h.id, label: h.label, par: h.par, parEst: h.parEst, est, scale: s, tee: [Math.round(tp[0]), Math.round(tp[1])], pin: [Math.round(pp[0]), Math.round(pp[1])], b: pathD(course.map(T)), z, items: items.map(ri), bnd: rnd(course.map(T))};
+    holes[h.id] = {id: h.id, label: h.label, par: h.par, parEst: h.parEst, est, scale: s, geo: {la: lat0, lo: lon0, tx: tee[0], ty: tee[1], fx, fy, s, cx, ty0: teeY}, tee: [Math.round(tp[0]), Math.round(tp[1])], pin: [Math.round(pp[0]), Math.round(pp[1])], b: pathD(course.map(T)), z, items: items.map(ri), bnd: rnd(course.map(T))};
   }
-  return {id: meta.id, name: meta.name, place: meta.place, lat: lat0, lon: lon0, loops, holes, v: 1};
+  return {id: meta.id, name: meta.name, place: meta.place, lat: lat0, lon: lon0, loops, holes, v: 2};
 }
 
 /* ---------- Bahn zeichnen (für neu geladene Plätze) ---------- */
@@ -702,6 +742,34 @@ async function holeImage(c, h){
   return (URLS[key] = blob ? URL.createObjectURL(blob) : '');
 }
 
+/* ---------- GPS ---------- */
+const geoView = (g, lat, lon) => { const mx = (lon - g.lo) * Math.cos(g.la * Math.PI / 180) * 111320, my = (lat - g.la) * 110540, dx = mx - g.tx, dy = my - g.ty;
+  return {x: g.cx + (dx * g.fy - dy * g.fx) * g.s, y: g.ty0 - (dx * g.fx + dy * g.fy) * g.s}; };
+const meters = (a, b) => km(a, b) * 1000;
+let lastFix = null, fixBusy = null;
+function getFix(fresh){
+  if (fixBusy && !fresh) return fixBusy;
+  return (fixBusy = new Promise(res => {
+    if (!navigator.geolocation){ fixBusy = null; return res(null); }
+    try { navigator.geolocation.getCurrentPosition(p => { lastFix = {lat: p.coords.latitude, lon: p.coords.longitude, acc: Math.round(p.coords.accuracy), t: Date.now()}; fixBusy = null; res(lastFix); },
+      () => { fixBusy = null; res(null); }, {enableHighAccuracy: true, timeout: 12000, maximumAge: fresh ? 0 : 4000}); } catch(e){ fixBusy = null; res(null); }
+  }));
+}
+const holeScale = i => { const d = hdef(i); return d ? (d.geo ? d.geo.s : d.scale) : null; };
+const teeOf = i => { const d = hdef(i); if (d) return {x: d.tee[0], y: d.tee[1]}; const h = S.round.holes[i]; return HOLES[h ? h.par : 4].tee; };
+function shotDist(i, k){
+  const h = S.round.holes[i], s = h && h.shots[k]; if (!s || s.lie === 'Aus (OB)') return null;
+  let o = null; for (let j = k - 1; j >= 0; j--) if (h.shots[j].lie !== 'Aus (OB)'){ o = h.shots[j]; break; }
+  if (!o){ const t = teeOf(i); o = {x: t.x, y: t.y, gps: h.teeGps}; }
+  if (s.gps && o.gps && s.gps.acc <= 30 && o.gps.acc <= 30){ const d = meters(o.gps, s.gps); if (d < 650) return Math.round(d); }
+  const sc = holeScale(i); return sc ? Math.round(Math.hypot(s.x - o.x, s.y - o.y) / sc) : null;
+}
+function teeFix(i){
+  getFix().then(f => { const h = S.round && S.round.holes[i]; if (!f || !h || h.shots.length) return;
+    const d = hdef(i); if (d && d.geo){ const v = geoView(d.geo, f.lat, f.lon); if (Math.hypot(v.x - d.tee[0], v.y - d.tee[1]) / d.geo.s > 90) return; }
+    h.teeGps = f; save(); });
+}
+
 /* ---------- Statistik-Helfer ---------- */
 function stats(h){
   const pen = h.shots.reduce((a,s) => a + (s.pen||0), 0);
@@ -741,11 +809,11 @@ function openPar(i){
   $('parCards').innerHTML = [3,4,5].map(p => `<button class="pcard" data-par="${p}"><svg viewBox="0 0 400 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${HOLES[p].art}</svg><span>Par ${p}</span></button>`).join('');
   closeSheet(); show('par');
 }
-function startHole(par){ S.round.holes[idx] = {par, shots:[], putts:null, done:false}; save(); enterPlay(true); }
+function startHole(par){ S.round.holes[idx] = {par, shots:[], putts:null, done:false}; save(); teeFix(idx); enterPlay(true); }
 function startCourseHole(i){
   idx = i; const h = hdef(i);
   S.round.holes[i] = {par: parFor(S.round.course, h.id, h.par), hid: h.id, shots:[], putts:null, done:false};
-  save(); closeSheet(); enterPlay(true);
+  save(); closeSheet(); teeFix(i); enterPlay(true);
 }
 
 /* ---------- Bahn ---------- */
@@ -760,9 +828,11 @@ async function buildDef(){
 const def = () => CUR;
 async function enterPlay(flash){
   await buildDef();
+  VB = Object.assign({}, BASE); ZK = 1; $('courseSvg').setAttribute('viewBox', '0 36 400 590'); $('zreset').classList.remove('on');
   $('art').innerHTML = CUR.art;
   $('holeTag').innerHTML = `Loch ${esc(label(idx))}<em>Par ${H().par}</em>`;
   show('play'); drawShots(); banner(true);
+  const zh = $('zhint'); if ((S.zHints = (S.zHints || 0)) < 4){ S.zHints++; zh.style.opacity = 1; setTimeout(() => { zh.style.opacity = 0; }, 3500); } else zh.style.opacity = 0;
   if (flash) camFlash();
   const h = hdef(idx);
   if (h) loadImg(h, idx);
@@ -788,8 +858,9 @@ function banner(pop){
   if (!last) sub = `<i style="background:#facc15"></i>Vom Abschlag – tippe, wo der Ball liegt`;
   else if (last.lie === 'Wasser') sub = `<i style="background:#38bdf8"></i>Wasser · +1 Strafschlag`;
   else if (last.lie === 'Aus (OB)') sub = `<i style="background:#ef4444"></i>Aus · +1, nochmal von dort`;
-  else sub = `<i style="background:${LIE_COLOR[last.lie]}"></i>Liegt: ${last.lie}`;
+  else { const d = shotDist(idx, h.shots.length - 1); sub = `<i style="background:${LIE_COLOR[last.lie]}"></i>${last.club ? esc(last.club) + ' · ' : ''}${last.lie}${d ? ' · <strong>' + d + ' m</strong>' : ''}`; }
   $('bannerSub').innerHTML = sub;
+  drawDistances();
   const b = $('banner'); if (pop){ b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
 }
 function drawShots(animateLast){
@@ -797,12 +868,82 @@ function drawShots(animateLast){
   const pts = [d.tee].concat(h.shots.filter(s => s.lie !== 'Aus (OB)'));
   let out = '';
   for (let i = 1; i < pts.length; i++){ const a = pts[i-1], b = pts[i]; const mx = (a.x + b.x)/2 + (b.y - a.y) * 0.1, my = (a.y + b.y)/2;
-    out += `<path d="M${a.x} ${a.y} Q${mx} ${my} ${b.x} ${b.y}" fill="none" stroke="#fff" stroke-width="2.2" stroke-dasharray="6 6" opacity=".9" stroke-linecap="round"/>`; }
+    out += `<path d="M${a.x} ${a.y} Q${mx} ${my} ${b.x} ${b.y}" fill="none" stroke="#fff" stroke-width="${(2.2 * ZK).toFixed(2)}" stroke-dasharray="${6 * ZK} ${6 * ZK}" opacity=".9" stroke-linecap="round"/>`; }
   const vis = h.shots.map((s,i) => ({s,i})).filter(o => o.s.lie !== 'Aus (OB)');
   vis.forEach((o, k) => { const isLast = animateLast && k === vis.length - 1;
-    out += `<g transform="translate(${o.s.x},${o.s.y})"><g class="${isLast ? 'landing' : ''}"><circle r="11" fill="${LIE_COLOR[o.s.lie]}" stroke="#0f172a" stroke-width="2.5"/><text y="4" text-anchor="middle" font-size="11" font-weight="900" fill="#0f172a">${o.i+1}</text></g></g>`; });
+    out += `<g transform="translate(${o.s.x},${o.s.y}) scale(${ZK.toFixed(3)})"><g class="${isLast ? 'landing' : ''}"><circle r="11" fill="${LIE_COLOR[o.s.lie]}" stroke="#0f172a" stroke-width="2.5"/><text y="4" text-anchor="middle" font-size="11" font-weight="900" fill="#0f172a">${o.i+1}</text></g></g>`; });
   $('shots').innerHTML = out;
-  const o = origin(); $('pulse').setAttribute('transform', `translate(${o.x},${o.y})`);
+  const o = origin(); $('pulse').setAttribute('transform', `translate(${o.x},${o.y}) scale(${ZK.toFixed(3)})`);
+}
+/* ---------- Entfernungen vom Ball ---------- */
+const polyOf = el => { const n = el.getAttribute('d').replace(/[MZ]/g, ' ').trim().split(/\s+/).map(Number), p = []; for (let i = 0; i + 1 < n.length; i += 2) p.push([n[i], n[i+1]]); return p; };
+function rayHits(O, dx, dy, pts, maxT){
+  const ts = [];
+  for (let i = 0; i < pts.length; i++){
+    const a = pts[i], b = pts[(i + 1) % pts.length], ex = b[0] - a[0], ey = b[1] - a[1], den = dx * ey - dy * ex;
+    if (Math.abs(den) < 1e-9) continue;
+    const t = ((a[0] - O.x) * ey - (a[1] - O.y) * ex) / den, u = ((a[0] - O.x) * dy - (a[1] - O.y) * dx) / den;
+    if (t >= 0 && t <= maxT && u >= 0 && u <= 1) ts.push(t);
+  }
+  return ts.sort((x, y) => x - y);
+}
+function drawDistances(){
+  const g = $('dist'), strip = $('dstrip'), sc = holeScale(idx), h = H();
+  g.innerHTML = ''; strip.innerHTML = '';
+  if (!sc || !h || view !== 'play' && view !== 'start') return;
+  const last = h.shots[h.shots.length - 1];
+  if (last && (last.lie === 'Grün' || last.lie === 'Loch')) return;
+  const O = origin(), P = def().pin, L = Math.hypot(P.x - O.x, P.y - O.y); if (L < 3) return;
+  const dx = (P.x - O.x) / L, dy = (P.y - O.y) / L, m = t => Math.round(t / sc);
+  const svg = $('courseSvg'), pt = svg.createSVGPoint(); pt.x = O.x; pt.y = O.y;
+  const at = t => ({x: O.x + dx * t, y: O.y + dy * t});
+  // Grün
+  const gEl = $('art').querySelector('[data-zone="Grün"]');
+  let front = null, back = null;
+  if (gEl){ const gp = polyOf(gEl), hs = rayHits(O, dx, dy, gp, L + 120);
+    if (hs.length >= 2){ front = hs[0]; back = hs[hs.length - 1]; }
+    else { const al = gp.map(p => (p[0] - O.x) * dx + (p[1] - O.y) * dy); front = Math.min(...al); back = Math.max(...al); } }
+  // Hindernisse
+  const hz = [];
+  $('art').querySelectorAll('[data-zone="Wasser"],[data-zone="Fairwaybunker"],[data-zone="Grünbunker"]').forEach(el => {
+    let inside = false; try { inside = el.isPointInFill(pt); } catch(e){} if (inside) return;
+    const pts = polyOf(el), type = el.dataset.zone === 'Wasser' ? 'Wasser' : 'Bunker';
+    const hs = rayHits(O, dx, dy, pts, L + 4);
+    if (hs.length >= 2){ hz.push({type, a: hs[0], b: hs[hs.length - 1], cross: true}); return; }
+    const corr = 20 * sc; let a = Infinity, b = -Infinity, side = 0, near = null, nd = Infinity;
+    pts.forEach(p => { const al = (p[0] - O.x) * dx + (p[1] - O.y) * dy, lat = dx * (p[1] - O.y) - dy * (p[0] - O.x);
+      if (al > 4 && al < L + 4 && Math.abs(lat) < corr){ a = Math.min(a, al); b = Math.max(b, al); side += lat; if (Math.abs(lat) < nd){ nd = Math.abs(lat); near = p; } } });
+    if (near) hz.push({type, a, b, cross: false, side: side > 0 ? 'rechts' : 'links', near});
+  });
+  hz.sort((x, y) => x.a - y.a);
+  const merged = [];
+  hz.forEach(z => { const p = merged.find(q => q.type === z.type && q.cross === z.cross && z.a <= q.b + 4 * sc && (z.cross || q.side === z.side)); if (p){ p.b = Math.max(p.b, z.b); } else merged.push(Object.assign({}, z)); });
+  const water = merged.filter(z => z.type === 'Wasser').slice(0, 3), bunk = merged.filter(z => z.type === 'Bunker').slice(0, Math.max(1, 4 - water.length));
+  const show = water.concat(bunk).filter(z => m(z.a) >= 3).sort((x, y) => x.a - y.a);
+  // Zeichnen
+  let out = `<line x1="${O.x}" y1="${O.y}" x2="${P.x}" y2="${P.y}" stroke="#facc15" stroke-width="${(1.6 * ZK).toFixed(2)}" stroke-dasharray="${2 * ZK} ${5 * ZK}" opacity=".85" stroke-linecap="round"/>`;
+  const tag = (x, y, text, bg, fg) => { const w = text.length * 6.4 + 10; return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${ZK.toFixed(3)})" pointer-events="none"><rect x="${-w/2}" y="-9" width="${w}" height="18" rx="9" fill="${bg}" stroke="rgba(15,23,42,.55)"/><text y="4" text-anchor="middle" font-size="11" font-weight="800" fill="${fg}">${text}</text></g>`; };
+  const off = 16 * ZK, nx = -dy, ny = dx;
+  show.forEach((z, k) => {
+    const bg = z.type === 'Wasser' ? '#0c4a6e' : '#a1834a', fg = z.type === 'Wasser' ? '#e0f2fe' : '#fff7e0';
+    if (z.cross){ const A = at(z.a), B = at(z.b), sgn = k % 2 ? 1 : -1;
+      out += tag(A.x + nx * off * sgn, A.y + ny * off * sgn, String(m(z.a)), bg, fg) + tag(B.x + nx * off * sgn, B.y + ny * off * sgn, String(m(z.b)), bg, fg); }
+    else { const sgn = z.side === 'rechts' ? 1 : -1; out += tag(z.near[0] + nx * 12 * ZK * sgn, z.near[1] + ny * 12 * ZK * sgn, m(z.a) === m(z.b) ? String(m(z.a)) : `${m(z.a)}–${m(z.b)}`, bg, fg); }
+  });
+  if (front != null && front > 0){ const F = at(front), B = at(back);
+    out += tag(F.x - nx * 22 * ZK, F.y - ny * 22 * ZK, String(m(front)), '#14532d', '#dcfce7') + tag(B.x - nx * 22 * ZK, B.y - ny * 22 * ZK, String(m(back)), '#14532d', '#dcfce7'); }
+  g.innerHTML = out;
+  // Leiste: Grün Anfang/Mitte/Ende, nächstes Wasser, nächster Bunker, Tipp
+  const pin = m(L), fr = front != null && front > 0 ? m(front) : null, bk = back != null && back > 0 ? m(back) : null;
+  const nw = merged.filter(z => z.type === 'Wasser' && m(z.a) >= 3)[0], nb = merged.filter(z => z.type === 'Bunker' && m(z.a) >= 3)[0];
+  const where = z => z.cross ? 'auf der Linie' : z.side;
+  let html = `<div class="drow g3"><div class="db gr"><small>Grün Anfang</small><b>${fr ?? '–'}<em>m</em></b></div><div class="db mid"><small>Fahne</small><b>${pin}<em>m</em></b></div><div class="db gr"><small>Grün Ende</small><b>${bk ?? '–'}<em>m</em></b></div></div>`;
+  const tip = clubFor(pin), hz2 = [];
+  if (nw) hz2.push(`<div class="db wa"><small>Wasser · ${where(nw)}</small><b>${m(nw.a) === m(nw.b) ? m(nw.a) : m(nw.a) + ' / ' + m(nw.b)}<em>m</em></b></div>`);
+  if (nb) hz2.push(`<div class="db bu"><small>Bunker · ${where(nb)}</small><b>${m(nb.a) === m(nb.b) ? m(nb.a) : m(nb.a) + ' / ' + m(nb.b)}<em>m</em></b></div>`);
+  if (tip && pin > 30) hz2.push(`<div class="db tp"><small>Caddie-Tipp</small><b>${esc(tip.c)}</b></div>`);
+  if (hz2.length) html += `<div class="drow h">${hz2.join('')}</div>`;
+  strip.innerHTML = html;
 }
 function detect(x, y){
   const svg = $('courseSvg'), pt = svg.createSVGPoint(); pt.x = x; pt.y = y;
@@ -820,18 +961,74 @@ function sideOf(x, y){
   const c = lo === Infinity ? def().tee.x : (lo + hi) / 2;
   return x < c ? 'links' : 'rechts';
 }
-$('courseSvg').addEventListener('click', e => {
-  if (view !== 'play' || sheetKind) return;
-  const svg = $('courseSvg'), ctm = svg.getScreenCTM(); if (!ctm) return;
-  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
-  const p = pt.matrixTransform(ctm.inverse());
-  const x = Math.round(Math.max(6, Math.min(394, p.x))), y = Math.round(Math.max(6, Math.min(714, p.y)));
-  const lie = detect(x, y), h = H();
+function addShotAt(x, y, gps){
+  const lie = detect(x, y), h = H(), my = idx;
   if (lie === 'Aus'){ const o = origin(); h.shots.push({x:o.x, y:o.y, lie:'Aus (OB)', pen:1}); save(); drawShots(); banner(true); camFlash(); return; }
-  h.shots.push({x, y, lie, pen: lie === 'Wasser' ? 1 : 0, side: lie === 'Fairway' ? null : sideOf(x, y)});
-  save(); drawShots(true); camFlash();
-  if (lie === 'Grün'){ setTimeout(puttSheet, 380); banner(false); } else banner(true);
+  const shot = {x, y, lie, pen: lie === 'Wasser' ? 1 : 0, side: lie === 'Fairway' ? null : sideOf(x, y)};
+  if (gps) shot.gps = gps;
+  h.shots.push(shot); save(); drawShots(true); camFlash(); banner(lie !== 'Grün');
+  if (!gps) getFix(true).then(f => { if (!f || S.round.holes[my] !== h || !h.shots.includes(shot) || Date.now() - f.t > 30000) return;
+    const d = hdef(my); if (d && d.geo){ const v = geoView(d.geo, f.lat, f.lon); if (Math.hypot(v.x - shot.x, v.y - shot.y) / d.geo.s > 40) return; }
+    shot.gps = f; save(); if (idx === my && view === 'play' && !sheetKind) banner(false); });
+  const k = h.shots.length - 1;
+  const after = () => { if (lie === 'Grün') puttSheet(); };
+  if (S.askClub) setTimeout(() => clubSheet(k, after), 320); else if (lie === 'Grün') setTimeout(puttSheet, 380);
+}
+const BASE = {x: 0, y: 36, w: 400, h: 590};
+let VB = Object.assign({}, BASE), ZK = 1, zRaf = 0;
+const toSvg = (cx, cy) => { const svg = $('courseSvg'), m = svg.getScreenCTM(), p = svg.createSVGPoint(); p.x = cx; p.y = cy; return p.matrixTransform(m.inverse()); };
+function applyVB(){
+  VB.w = Math.max(BASE.w / 5, Math.min(BASE.w, VB.w)); VB.h = VB.w * BASE.h / BASE.w;
+  const mx = VB.w * 0.25; VB.x = Math.max(-mx, Math.min(400 - VB.w + mx, VB.x)); VB.y = Math.max(-20 - VB.h * 0.1, Math.min(740 - VB.h + VB.h * 0.1, VB.y));
+  if (VB.w >= BASE.w - 0.5) VB = Object.assign({}, BASE);
+  $('courseSvg').setAttribute('viewBox', `${VB.x.toFixed(2)} ${VB.y.toFixed(2)} ${VB.w.toFixed(2)} ${VB.h.toFixed(2)}`);
+  ZK = Math.pow(VB.w / BASE.w, 0.75);
+  $('zreset').classList.toggle('on', VB.w < BASE.w - 1);
+  if (!zRaf) zRaf = requestAnimationFrame(() => { zRaf = 0; if (view === 'play' && S.round && H()){ drawShots(false); drawDistances(); } });
+}
+function resetZoom(){ VB = Object.assign({}, BASE); applyVB(); }
+function zoomAt(cx, cy, factor){ const p0 = toSvg(cx, cy); VB.w = VB.w * factor; applyVB(); const p1 = toSvg(cx, cy); VB.x += p0.x - p1.x; VB.y += p0.y - p1.y; applyVB(); }
+$('zreset').addEventListener('click', e => { e.stopPropagation(); resetZoom(); });
+{
+  const el = $('course'), pts = new Map(); let g = null;
+  const tapAt = (cx, cy) => { if (view !== 'play' || sheetKind) return; const p = toSvg(cx, cy); addShotAt(Math.round(Math.max(6, Math.min(394, p.x))), Math.round(Math.max(6, Math.min(714, p.y))), null); };
+  el.addEventListener('pointerdown', e => {
+    if (e.target.closest('.zreset')) return;
+    try { el.setPointerCapture(e.pointerId); } catch(_){}
+    pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    if (pts.size === 1) g = {mode: 'tap', sx: e.clientX, sy: e.clientY, vb: Object.assign({}, VB), multi: false};
+    else if (pts.size === 2){ const [a, b] = [...pts.values()]; g = {mode: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y), w0: VB.w, p0: toSvg((a.x + b.x) / 2, (a.y + b.y) / 2), multi: true}; $('zhint').style.opacity = 0; }
+  });
+  el.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId) || !g) return; pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    if (g.mode === 'pinch' && pts.size >= 2){ const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      VB.w = g.w0 * g.d0 / Math.max(10, d); applyVB(); const p1 = toSvg(mx, my); VB.x += g.p0.x - p1.x; VB.y += g.p0.y - p1.y; applyVB(); }
+    else if (g.mode !== 'pinch' && pts.size === 1){ const dx = e.clientX - g.sx, dy = e.clientY - g.sy;
+      if (g.mode === 'tap' && Math.hypot(dx, dy) > 9 && VB.w < BASE.w - 1) g.mode = 'pan';
+      if (g.mode === 'pan'){ const k = toSvg(1, 0).x - toSvg(0, 0).x; VB.x = g.vb.x - dx * k; VB.y = g.vb.y - dy * k; applyVB(); } }
+  });
+  const end = e => {
+    if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId);
+    if (g && g.mode === 'tap' && !g.multi && pts.size === 0 && e.type === 'pointerup' && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) <= 9) tapAt(e.clientX, e.clientY);
+    if (pts.size === 1 && g && g.mode === 'pinch'){ const [a] = [...pts.values()]; g = {mode: 'pan', sx: a.x, sy: a.y, vb: Object.assign({}, VB), multi: true}; }
+    if (pts.size === 0) g = null;
+  };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, e.deltaY > 0 ? 1.15 : 1 / 1.15); }, {passive: false});
+  ['gesturestart', 'gesturechange'].forEach(t => el.addEventListener(t, e => e.preventDefault()));
+}
+$('gpsBtn').addEventListener('click', async () => {
+  if (view !== 'play' || sheetKind) return;
+  const d = hdef(idx), lbl = $('gpsLbl');
+  if (!d || !d.geo){ flashMsg('Bei Vorlagen bitte auf die Karte tippen'); return; }
+  lbl.textContent = 'Suche …';
+  const f = await getFix(true); lbl.textContent = 'Hier (GPS)';
+  if (!f){ flashMsg('Kein GPS-Signal – tippe auf die Karte'); return; }
+  const v = geoView(d.geo, f.lat, f.lon);
+  if (v.x < -30 || v.x > 430 || v.y < -30 || v.y > 750){ flashMsg('Du bist nicht auf dieser Bahn'); return; }
+  addShotAt(Math.round(Math.max(6, Math.min(394, v.x))), Math.round(Math.max(6, Math.min(714, v.y))), f);
 });
+function flashMsg(t){ $('bannerSub').innerHTML = `<i style="background:#fca5a5"></i>${esc(t)}`; }
 $('undo').addEventListener('click', () => {
   const h = H();
   if (h.shots.length){ h.shots.pop(); save(); drawShots(); banner(true); camFlash(); }
@@ -853,7 +1050,37 @@ function puttSheet(){
   openSheet('putts', `<h2>Auf dem Grün</h2><p>Wie viele Putts hast du gebraucht?</p>
     <div class="putts">${[1,2,3,4].map(n => `<button class="putt" data-putts="${n}">${n === 4 ? '4+' : n}</button>`).join('')}</div><button class="btn" data-a="unputt">Zurück</button>`);
 }
-function finishHole(){ H().done = true; save(); closeSheet(); resultSheet(); }
+function finishHole(){ const h = H(); h.done = true; logClubs(idx); save(); closeSheet(); resultSheet(); }
+function clubSheet(k, after){
+  const h = H(), s = h.shots[k]; if (!s) return;
+  const sug = k === 0 && h.par > 3 ? 'Driver' : null;
+  openSheet('club', `<h2>Welcher Schläger?</h2><p>Schlag ${k + 1}${shotDist(idx, k) ? ' · ' + shotDist(idx, k) + ' m' : ''}</p>
+    <div class="clubs">${S.bag.map(c => `<button class="club ${c === s.club ? 'on' : c === sug ? 'sug' : ''}" data-club="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <div class="row"><button class="btn" data-club="">Überspringen</button><button class="btn" data-a="bag">Schläger anpassen</button></div>`);
+  clubAfter = after; clubIdx = k;
+}
+let clubAfter = null, clubIdx = 0, sheetReturn = null;
+function bagSheet(){
+  openSheet('bag', `<h2>Meine Schläger</h2><p>Tippe an, was in deinem Bag ist.</p>
+    <div class="clubs">${ALL_CLUBS.map(c => `<button class="club ${S.bag.includes(c) ? 'on' : ''}" data-bag="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <button class="btn" data-a="askclub">${S.askClub ? 'Schläger nach jedem Schlag abfragen: an' : 'Schläger nach jedem Schlag abfragen: aus'}</button>
+    <button class="btn go" data-a="bagdone">Fertig</button>`);
+}
+function logClubs(i){
+  const r = S.round, h = r.holes[i];
+  S.clubLog = S.clubLog.filter(e => !(e.r === r.id && e.h === i));
+  h.shots.forEach((s, k) => { if (s.club && s.lie !== 'Aus (OB)'){ const d = shotDist(i, k); if (d && d > 3) S.clubLog.push({r: r.id, h: i, c: s.club, d}); } });
+  if (S.clubLog.length > 3000) S.clubLog = S.clubLog.slice(-3000);
+}
+function clubAvg(){
+  const by = {}; S.clubLog.forEach(e => { (by[e.c] = by[e.c] || []).push(e.d); });
+  return Object.keys(by).map(c => { const a = by[c].slice().sort((x, y) => x - y), n = a.length; const trim = n >= 5 ? a.slice(Math.floor(n * .1), n - Math.floor(n * .1)) : a;
+    return {c, n, avg: Math.round(trim.reduce((x, y) => x + y, 0) / trim.length), max: a[n - 1]}; });
+}
+function clubFor(dist){
+  const av = clubAvg().filter(x => x.n >= 2 && x.c !== 'Driver'); if (!av.length || !dist) return null;
+  return av.reduce((b, x) => Math.abs(x.avg - dist) < Math.abs(b.avg - dist) ? x : b);
+}
 const ICON = {
   ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>',
   no: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
@@ -865,7 +1092,7 @@ function resultSheet(){
   const h = H(), st = stats(h), last = idx >= S.round.holes.length - 1;
   const nameColor = st.diff < 0 ? 'var(--under)' : st.diff === 0 ? 'var(--go2)' : '#e2e8f0';
   const fw = st.fir === null ? ['neu', ICON.dash, 'Par 3'] : st.fir ? ['ok', ICON.ok, 'Getroffen'] : st.miss === 'links' ? ['no', ICON.left, 'Links verfehlt'] : st.miss === 'rechts' ? ['no', ICON.right, 'Rechts verfehlt'] : ['no', ICON.no, 'Aus (OB)'];
-  const trail = h.shots.map(s => `<span><i style="background:${LIE_COLOR[s.lie]}"></i>${s.lie}</span>`).join('') + (h.putts ? `<span><i style="background:#e2e8f0"></i>${h.putts} Putt${h.putts > 1 ? 's' : ''}</span>` : '');
+  const trail = h.shots.map((s, k) => { const d = shotDist(idx, k); return `<span><i style="background:${LIE_COLOR[s.lie]}"></i>${s.club ? esc(s.club) + ' · ' : ''}${s.lie}${d ? ' · ' + d + ' m' : ''}</span>`; }).join('') + (h.putts ? `<span><i style="background:#e2e8f0"></i>${h.putts} Putt${h.putts > 1 ? 's' : ''}</span>` : '');
   openSheet('result', `
     <div class="res-name" style="color:${nameColor}">${scoreName(st)}</div>
     <div class="res-strokes">Loch ${esc(label(idx))} · ${st.strokes} Schläge auf Par ${h.par}</div>
@@ -883,6 +1110,9 @@ function resultSheet(){
 $('sheet').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.putts){ H().putts = +b.dataset.putts; finishHole(); return; }
+  if ('club' in b.dataset){ const s = H().shots[clubIdx]; if (s){ if (b.dataset.club) s.club = b.dataset.club; else delete s.club; save(); }
+    closeSheet(); banner(false); const f = clubAfter; clubAfter = null; if (f) f(); return; }
+  if (b.dataset.bag){ const c = b.dataset.bag; S.bag = S.bag.includes(c) ? S.bag.filter(x => x !== c) : ALL_CLUBS.filter(x => x === c || S.bag.includes(x)); save(); b.classList.toggle('on'); return; }
   if (b.dataset.setpar){
     const p = +b.dataset.setpar, h = H(), d = hdef(idx); h.par = p;
     if (d){ (S.parOv[S.round.course] = S.parOv[S.round.course] || {})[d.id] = p; }
@@ -903,6 +1133,9 @@ $('sheet').addEventListener('click', e => {
       break;
     case 'home': goHome(); break;
     case 'close': closeSheet(); break;
+    case 'bag': { const f = clubAfter, k = clubIdx; bagSheet(); clubAfter = f; clubIdx = k; sheetReturn = view === 'play' ? 'club' : null; break; }
+    case 'askclub': S.askClub = !S.askClub; save(); b.textContent = S.askClub ? 'Schläger nach jedem Schlag abfragen: an' : 'Schläger nach jedem Schlag abfragen: aus'; break;
+    case 'bagdone': if (sheetReturn === 'club' && view === 'play'){ sheetReturn = null; clubSheet(clubIdx, clubAfter); } else { closeSheet(); renderStart(); } break;
     case 'pick': archive(); doPick(b.dataset.id); break;
     case 'end': archive(); closeSheet(); renderStart(); show('start'); break;
   }
@@ -929,6 +1162,8 @@ function renderStats(){
   const gir = sts.filter(s => s.gir).length, putts = sts.reduce((a,s) => a + s.putts, 0);
   const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
   const missL = firH.filter(s => s.miss === 'links').length, missR = firH.filter(s => s.miss === 'rechts').length;
+  const drives = []; r.holes.forEach((h, i) => { if (h && h.done && h.par > 3 && h.shots[0] && h.shots[0].lie !== 'Aus (OB)'){ const d = shotDist(i, 0); if (d) drives.push(d); } });
+  const ca = clubAvg().sort((a, b) => ALL_CLUBS.indexOf(a.c) - ALL_CLUBS.indexOf(b.c)), cmax = Math.max(1, ...ca.map(x => x.avg));
   const groups = [['Birdie+', sts.filter(s => s.diff < 0).length, '#f87171'], ['Par', sts.filter(s => s.diff === 0).length, '#4ade80'], ['Bogey', sts.filter(s => s.diff === 1).length, '#cbd5e1'], ['Doppel+', sts.filter(s => s.diff >= 2).length, '#64748b']];
   $('statsSub').textContent = `${r.name} · ${done.length} Loch · ${sts.reduce((a,s) => a + s.strokes, 0)} Schläge · ${fmtDiff(sts.reduce((a,s) => a + s.diff, 0))}`;
   body.innerHTML = `
@@ -942,6 +1177,8 @@ function renderStats(){
       <div><strong>${sts.reduce((a,s) => a + s.pen, 0)}</strong><small>Strafschläge</small></div>
     </div>
     ${firH.length ? `<span class="lbl">Fairway verfehlt: ${missL}× links · ${missR}× rechts</span>` : ''}
+    ${drives.length ? `<div class="mini" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><strong>${Math.round(drives.reduce((a, b) => a + b, 0) / drives.length)} m</strong><small>Ø Abschlag (Par 4/5)</small></div><div><strong>${Math.max(...drives)} m</strong><small>Längster Abschlag</small></div></div>` : ''}
+    ${ca.length ? `<span class="lbl">Deine Schlägerweiten · alle Runden</span><div style="display:flex;flex-direction:column;gap:6px">${ca.map(x => `<div style="display:grid;grid-template-columns:72px minmax(0,1fr) 64px;align-items:center;gap:8px;font-size:.8rem"><b>${esc(x.c)}</b><div style="height:10px;border-radius:5px;background:#334155;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(x.avg / cmax * 100)}%;background:#4ade80"></i></div><span style="text-align:right;white-space:nowrap"><b>${x.avg} m</b> <small style="color:var(--mute)">×${x.n}</small></span></div>`).join('')}</div>` : ''}
     <span class="lbl">Ergebnisse</span>
     <div class="dist">${groups.filter(g => g[1]).map(g => `<div style="width:${g[1] / sts.length * 100}%;background:${g[2]}">${g[1]}</div>`).join('')}</div>
     <div class="legend">${groups.map(g => `<span><i style="background:${g[2]}"></i>${g[0]}</span>`).join('')}</div>
