@@ -117,7 +117,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="ghBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4 4 0 0 1 0 9z"/><path d="M12 12v6M9.5 14.5L12 12l2.5 2.5"/></svg></span><span><b>Sicherung in GitHub</b><small id="ghSub">Nicht eingerichtet</small></span><span class="sw" id="ghSw"></span></button>
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
       </div>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v35</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v36</p>
     </div>
   </section>
 
@@ -1341,7 +1341,7 @@ function autoFit(force){
   if (!force && key === AUTOKEY) return false;
   const sc = holeScale(idx); if (!sc){ AUTOKEY = key; return false; }
   const O = origin(), E0 = NEXT ? NEXT.E : def().pin, E = {x: E0.x + (E0.x - O.x) * 0.15, y: E0.y + (E0.y - O.y) * 0.15}, wEnd = NEXT ? NEXT.w : 15 * sc;
-  const pad = 26 + wEnd, x0 = Math.min(O.x, E.x) - pad, x1 = Math.max(O.x, E.x) + pad, y0 = Math.min(O.y, E.y) - pad - 16, y1 = Math.max(O.y, E.y) + pad;
+  const pad = 26 + wEnd, x0 = Math.min(O.x, E.x) - pad - 30, x1 = Math.max(O.x, E.x) + pad + 30, y0 = Math.min(O.y, E.y) - pad - 16, y1 = Math.max(O.y, E.y) + pad;
   const w = Math.max(BASE.w / 3, Math.min(BASE.w, Math.max(x1 - x0, (y1 - y0) * BASE.w / BASE.h)));
   AUTOKEY = key;
   if (w >= BASE.w - 0.5){ VB = Object.assign({}, BASE); applyVB(); drawShots(); return true; }
@@ -1399,13 +1399,26 @@ function drawDist0(){
   let out = `<path d="M${fl.join(' L')} L${fr2.reverse().join(' L')} Z" fill="#fff" fill-opacity=".07" stroke="#fff" stroke-opacity=".35" stroke-width="${(1 * ZK).toFixed(2)}" stroke-dasharray="${4 * ZK} ${4 * ZK}" stroke-linejoin="round" pointer-events="none"/>`;
   out += `<path d="M${path.filter((_, i) => i % 2 === 0 || i === path.length - 1).map(q => q.x.toFixed(1) + ' ' + q.y.toFixed(1)).join(' L')}" fill="none" stroke="#facc15" stroke-width="${(1.6 * ZK).toFixed(2)}" stroke-dasharray="${2 * ZK} ${5 * ZK}" opacity=".9" stroke-linecap="round" pointer-events="none"/>`;
   // Landezone: Fairway ±15 m um den Targetpunkt, so breit wie der Trichter
+  const LZ = [];
   if (T){ const tq = path.reduce((b, q) => Math.hypot(q.x - T.x, q.y - T.y) < Math.hypot(b.x - T.x, b.y - T.y) ? q : b), seg = path.filter(q => q.s >= tq.s - 15 * sc && q.s <= tq.s + 15 * sc);
     if (seg.length > 2){ const lf = seg.map(q => { const w = wM(q.s / sc) * sc; return `${(q.x + q.nx * w).toFixed(1)} ${(q.y + q.ny * w).toFixed(1)}`; }), rt = seg.map(q => { const w = wM(q.s / sc) * sc; return `${(q.x - q.nx * w).toFixed(1)} ${(q.y - q.ny * w).toFixed(1)}`; }).reverse();
       const fw = [...$('art').querySelectorAll('[data-main]')].map(e => e.getAttribute('d')).join('');
-      out += (fw ? `<clipPath id="lzc"><path d="${fw}"/></clipPath>` : '') + `<path d="M${lf.join(' L')} L${rt.join(' L')} Z" fill="#facc15" fill-opacity=".28" stroke="#fde047" stroke-opacity=".9" stroke-width="${(1.4 * ZK).toFixed(2)}" stroke-linejoin="round" pointer-events="none"${fw ? ' clip-path="url(#lzc)"' : ''}/>`; } }
+      // Sichtbare Breite der Zone auf Höhe des Targets (auf das Fairway begrenzt)
+      const wT = wM(tq.s / sc) * sc, mains = [...$('art').querySelectorAll('[data-main]')], sp = $('courseSvg').createSVGPoint();
+      const inFw = (x, y) => { if (!mains.length) return true; sp.x = x; sp.y = y; return mains.some(e => { try { return e.isPointInFill(sp); } catch(_){ return false; } }); };
+      const ext = sgn => { let e = 0; for (let k = 0; k <= wT; k += 2){ if (inFw(tq.x - sgn * tq.nx * k, tq.y - sgn * tq.ny * k)) e = k; } return e; };
+      LZ.push({ext: [ext(1), ext(-1)], q: tq, top: `Grün ${m(Math.hypot(P.x - seg[seg.length - 1].x, P.y - seg[seg.length - 1].y))}`, bot: `Grün ${m(Math.hypot(P.x - seg[0].x, P.y - seg[0].y))}`});
+      const hs = (6 * ZK).toFixed(2);
+      out += `<defs><pattern id="lzh" patternUnits="userSpaceOnUse" width="${hs}" height="${hs}" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="${hs}" stroke="#fde047" stroke-width="${(1.5 * ZK).toFixed(2)}" stroke-opacity=".9"/></pattern>${fw ? `<clipPath id="lzc"><path d="${fw}"/></clipPath>` : ''}</defs>`;
+      out += `<path d="M${lf.join(' L')} L${rt.join(' L')} Z" fill="url(#lzh)" stroke="#fde047" stroke-opacity=".95" stroke-width="${(1.6 * ZK).toFixed(2)}" stroke-dasharray="${(5 * ZK).toFixed(1)} ${(4 * ZK).toFixed(1)}" stroke-linejoin="round" pointer-events="none"${fw ? ' clip-path="url(#lzc)"' : ''}/>`; } }
   const LBL = [];
   if (T){ out += `<g transform="translate(${T.x.toFixed(1)},${T.y.toFixed(1)}) scale(${ZK.toFixed(3)})" pointer-events="none"><circle r="9" fill="none" stroke="#facc15" stroke-width="2"/><circle r="2.5" fill="#facc15"/><path d="M-14 0h4M10 0h4M0 -14v4M0 10v4" stroke="#facc15" stroke-width="2"/></g>`;
-    LBL.push([T.x, T.y + 28 * ZK, `Target ${m(Math.hypot(T.x - O.x, T.y - O.y))}`, '#713f12', '#fde68a']); }
+    const tt = `Target ${m(Math.hypot(T.x - O.x, T.y - O.y))}`, z = LZ[0];
+    if (z){ // Gruppe neben der Landezone: oben Grün vom oberen Rand, Mitte Target, unten Grün vom unteren Rand
+      const items = [[z.top, '#14532d', '#dcfce7'], [tt, '#713f12', '#fde68a'], [z.bot, '#14532d', '#dcfce7']], hw = Math.max(...items.map(i => (i[0].length * 8.6 + 14) * ZK / 2));
+      const side = sgn => { const d = z.ext[sgn > 0 ? 0 : 1] + hw + 10 * ZK; return {x: z.q.x - sgn * z.q.nx * d, y: z.q.y - sgn * z.q.ny * d}; };
+      const a = side(1), b = side(-1); LBL.push({grp: items, anchors: a.x >= b.x ? [a, b] : [b, a], dy: 28 * ZK});
+    } else LBL.push([T.x, T.y + 28 * ZK, tt, '#713f12', '#fde68a']); }
   const nx = -dy, ny = dx;
   show.forEach(z => { const bg = z.type === 'Wasser' ? '#0c4a6e' : '#a1834a', fg = z.type === 'Wasser' ? '#e0f2fe' : '#fff7e0';
     const ox = z.near[0] - O.x, oy = z.near[1] - O.y, ol = Math.hypot(ox, oy) || 1;
@@ -1436,8 +1449,14 @@ function drawDist0(){
 // Schilder ohne Überlappung: der Reihe nach setzen, bei Kollision nach oben/unten bzw. zur Seite ausweichen
 function placeLabels(list, obs){
   const placed = (obs || []).map(([x, y, r]) => [x - r, y - r, x + r, y + r]), H = 26 * ZK, box = (x, y, t) => { const w = (t.length * 8.6 + 14) * ZK; return [x - w / 2 - 2 * ZK, y - H / 2, x + w / 2 + 2 * ZK, y + H / 2]; };
-  const hit = b => placed.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]);
-  return list.map(([x, y, t, bg, fg]) => {
+  const hit = b => b[0] < VB.x + 2 || b[2] > VB.x + VB.w - 2 || b[1] < VB.y + 2 || b[3] > VB.y + VB.h - 2 || placed.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]);
+  return list.map(e => {
+    if (e.grp){ const n = e.grp.length, ys = k => (k - (n - 1) / 2) * e.dy;
+      const hwg = Math.max(...e.grp.map(g => (g[0].length * 8.6 + 14) * ZK / 2)) + 4 * ZK, cl = p => ({x: Math.max(VB.x + hwg, Math.min(VB.x + VB.w - hwg, p.x)), y: p.y});
+      for (const a of e.anchors.concat(e.anchors.map(cl))){ const bs = e.grp.map((g, k) => box(a.x, a.y + ys(k), g[0])); if (!bs.some(hit)){ bs.forEach(b => placed.push(b)); return e.grp.map((g, k) => tagText(a.x, a.y + ys(k), g[0], g[1], g[2])).join(''); } }
+      const a = cl(e.anchors[0]); e.grp.forEach((g, k) => placed.push(box(a.x, a.y + ys(k), g[0]))); return e.grp.map((g, k) => tagText(a.x, a.y + ys(k), g[0], g[1], g[2])).join(''); }
+    let [x, y, t, bg, fg, cand] = e;
+    if (cand){ for (const c of cand){ const nb = box(c.x, c.y, t); if (!hit(nb)){ placed.push(nb); return tagText(c.x, c.y, t, bg, fg); } } x = cand[0].x; y = cand[0].y; }
     const tries = [[0, 0], [0, -H], [0, H], [0, -2 * H], [0, 2 * H], [1, 0], [-1, 0], [0, -3 * H], [0, 3 * H]];
     let bx = x, by = y, b = box(x, y, t);
     for (const [sx, dy] of tries){ const w = b[2] - b[0], nx = x + sx * (w + 4 * ZK), nb = box(nx, y + dy, t); if (!hit(nb)){ bx = nx; by = y + dy; b = nb; break; } }
