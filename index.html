@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>CaddiePro Statistik</title>
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Golf Stats" />
+<meta name="theme-color" content="#0f172a" />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icon-180.png" />
+<style>
+/* VOICE: ruhig und sportlich, ein Caddie, der still mitschreibt
+   IDEA: die Scorekarte füllt sich, während du die Bahn antippst
+   PICTURE: Golfplatz im Morgengrauen als Einstieg, danach die echte Bahn Schlag für Schlag
+   COLOUR and TYPE: Nachtschiefer, Rasengrün, Sand, Wasserblau; Systemschrift, kräftig
+   LAYOUT: Handy-Rahmen, Bildschirme gestapelt, Sheets von unten */
+:root{--bg:#0f172a;--card:#1e293b;--line:rgba(255,255,255,.12);--ink:#f8fafc;--mute:#94a3b8;--go:#22c55e;--go2:#4ade80;--under:#f87171}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-user-select:none;user-select:none;min-width:0;-webkit-tap-highlight-color:transparent}
+body{background:#0f172a;display:flex;justify-content:center;align-items:center;min-height:100dvh;color:var(--ink);overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-offset:2px}
+.phone{width:100%;max-width:420px;height:100dvh;max-height:860px;background:#162619;position:relative;overflow:hidden;box-shadow:0 25px 60px rgba(0,0,0,.75)}
+@media (min-width:460px){.phone{height:830px;border-radius:36px;border:8px solid #1e293b}}
+@media (max-width:459px){.phone{max-height:none;box-shadow:none}}
+.screen{position:absolute;inset:0;display:none;flex-direction:column}
+.screen.on{display:flex}
+.pad{padding:calc(22px + env(safe-area-inset-top,0px)) 18px calc(20px + env(safe-area-inset-bottom,0px))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs></defs></svg>
+<div class="phone">
+
+  <style>
+  #start{background:#0b1220 url(bg.jpg) center top/cover no-repeat;overflow-y:auto}
+  #start::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,12,28,.05) 0%,rgba(8,12,28,.18) 38%,rgba(8,14,24,.8) 62%,rgba(8,14,24,.95) 100%);pointer-events:none}
+  #start>*{position:relative}
+  .hero{padding-top:6px;margin-bottom:auto}
+  .hero h1{font-size:2.3rem;font-weight:900;letter-spacing:-.03em;line-height:1.02;text-shadow:0 4px 20px rgba(0,0,0,.5)}
+  .hero p{font-size:1rem;color:#e2e8f0;margin-top:6px;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+  .sect{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+  .lbl{font-size:.78rem;color:var(--mute);font-weight:700}
+  .lbl-row{display:flex;justify-content:space-between;align-items:center}
+  .crow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:16px;background:rgba(15,23,42,.72);border:1px solid var(--line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);min-height:60px}
+  .crow:active{transform:scale(.985)}
+  .crow .ico{width:38px;height:38px;border-radius:12px;background:rgba(34,197,94,.18);color:var(--go2);display:flex;align-items:center;justify-content:center;flex:none}
+  .crow .ico svg{width:20px;height:20px}
+  .crow b{display:block;font-size:1rem;font-weight:800}
+  .crow small{display:block;font-size:.75rem;color:var(--mute);margin-top:2px}
+  .crow .km{margin-left:auto;font-size:.78rem;font-weight:800;color:#cbd5e1;white-space:nowrap;background:rgba(255,255,255,.08);padding:4px 9px;border-radius:999px}
+  .crow.resume{background:rgba(34,197,94,.18);border-color:rgba(74,222,128,.5)}
+  .crow.tpl .ico{background:rgba(148,163,184,.16);color:#cbd5e1}
+  .search{display:flex;gap:8px}
+  .field{flex:1;min-height:48px;border-radius:14px;border:1px solid var(--line);background:rgba(15,23,42,.8);color:var(--ink);font-size:16px;padding:0 14px;-webkit-user-select:text;user-select:text}
+  .field::placeholder{color:#64748b}
+  .sbtn{min-height:48px;padding:0 16px;border-radius:14px;background:var(--go);color:#052e16;font-weight:800}
+  .note{font-size:.78rem;color:var(--mute);line-height:1.45}
+  .note.err{color:#fca5a5}
+  .linkbtn{font-size:.75rem;font-weight:800;color:var(--go2);padding:4px 0}
+  </style>
+  <section class="screen on pad" id="start" aria-label="Platzwahl">
+    <div class="hero">
+      <h1>Guten Morgen.</h1>
+      <p>Wo spielst du heute?</p>
+    </div>
+    <div class="sect" id="resumeBox"></div>
+    <div class="sect">
+      <div class="lbl-row"><span class="lbl" id="courseLbl">Deine Plätze</span><button class="linkbtn" id="locBtn">Nach Entfernung</button></div>
+      <div id="courseList" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+    <div class="sect">
+      <span class="lbl">Neuen Platz laden</span>
+      <form class="search" id="searchForm" autocomplete="off">
+        <input class="field" id="searchIn" type="search" enterkeyhint="search" placeholder="Name des Golfplatzes" maxlength="60" />
+        <button class="sbtn" type="submit">Suchen</button>
+      </form>
+      <div id="searchOut" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+  </section>
+
+  <style>
+  .scr2{background:#0f172a;overflow-y:auto;gap:16px}
+  .back{width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none}
+  .back svg{width:20px;height:20px}
+  .head{display:flex;align-items:center;gap:12px}
+  .head h2{font-size:1.45rem;font-weight:900;line-height:1.1}
+  .head p{font-size:.85rem;color:var(--mute)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{min-width:64px;min-height:56px;padding:8px 14px;border-radius:16px;background:var(--card);border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:1.15rem}
+  .chip small{font-size:.66rem;color:var(--mute);font-weight:700}
+  .chip.on{background:rgba(34,197,94,.2);border-color:var(--go2)}
+  .chip.on small{color:#bbf7d0}
+  .summary{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+  .summary b{font-size:1.4rem;font-weight:900}
+  .summary small{display:block;font-size:.75rem;color:var(--mute)}
+  .btn{flex:1;min-height:52px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-weight:800;font-size:.95rem;display:flex;align-items:center;justify-content:center;gap:8px}
+  .btn.go{background:var(--go);color:#052e16;border-color:var(--go2)}
+  .btn svg{width:18px;height:18px}
+  .row{display:flex;gap:10px}
+  </style>
+  <section class="screen pad scr2" id="loops" aria-label="Schleifen wählen">
+    <div class="head">
+      <button class="back" data-go="start" aria-label="Zurück zur Platzwahl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div><h2 id="loopTitle">Platz</h2><p id="loopSub">Welche Schleifen spielst du?</p></div>
+    </div>
+    <span class="lbl">Erste 9</span>
+    <div class="chips" id="loop1"></div>
+    <span class="lbl">Zweite 9</span>
+    <div class="chips" id="loop2"></div>
+    <div class="summary" id="loopSum"></div>
+    <p class="note" id="loopNote"></p>
+    <div class="row" style="margin-top:auto"><button class="btn go" id="startRound">Runde starten</button></div>
+  </section>
+
+  <style>
+  #home{background:radial-gradient(120% 60% at 50% 0%,#1f5a2a 0%,#162619 55%,#0f172a 100%);gap:16px;overflow-y:auto}
+  .total{display:flex;align-items:center;justify-content:space-between;background:rgba(15,23,42,.6);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+  .total strong{font-size:2rem;font-weight:900;line-height:1}
+  .total small{display:block;font-size:.75rem;color:var(--mute);margin-top:4px}
+  .tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+  .tile{aspect-ratio:1;border-radius:14px;background:rgba(15,23,42,.65);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px}
+  .tile .no{font-size:.62rem;color:var(--mute);font-weight:700}
+  .tile .sc{font-size:1rem;font-weight:900;width:26px;height:26px;display:flex;align-items:center;justify-content:center}
+  .tile .dash{font-size:1rem;color:#475569;font-weight:900}
+  .tile.next{border:2px solid var(--go2);animation:glow 1.8s ease-in-out infinite}
+  .tile.live{border:2px dashed #facc15}
+  @keyframes glow{50%{box-shadow:0 0 0 5px rgba(74,222,128,.18)}}
+  .sym-c{border:2px solid var(--under);border-radius:50%;color:var(--under)}
+  .sym-cc{border:2px solid var(--under);border-radius:50%;color:var(--under);box-shadow:0 0 0 2px #0f172a,0 0 0 4px var(--under)}
+  .sym-s{border:2px solid #cbd5e1;border-radius:4px}
+  .sym-ss{border:2px solid #cbd5e1;border-radius:4px;box-shadow:0 0 0 2px #0f172a,0 0 0 4px #cbd5e1}
+  </style>
+  <section class="screen pad" id="home" aria-label="Rundenübersicht">
+    <div class="head">
+      <button class="back" data-go="start" aria-label="Zur Platzwahl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div><h2 id="homeTitle">Deine Runde</h2><p id="roundDate"></p></div>
+    </div>
+    <div class="total">
+      <div><strong id="totScore">–</strong><small id="totSub">Noch kein Loch gespielt</small></div>
+      <div style="text-align:right"><strong id="totPar" style="font-size:1.4rem">E</strong><small>zu Par</small></div>
+    </div>
+    <span class="lbl">Wähle dein Loch</span>
+    <div class="tiles" id="tiles"></div>
+    <div class="row" style="margin-top:auto">
+      <button class="btn" id="toStats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></svg>Statistik</button>
+      <button class="btn" id="endRound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Runde beenden</button>
+    </div>
+  </section>
+
+  <style>
+  #par{background:#0f172a;gap:16px}
+  .cards{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-content:center}
+  .pcard{border-radius:18px;overflow:hidden;background:var(--card);border:2px solid var(--line);display:flex;flex-direction:column}
+  .pcard:active{transform:scale(.97)}
+  .pcard svg{display:block;width:100%;aspect-ratio:2/3.4;background:#17421e}
+  .pcard span{padding:10px 0 12px;font-size:1.25rem;font-weight:900;text-align:center}
+  </style>
+  <section class="screen pad" id="par" aria-label="Par wählen">
+    <div class="head">
+      <button class="back" data-go="home" aria-label="Zurück zur Übersicht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div><h2 id="parTitle">Loch 1</h2><p>Welches Par hat die Bahn?</p></div>
+    </div>
+    <div class="cards" id="parCards"></div>
+  </section>
+
+  <style>
+  #play{background:#17421e}
+  .p-band{background:#0f172a;border-bottom:1px solid var(--line);flex:none;padding-top:env(safe-area-inset-top,0px)}
+  .p-top{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 0}
+  .glass{background:rgba(15,23,42,.82);border:1px solid var(--line);border-radius:999px}
+  .hole-tag{padding:8px 14px;font-weight:900;font-size:.95rem;min-height:40px}
+  .hole-tag em{font-style:normal;color:var(--go2);margin-left:6px}
+  .icon-btn{width:44px;height:44px;display:flex;align-items:center;justify-content:center}
+  .icon-btn svg{width:20px;height:20px}
+  .course{flex:1;position:relative;overflow:hidden;touch-action:manipulation;cursor:crosshair;background:#17421e}
+  #courseSvg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .banner{height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+  .banner b{display:block;font-size:1.6rem;font-weight:900;letter-spacing:-.03em;line-height:1}
+  .banner span{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:5px 12px;font-size:.82rem;font-weight:700;border-radius:999px;background:var(--card)}
+  .banner span:empty{display:none}
+  .banner i{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .banner.pop b{animation:pop 1.7s cubic-bezier(.2,1,.3,1) forwards}
+  @keyframes pop{0%{font-size:3.4rem;transform:scale(1.5);opacity:0}14%{font-size:3.4rem;transform:scale(1);opacity:1}62%{font-size:3.4rem}100%{font-size:1.6rem}}
+  .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:20}
+  .flash.go{animation:flash .6s ease-out}
+  @keyframes flash{0%{opacity:0}6%{opacity:1}18%{opacity:1}100%{opacity:0}}
+  #courseSvg.kick{animation:kick .6s ease-out}
+  @keyframes kick{0%{filter:brightness(2.4) saturate(.3);transform:scale(1.04)}100%{filter:none;transform:none}}
+  .tools{flex:none;display:flex;gap:8px;padding:10px 12px calc(14px + env(safe-area-inset-bottom,0px));background:#0f172a;border-top:1px solid var(--line)}
+  .tool{flex:1;min-height:54px;border-radius:16px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:.72rem;font-weight:800}
+  .tool svg{width:20px;height:20px}
+  .tool.ob{color:#fca5a5}.tool.in{color:var(--go2)}
+  .landing{animation:land .45s cubic-bezier(.2,1.5,.4,1)}
+  @keyframes land{0%{transform:scale(0)}100%{transform:scale(1)}}
+  .loading{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#cbd5e1;font-weight:700;font-size:.9rem;pointer-events:none}
+  .loading.on{display:flex}
+  </style>
+  <section class="screen" id="play" aria-label="Bahn">
+    <div class="p-band">
+      <div class="p-top">
+        <button class="glass icon-btn" id="playHome" aria-label="Zur Übersicht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></button>
+        <button class="glass hole-tag" id="holeTag" aria-label="Par ändern">Loch 1<em>Par 4</em></button>
+        <div style="width:44px"></div>
+      </div>
+      <div class="banner" id="banner"><b id="bannerBig">Schlag 1</b><span id="bannerSub"></span></div>
+    </div>
+    <div class="course" id="course">
+      <svg id="courseSvg" viewBox="0 36 400 590" preserveAspectRatio="xMidYMid meet" aria-label="Golfbahn: tippe, wo der Ball liegt">
+        <g id="art"></g>
+        <g id="shots"></g>
+        <g id="pulse"><circle r="14" fill="none" stroke="#facc15" stroke-width="2.5"><animate attributeName="r" values="7;22;7" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;.15;1" dur="1.6s" repeatCount="indefinite"/></circle><circle r="5" fill="#fff" stroke="#0f172a" stroke-width="1.5"/></g>
+      </svg>
+      <div class="loading" id="loading">Bahn wird gezeichnet …</div>
+    </div>
+    <div class="flash" id="flash"></div>
+    <div class="tools">
+      <button class="tool" id="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Zurück</button>
+      <button class="tool ob" id="ob"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>Aus (OB)</button>
+      <button class="tool in" id="holed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 20V4l9 4-9 4"/><ellipse cx="12" cy="20" rx="7" ry="1.6"/></svg>Eingelocht</button>
+    </div>
+  </section>
+
+  <style>
+  #stats{background:#0f172a;gap:14px;overflow-y:auto}
+  .rings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .ring{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:6px}
+  .ring svg{width:92px;height:92px}
+  .ring small{font-size:.78rem;color:var(--mute);font-weight:700}
+  .mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .mini div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 8px;text-align:center}
+  .mini strong{display:block;font-size:1.5rem;font-weight:900}
+  .mini small{font-size:.7rem;color:var(--mute);font-weight:700}
+  .dist{display:flex;height:34px;border-radius:12px;overflow:hidden;background:var(--card)}
+  .dist div{display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:800;color:#0f172a}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.72rem;color:var(--mute)}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
+  .card-sc{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}
+  .card-sc div{display:flex;flex-direction:column;align-items:center;gap:3px;background:var(--card);border-radius:10px;padding:6px 0}
+  .card-sc small{font-size:.6rem;color:var(--mute)}
+  .card-sc b{font-size:.85rem;width:24px;height:24px;display:flex;align-items:center;justify-content:center}
+  .empty{font-size:.9rem;color:var(--mute);line-height:1.5;background:var(--card);border-radius:16px;padding:16px}
+  </style>
+  <section class="screen pad" id="stats" aria-label="Statistik">
+    <div class="head">
+      <button class="back" data-go="home" aria-label="Zurück zur Übersicht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div><h2>Statistik</h2><p id="statsSub">Deine Runde auf einen Blick</p></div>
+    </div>
+    <div id="statsBody" style="display:flex;flex-direction:column;gap:14px"></div>
+  </section>
+
+  <style>
+  .sheet-wrap{position:absolute;inset:0;background:rgba(2,6,23,.55);z-index:40;display:none;align-items:flex-end}
+  .sheet-wrap.open{display:flex}
+  .sheet{width:100%;background:#0f172a;border-top:1px solid var(--line);border-radius:26px 26px 0 0;padding:22px 18px calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:16px;animation:up .28s ease-out;max-height:90%;overflow-y:auto}
+  @keyframes up{from{transform:translateY(40px);opacity:0}}
+  .sheet h2{font-size:1.4rem;font-weight:900;text-align:center}
+  .sheet p{font-size:.9rem;color:#cbd5e1;text-align:center;line-height:1.45}
+  .putts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .putt{aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0%,#e2e8f0 60%,#94a3b8 100%);color:#0f172a;font-size:1.7rem;font-weight:900;box-shadow:0 6px 14px rgba(0,0,0,.4)}
+  .putt:active{transform:scale(.92)}
+  .res-name{font-size:2.4rem;font-weight:900;text-align:center;line-height:1}
+  .res-strokes{text-align:center;color:var(--mute);font-weight:700;font-size:.9rem;margin-top:-8px}
+  .icons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .ic{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;align-items:center;gap:10px}
+  .ic .dot{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;font-weight:900}
+  .ic .dot svg{width:20px;height:20px}
+  .ic b{display:block;font-size:.95rem}
+  .ic small{font-size:.72rem;color:var(--mute);font-weight:700}
+  .ok{background:rgba(34,197,94,.2);color:var(--go2)}
+  .no{background:rgba(248,113,113,.18);color:#fca5a5}
+  .neu{background:rgba(148,163,184,.18);color:#cbd5e1}
+  .sand{background:rgba(243,229,171,.2);color:#f3e5ab}
+  .balls{display:flex;gap:4px}
+  .balls i{width:12px;height:12px;border-radius:50%;background:#e2e8f0}
+  .trail{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+  .trail span{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:var(--card);font-size:.75rem;font-weight:700}
+  .trail i{width:9px;height:9px;border-radius:50%}
+  .prog{height:8px;border-radius:4px;background:#334155;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--go);transition:width .3s}
+  </style>
+  <div class="sheet-wrap" id="sheetWrap"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+</div>
+
+<script src="gk/data.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY = 'caddiepro-runde-v2';
+
+const tree = (x, y, r) => `<circle data-zone="Bäume" cx="${x}" cy="${y}" r="${Math.round(r*1.2)}" fill="#000" fill-opacity="0"/>`;
+const bunker = (d, kind) => `<path data-zone="${kind}" d="${d}" fill="#000" fill-opacity="0"/>`;
+const flag = (x, y) => `<g transform="translate(${x},${y})" pointer-events="none"><circle r="3.5" fill="#0f172a"/><line x1="0" y1="0" x2="0" y2="-26" stroke="#fff" stroke-width="2"/><polygon points="0,-26 15,-21 0,-16" fill="#ef4444"/></g>`;
+const teeBox = (x, y) => `<circle cx="${x-7}" cy="${y+1}" r="3" fill="#facc15" pointer-events="none"/><circle cx="${x+7}" cy="${y+1}" r="3" fill="#facc15" pointer-events="none"/>`;
+const stakes = pts => pts.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#ef4444" pointer-events="none"/>`).join('');
+const ripples = () => '';
+const IMG = {3:'tpl/3.jpg',4:'tpl/4.jpg',5:'tpl/5.jpg'};
+const photo = p => `<image href="${IMG[p]}" x="0" y="0" width="400" height="720" preserveAspectRatio="none"/>`;
+
+const HOLES = {
+  3: {
+    tee: {x:200, y:598}, pin: {x:212, y:196},
+    art: photo(3) +
+      `<path data-zone="Fairway" data-main d="M 176 470 C 170 520, 172 560, 180 590 L 220 590 C 228 560, 230 520, 224 470 C 210 460, 190 460, 176 470 Z" fill="#000" fill-opacity="0"/>` +
+      `<path data-zone="Semi-Rough" d="M 116 200 C 112 138, 170 106, 222 110 C 290 116, 314 168, 304 226 C 294 280, 232 296, 184 290 C 138 284, 118 254, 116 200 Z" fill="#000" fill-opacity="0"/>` +
+      `<path data-zone="Wasser" d="M 88 332 C 120 300, 250 304, 302 324 C 344 342, 334 412, 282 422 C 220 434, 140 432, 100 412 C 68 394, 70 352, 88 332 Z" fill="#000" fill-opacity="0"/>` +
+      ripples([[130,360,40],[200,380,46],[150,402,36],[240,350,38]]) + stakes([[96,326],[160,310],[230,308],[296,322],[330,372]]) +
+      `<path data-zone="Grün" d="M 140 200 C 138 160, 180 138, 218 142 C 262 147, 282 180, 274 215 C 266 250, 222 262, 188 258 C 155 254, 142 232, 140 200 Z" fill="#000" fill-opacity="0"/>` +
+      bunker('M 116 262 C 108 246, 132 232, 150 244 C 162 254, 158 280, 138 284 C 122 286, 122 272, 116 262 Z', 'Grünbunker') +
+      bunker('M 298 158 C 306 146, 328 152, 326 172 C 324 190, 304 196, 296 184 C 291 176, 293 166, 298 158 Z', 'Grünbunker') +
+      bunker('M 188 112 C 194 98, 230 94, 242 104 C 250 114, 238 126, 216 124 C 198 122, 184 122, 188 112 Z', 'Grünbunker') +
+      tree(60,200,22) + tree(84,252,18) + tree(46,312,24) + tree(344,252,22) + tree(362,316,20) + tree(66,520,24) + tree(96,566,18) + tree(334,520,22) + tree(306,566,18) + tree(110,74,20) + tree(304,70,22) +
+      teeBox(200, 598) + flag(212, 196)
+  },
+  4: {
+    tee: {x:192, y:598}, pin: {x:220, y:88},
+    art: photo(4) +
+      `<path data-zone="Semi-Rough" d="M 155 615 C 145 500, 125 380, 145 270 C 165 170, 155 110, 175 75 C 195 45, 245 45, 260 80 C 275 125, 245 190, 235 280 C 225 380, 240 500, 225 615 Z" fill="#000" fill-opacity="0"/>` +
+      `<path data-zone="Fairway" data-main d="M 172 590 C 164 495, 148 380, 165 275 C 180 190, 185 155, 202 145 C 218 155, 218 195, 212 280 C 205 380, 218 495, 208 590 Z" fill="#000" fill-opacity="0"/>` +
+      `<path data-zone="Wasser" d="M 255 310 C 295 295, 355 320, 365 385 C 375 450, 335 510, 285 495 C 245 482, 235 420, 242 365 C 246 335, 242 316, 255 310 Z" fill="#000" fill-opacity="0"/>` +
+      ripples([[275,372,50],[268,418,50],[290,460,36]]) + stakes([[242,340],[236,395],[240,450]]) +
+      bunker('M 122 330 C 112 315, 134 300, 146 315 C 154 328, 148 355, 134 358 C 122 360, 128 342, 122 330 Z', 'Fairwaybunker') +
+      bunker('M 116 265 C 108 252, 126 240, 138 252 C 145 262, 140 282, 128 285 C 118 287, 122 274, 116 265 Z', 'Fairwaybunker') +
+      `<path data-zone="Grün" d="M 182 95 C 178 65, 215 55, 242 68 C 262 78, 260 112, 238 122 C 214 132, 185 118, 182 95 Z" fill="#000" fill-opacity="0"/>` +
+      bunker('M 155 102 C 148 88, 162 75, 172 85 C 178 92, 174 115, 162 116 C 154 117, 158 109, 155 102 Z', 'Grünbunker') +
+      bunker('M 248 118 C 256 110, 274 116, 270 130 C 266 142, 246 140, 242 130 C 239 124, 244 122, 248 118 Z', 'Grünbunker') +
+      tree(55,180,22) + tree(78,205,18) + tree(48,230,24) + tree(62,430,26) + tree(85,460,20) + tree(335,150,24) + tree(355,180,20) + tree(320,200,18) + tree(340,560,25) + tree(70,600,20) +
+      teeBox(192, 598) + flag(220, 88)
+  },
+  5: {
+    tee: {x:245, y:598}, pin: {x:152, y:84},
+    art: photo(5) +
+      `<path data-zone="Semi-Rough" d="M 195 610 C 192 520, 200 470, 198 440 C 195 400, 190 375, 180 355 C 165 325, 135 300, 122 278 C 100 240, 88 200, 92 160 C 96 120, 110 100, 140 98 C 175 100, 185 125, 190 155 C 195 190, 205 205, 215 222 C 240 255, 272 280, 282 315 C 296 360, 302 400, 300 440 C 298 490, 296 540, 296 610 Z" fill="#000" fill-opacity="0"/>` +
+      `<path data-zone="Fairway" data-main d="M 222 590 C 220 520, 228 470, 225 440 C 222 400, 215 370, 205 345 C 190 310, 160 285, 148 265 C 128 230, 116 195, 118 165 C 120 145, 125 138, 140 132 C 158 138, 162 148, 165 160 C 170 195, 180 215, 192 235 C 215 265, 245 290, 255 320 C 268 360, 276 400, 275 440 C 274 490, 270 540, 268 590 Z" fill="#000" fill-opacity="0"/>` +
+      `<path data-zone="Wasser" d="M 0 392 C 60 380, 120 410, 180 398 C 240 386, 300 412, 400 396 L 400 416 C 300 432, 240 406, 180 418 C 120 430, 60 400, 0 412 Z" fill="#000" fill-opacity="0"/>` +
+      ripples([[40,400,30],[150,410,30],[300,410,30]]) +
+      bunker('M 272 325 C 268 310, 290 300, 300 315 C 308 330, 300 352, 286 352 C 274 352, 276 338, 272 325 Z', 'Fairwaybunker') +
+      bunker('M 176 292 C 170 280, 188 272, 196 284 C 202 294, 196 308, 186 308 C 178 308, 180 300, 176 292 Z', 'Fairwaybunker') +
+      bunker('M 196 500 C 190 486, 206 476, 216 488 C 222 498, 216 516, 204 516 C 196 516, 198 508, 196 500 Z', 'Fairwaybunker') +
+      `<path data-zone="Grün" d="M 112 88 C 110 62, 145 48, 172 58 C 195 68, 195 100, 172 112 C 148 122, 115 112, 112 88 Z" fill="#000" fill-opacity="0"/>` +
+      bunker('M 196 92 C 204 82, 222 88, 220 102 C 218 114, 200 116, 194 106 C 191 100, 192 96, 196 92 Z', 'Grünbunker') +
+      bunker('M 100 118 C 96 106, 110 98, 120 106 C 128 113, 124 130, 112 130 C 104 130, 103 124, 100 118 Z', 'Grünbunker') +
+      tree(80,470,24) + tree(112,506,20) + tree(56,530,22) + tree(130,560,18) + tree(150,460,16) + tree(290,160,22) + tree(326,206,20) + tree(262,128,16) + tree(352,520,24) + tree(50,300,22) + tree(40,90,20) +
+      teeBox(245, 598) + flag(152, 84)
+  }
+};
+
+
+
+const LIE_COLOR = {'Fairway':'#4ade80','Semi-Rough':'#a3e635','Rough':'#65a30d','Bäume':'#166534','Fairwaybunker':'#f3e5ab','Grünbunker':'#f3e5ab','Wasser':'#38bdf8','Grün':'#bbf7d0','Aus (OB)':'#ef4444','Loch':'#ffffff','Nachbarbahn':'#a3e635'};
+
+/* ---------- Speicher ---------- */
+const MEM = {courses:{}, imgs:{}};
+const DB = (() => {
+  let dbp = null;
+  const open = () => dbp || (dbp = new Promise((res, rej) => {
+    try { const r = indexedDB.open('caddiepro', 1);
+      r.onupgradeneeded = () => { r.result.createObjectStore('courses'); r.result.createObjectStore('imgs'); };
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    } catch(e){ rej(e); }
+  }));
+  const op = async (store, mode, fn) => { const d = await open(); return new Promise((res, rej) => { const tx = d.transaction(store, mode); const rq = fn(tx.objectStore(store)); tx.oncomplete = () => res(rq && rq.result); tx.onerror = () => rej(tx.error); }); };
+  return {
+    get: (s, k) => op(s, 'readonly', st => st.get(k)).catch(() => MEM[s][k] || null),
+    put: (s, k, v) => { MEM[s][k] = v; return op(s, 'readwrite', st => st.put(v, k)).catch(() => null); },
+    all: s => op(s, 'readonly', st => st.getAll()).catch(() => Object.values(MEM[s]))
+  };
+})();
+
+const newRound = (course, seq, name) => ({course, seq, name, date: new Date().toLocaleDateString('de-DE', {weekday:'long', day:'numeric', month:'long'}), holes: Array(seq ? seq.length : 18).fill(null)});
+let S = (() => { try { return JSON.parse(localStorage.getItem(KEY)); } catch(e){ return null; } })() || {round: null, history: []};
+S.history = S.history || []; S.parOv = S.parOv || {};
+if (S.round && !('seq' in S.round)){
+  const C = {'gk-AB':['A','B'], 'gk-CA':['C','A'], 'gk-CB':['C','B']}[S.round.course];
+  if (C){ S.round.seq = C.flatMap(l => Array.from({length:9}, (_, k) => l + (k + 1))); S.round.name = 'Gut Kaden ' + C.join('+'); S.round.course = 'gk'; }
+  else { S.round.seq = null; S.round.course = 'tpl'; S.round.name = 'Eigene Bahnen'; }
+}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} };
+
+/* ---------- Plätze ---------- */
+const COURSES = {};
+if (typeof GK !== 'undefined'){
+  const holes = {}; GK.forEach(g => { holes[g.id] = Object.assign({label: g.id}, g, {img: `gk/${g.id}.jpg`}); });
+  COURSES.gk = {id:'gk', name:'Gut Kaden', place:'Alveslohe', lat:53.7864, lon:9.9552, builtin:true,
+    loops: ['A','B','C'].map(l => ({key:l, label:l, holes: Array.from({length:9}, (_, k) => l + (k + 1))})), holes};
+}
+let here = null;
+const km = (a, b) => { const R = 6371, dLa = (b.lat - a.lat) * Math.PI / 180, dLo = (b.lon - a.lon) * Math.PI / 180;
+  const x = Math.sin(dLa/2)**2 + Math.cos(a.lat*Math.PI/180) * Math.cos(b.lat*Math.PI/180) * Math.sin(dLo/2)**2; return 2 * R * Math.asin(Math.sqrt(x)); };
+const fmtKm = d => d < 10 ? d.toFixed(1).replace('.', ',') + ' km' : Math.round(d) + ' km';
+const holeCount = c => Object.keys(c.holes).length;
+
+let idx = 0, sheetKind = null, view = 'start';
+const H = () => S.round.holes[idx];
+const curCourse = () => S.round && COURSES[S.round.course];
+const hid = i => S.round.seq ? S.round.seq[i] : null;
+const hdef = i => { const c = curCourse(); return c && hid(i) ? c.holes[hid(i)] : null; };
+const label = i => { const h = hdef(i); return h ? h.label : String(i + 1); };
+const parFor = (cid, id, base) => (S.parOv[cid] && S.parOv[cid][id]) || base;
+
+function show(id){ view = id; document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
+
+/* ---------- Startbildschirm ---------- */
+function renderStart(){
+  const r = S.round;
+  const open = r && r.holes.some(h => h) && !r.holes.every(h => h && h.done);
+  $('resumeBox').innerHTML = open ? `<button class="crow resume" data-a="resume"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l12 8-12 8z"/></svg></span><span><b>Runde fortsetzen</b><small>${esc(r.name)} · ${r.holes.filter(h => h && h.done).length} von ${r.holes.length} Löchern</small></span></button>` : '';
+  const list = Object.values(COURSES).map(c => ({c, d: here && c.lat ? km(here, c) : null}));
+  list.sort((a, b) => a.d != null && b.d != null ? a.d - b.d : a.c.name.localeCompare(b.c.name, 'de'));
+  $('courseLbl').textContent = here ? 'Deine Plätze · nach Entfernung' : 'Deine Plätze';
+  $('locBtn').style.display = here ? 'none' : '';
+  const pin = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20V4l9 4-9 4"/></svg>';
+  $('courseList').innerHTML = list.map(({c, d}) => `<button class="crow" data-course="${esc(c.id)}"><span class="ico">${pin}</span><span><b>${esc(c.name)}</b><small>${holeCount(c)} Loch${c.loops.length > 1 ? ' · ' + c.loops.length + ' Schleifen' : ''}${c.place ? ' · ' + esc(c.place) : ''}</small></span>${d != null ? `<span class="km">${fmtKm(d)}</span>` : ''}</button>`).join('') +
+    `<button class="crow tpl" data-course="tpl"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 4v16M15 4v16"/></svg></span><span><b>Eigene Bahnen</b><small>Vorlagen für Par 3, 4 und 5</small></span></button>`;
+}
+function locate(){
+  if (!navigator.geolocation) return;
+  try { navigator.geolocation.getCurrentPosition(p => { here = {lat: p.coords.latitude, lon: p.coords.longitude}; if (view === 'start') renderStart(); }, () => {}, {timeout: 8000, maximumAge: 600000}); } catch(e){}
+}
+$('locBtn').addEventListener('click', locate);
+
+$('courseList').addEventListener('click', e => { const b = e.target.closest('[data-course]'); if (b) pickCourse(b.dataset.course); });
+$('resumeBox').addEventListener('click', e => { if (e.target.closest('[data-a="resume"]')) goHome(); });
+
+function pickCourse(id){
+  if (S.round && S.round.holes.some(h => h) && !S.round.holes.every(h => h && h.done)){
+    openSheet('confirm', `<h2>Neue Runde starten?</h2><p>Deine laufende Runde auf ${esc(S.round.name)} wird abgeschlossen und im Verlauf gespeichert.</p>
+      <button class="btn go" data-a="pick" data-id="${esc(id)}">Ja, neuer Platz</button><button class="btn" data-a="close">Abbrechen</button>`);
+    return;
+  }
+  doPick(id);
+}
+function archive(){
+  const r = S.round; if (!r) return;
+  const done = r.holes.filter(x => x && x.done);
+  if (done.length){ const sts = done.map(stats); S.history.push({name: r.name, date: r.date, holes: done.length, strokes: sts.reduce((a,s) => a + s.strokes, 0), diff: sts.reduce((a,s) => a + s.diff, 0)}); }
+  S.round = null; save();
+}
+let pickId = null, sel1 = 0, sel2 = 1;
+function doPick(id){
+  closeSheet();
+  if (id === 'tpl'){ archive(); S.round = newRound('tpl', null, 'Eigene Bahnen'); save(); goHome(); return; }
+  const c = COURSES[id]; if (!c) return;
+  pickId = id; sel1 = 0; sel2 = c.loops.length > 1 ? 1 : -1;
+  $('loopTitle').textContent = c.name;
+  renderLoops(); show('loops');
+}
+function renderLoops(){
+  const c = COURSES[pickId];
+  const chip = (l, i, s) => `<button class="chip ${s === i ? 'on' : ''}" data-i="${i}">${esc(l.label)}<small>${l.holes.length} Loch</small></button>`;
+  $('loop1').innerHTML = c.loops.map((l, i) => chip(l, i, sel1)).join('');
+  $('loop2').innerHTML = c.loops.map((l, i) => chip(l, i, sel2)).join('') + `<button class="chip ${sel2 === -1 ? 'on' : ''}" data-i="-1">–<small>nur 9</small></button>`;
+  const seq = loopSeq();
+  const par = seq.reduce((a, id) => a + parFor(pickId, id, c.holes[id].par), 0);
+  const est = seq.some(id => c.holes[id].parEst);
+  $('loopSum').innerHTML = `<div><b>${seq.length} Loch</b><small>${sel2 >= 0 ? esc(c.loops[sel1].label) + ' + ' + esc(c.loops[sel2].label) : esc(c.loops[sel1].label)}</small></div><div style="text-align:right"><b>Par ${par}</b><small>${est ? 'teils geschätzt' : 'laut Kartendaten'}</small></div>`;
+  $('loopNote').textContent = est ? 'Bei manchen Löchern fehlt das Par in den Kartendaten und wurde aus der Länge geschätzt. Auf der Bahn kannst du es durch Tippen auf die Lochanzeige korrigieren.' : '';
+  $('loopSub').textContent = c.loops.length > 1 ? 'Welche Schleifen spielst du?' : 'Wie viele Löcher spielst du?';
+}
+const loopSeq = () => { const c = COURSES[pickId]; return c.loops[sel1].holes.concat(sel2 >= 0 ? c.loops[sel2].holes : []); };
+$('loop1').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b){ sel1 = +b.dataset.i; renderLoops(); } });
+$('loop2').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b){ sel2 = +b.dataset.i; renderLoops(); } });
+$('startRound').addEventListener('click', () => {
+  const c = COURSES[pickId], seq = loopSeq();
+  archive();
+  S.round = newRound(pickId, seq, c.name + (c.loops.length > 1 ? ' ' + c.loops[sel1].label + (sel2 >= 0 ? '+' + c.loops[sel2].label : '') : ''));
+  save(); startCourseHole(0);
+});
+
+/* ---------- Platzsuche OpenStreetMap ---------- */
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+async function overpass(q, ms){
+  let last;
+  for (const url of OVERPASS){
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms || 90000);
+    try { const r = await fetch(url, {method:'POST', body:'data=' + encodeURIComponent(q), headers:{'Content-Type':'application/x-www-form-urlencoded'}, signal: ac.signal});
+      clearTimeout(t); if (r.ok) return await r.json(); last = new Error('Server antwortet mit ' + r.status);
+    } catch(e){ clearTimeout(t); last = e; }
+  }
+  throw last || new Error('keine Verbindung');
+}
+let results = [];
+$('searchForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const q = $('searchIn').value.trim(), out = $('searchOut');
+  if (q.length < 3){ out.innerHTML = '<p class="note err">Gib mindestens 3 Buchstaben ein.</p>'; return; }
+  $('searchIn').blur();
+  out.innerHTML = '<p class="note">Suche in OpenStreetMap …</p>';
+  const rx = q.replace(/[.*+?^${}()|[\]\\"]/g, '\\$&');
+  try {
+    const j = await overpass(`[out:json][timeout:25];nwr["leisure"="golf_course"]["name"~"${rx}",i];out center tags 20;`, 40000);
+    results = j.elements.map(e => ({type: e.type, id: e.id, name: e.tags.name, place: e.tags['addr:city'] || e.tags['addr:place'] || '', lat: e.center ? e.center.lat : e.lat, lon: e.center ? e.center.lon : e.lon}));
+    if (here) results.sort((a, b) => km(here, a) - km(here, b));
+    out.innerHTML = results.length ? results.map((r, i) => `<button class="crow" data-r="${i}"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 10l6 6 6-6M5 20h14"/></svg></span><span><b>${esc(r.name)}</b><small>${r.place ? esc(r.place) + ' · ' : ''}Tippen zum Laden</small></span>${here && r.lat ? `<span class="km">${fmtKm(km(here, r))}</span>` : ''}</button>`).join('')
+      : '<p class="note">Kein Golfplatz mit diesem Namen gefunden. Versuch einen Teil des Namens, z. B. nur den Ort.</p>';
+  } catch(err){
+    out.innerHTML = `<p class="note err">Die Suche hat nicht geklappt (${esc(err.message || err)}). Prüfe die Internetverbindung. In der Vorschau im Chat ist das Laden aus dem Internet gesperrt, es funktioniert nur in der App auf dem iPhone.</p>`;
+  }
+});
+$('searchOut').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) loadCourse(results[+b.dataset.r]); });
+
+async function loadCourse(r){
+  const step = (t, p) => { const s = $('lstep'); if (s){ s.textContent = t; $('lprog').style.width = p + '%'; } };
+  openSheet('load', `<h2>${esc(r.name)}</h2><p id="lstep">Lade Platzgrenze …</p><div class="prog"><i id="lprog"></i></div>`);
+  try {
+    const a = await overpass(`[out:json][timeout:60];${r.type}(${r.id});out geom;`, 60000);
+    const rings = [];
+    a.elements.forEach(e => { if (e.geometry) rings.push(e.geometry); (e.members || []).forEach(m => { if (m.geometry && m.role !== 'inner') rings.push(m.geometry); }); });
+    if (!rings.length) throw new Error('Keine Platzgrenze gefunden.');
+    const pts = rings.flat(), d = 0.0015;
+    const bb = [Math.min(...pts.map(p => p.lat)) - d, Math.min(...pts.map(p => p.lon)) - d, Math.max(...pts.map(p => p.lat)) + d, Math.max(...pts.map(p => p.lon)) + d].map(v => v.toFixed(6)).join(',');
+    step('Lade Bahnen, Grüns, Bunker und Wasser …', 30);
+    const b = await overpass(`[out:json][timeout:90];(nwr["golf"](${bb});nwr["natural"~"^(water|wood|scrub|tree|tree_row)$"](${bb});nwr["landuse"="forest"](${bb}););out geom;`, 120000);
+    step('Verarbeite die Löcher …', 75);
+    const c = processOSM({id: r.type[0] + r.id, name: r.name, place: r.place}, rings, b.elements);
+    COURSES[c.id] = c; await DB.put('courses', c.id, c);
+    step('Fertig', 100);
+    setTimeout(() => { $('searchOut').innerHTML = ''; $('searchIn').value = ''; renderStart(); doPick(c.id); }, 400);
+  } catch(err){
+    $('sheet').innerHTML = `<h2>Das hat nicht geklappt</h2><p>${esc(err.message || err)}</p><button class="btn" data-a="close">Schließen</button>`;
+  }
+}
+
+/* ---------- Verarbeitung der Kartendaten ---------- */
+function processOSM(meta, rings, els){
+  const all = rings.flat();
+  const lat0 = all.reduce((a, p) => a + p.lat, 0) / all.length, lon0 = all.reduce((a, p) => a + p.lon, 0) / all.length;
+  const CL = Math.cos(lat0 * Math.PI / 180);
+  const P = p => [(p.lon - lon0) * CL * 111320, (p.lat - lat0) * 110540];
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const cen = g => [g.reduce((a, p) => a + p[0], 0) / g.length, g.reduce((a, p) => a + p[1], 0) / g.length];
+  const segd = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx*dx + dy*dy; let t = L ? ((p[0]-a[0])*dx + (p[1]-a[1])*dy) / L : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(p[0] - a[0] - t*dx, p[1] - a[1] - t*dy); };
+  const lined = (p, l) => { let m = Infinity; for (let i = 0; i < l.length - 1; i++) m = Math.min(m, segd(p, l[i], l[i+1])); return m; };
+  const plen = l => { let s = 0; for (let i = 0; i < l.length - 1; i++) s += dist(l[i], l[i+1]); return s; };
+  const holesRaw = [], feats = [];
+  for (const e of els){
+    const t = e.tags || {}, g = t.golf, n = t.natural, lu = t.landuse;
+    let geoms = [];
+    if (e.type === 'node') geoms = [[P(e)]];
+    else if (e.type === 'way' && e.geometry) geoms = [e.geometry.map(P)];
+    else if (e.type === 'relation') geoms = (e.members || []).filter(m => m.geometry && m.role !== 'inner').map(m => m.geometry.map(P));
+    for (const gm of geoms){
+      if (g === 'hole' && gm.length > 1) holesRaw.push({t, line: gm});
+      else if (['fairway','green','bunker','tee','rough'].includes(g)) feats.push([g, gm]);
+      else if (g === 'water_hazard' || g === 'lateral_water_hazard' || n === 'water') feats.push(['water', gm]);
+      else if (n === 'tree') feats.push(['tree', gm]);
+      else if (n === 'tree_row') feats.push(['treerow', gm]);
+      else if (n === 'wood' || n === 'scrub' || lu === 'forest') feats.push(['forest', gm]);
+    }
+  }
+  if (!holesRaw.length) throw new Error('Für diesen Platz sind in OpenStreetMap keine einzelnen Löcher erfasst. Spiel ihn mit „Eigene Bahnen“.');
+  const greens = feats.filter(f => f[0] === 'green').map(f => f[1]);
+  const course = rings.map(r => r.map(P)).sort((a, b) => b.length - a.length)[0];
+  // Bezeichnungen und Schleifen
+  const used = {};
+  const hs = holesRaw.map(h => {
+    const nm = (h.t.name || '').replace(/\s/g, '').toUpperCase(), rf = (h.t.ref || '').replace(/\s/g, '').toUpperCase();
+    let lab = /^[A-Z]\d{1,2}$/.test(nm) ? nm : /^[A-Z]?\d{1,2}$/.test(rf) ? rf : (nm || rf || '?');
+    let id = lab; if (used[id]) id = lab + '·' + (++used[lab]); else used[id] = 1;
+    const L = plen(h.line);
+    const tp = parseInt(h.t.par, 10);
+    return {id, label: lab, line: h.line, len: L, par: tp >= 3 && tp <= 6 ? tp : (L <= 230 ? 3 : L <= 440 ? 4 : 5), parEst: !(tp >= 3 && tp <= 6)};
+  });
+  const letter = hs.filter(h => /^[A-Z]\d/.test(h.label)).length >= hs.length * 0.7;
+  const num = h => parseInt(h.label.replace(/\D/g, ''), 10) || 0;
+  let loops = [];
+  if (letter){
+    const by = {}; hs.forEach(h => { const k = /^[A-Z]/.test(h.label) ? h.label[0] : '?'; (by[k] = by[k] || []).push(h); });
+    loops = Object.keys(by).sort().map(k => ({key: k, label: k, holes: by[k].sort((a, b) => num(a) - num(b)).map(h => h.id)}));
+  } else {
+    const sorted = hs.slice().sort((a, b) => num(a) - num(b));
+    for (let i = 0; i < sorted.length; i += 9){ const ch = sorted.slice(i, i + 9); loops.push({key: 'L' + i, label: `${ch[0].label}–${ch[ch.length-1].label}`, holes: ch.map(h => h.id)}); }
+  }
+  // Je Loch: drehen, Zonen bilden
+  const dp = (pts, eps) => { if (pts.length < 4) return pts; const a = pts[0], b = pts[pts.length - 1]; let dm = 0, ix = 0;
+    for (let i = 1; i < pts.length - 1; i++){ const p = pts[i], dx = b[0]-a[0], dy = b[1]-a[1], L = Math.hypot(dx, dy); const d = L ? Math.abs(dy*p[0] - dx*p[1] + b[0]*a[1] - b[1]*a[0]) / L : dist(p, a); if (d > dm){ dm = d; ix = i; } }
+    return dm > eps ? dp(pts.slice(0, ix + 1), eps).slice(0, -1).concat(dp(pts.slice(ix), eps)) : [a, b]; };
+  const rnd = pts => { const r = dp(pts, 0.9).map(p => [Math.round(p[0]), Math.round(p[1])]); return r.filter((p, i) => !i || p[0] !== r[i-1][0] || p[1] !== r[i-1][1]); };
+  const pathD = (pts, close = true) => 'M' + rnd(pts).map(p => p.join(' ')).join(' ') + (close ? 'Z' : '');
+  const holes = {};
+  for (const h of hs){
+    const line = h.line, tee = line[0], end = line[line.length - 1];
+    const vx = end[0] - tee[0], vy = end[1] - tee[1], L = Math.hypot(vx, vy) || 1, fx = vx / L, fy = vy / L, rx = fy, ry = -fx;
+    const s = Math.min(510 / L, 2.6), teeY = 90 + L * s;
+    const us = line.map(p => (p[0] - tee[0]) * rx + (p[1] - tee[1]) * ry);
+    const cx = 200 - (Math.min(...us) + Math.max(...us)) / 2 * s;
+    const T = p => { const dx = p[0] - tee[0], dy = p[1] - tee[1]; return [cx + (dx*rx + dy*ry) * s, teeY - (dx*fx + dy*fy) * s]; };
+    const ownGreen = greens.length ? greens.reduce((m, g) => dist(cen(g), end) < dist(cen(m), end) ? g : m) : null;
+    const items = [];
+    for (const [k, gm] of feats){
+      const pts = gm.map(T), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      if (Math.max(...xs) < -40 || Math.min(...xs) > 440 || Math.max(...ys) < -20 || Math.min(...ys) > 760) continue;
+      const c = cen(gm); let zone = null;
+      if (k === 'fairway'){ const along = (c[0]-tee[0])*fx + (c[1]-tee[1])*fy; zone = lined(c, line) < 35 && along > -20 && along < L + 10 ? 'Fairway' : 'Nachbarbahn'; }
+      else if (k === 'green') zone = gm === ownGreen ? 'Grün' : 'Nachbarbahn';
+      else if (k === 'bunker') zone = ownGreen && dist(c, cen(ownGreen)) < 38 ? 'Grünbunker' : 'Fairwaybunker';
+      else if (k === 'water') zone = 'Wasser';
+      else if (k === 'forest' || k === 'tree' || k === 'treerow') zone = 'Bäume';
+      items.push({c: k, z: zone, p: pts});
+    }
+    let est = false;
+    if (h.par > 3 && !items.some(i => i.z === 'Fairway')){
+      const acc = plen(line), segs = []; let a0 = 0;
+      for (let i = 0; i < line.length - 1; i++){ const d = dist(line[i], line[i+1]); segs.push([line[i], line[i+1], a0, d]); a0 += d; }
+      const at = dd => { for (const [a, b, s0, d] of segs){ if (dd <= s0 + d || b === line[line.length-1]){ const t = d ? Math.max(0, Math.min(1, (dd - s0) / d)) : 0; return [a[0] + (b[0]-a[0])*t, a[1] + (b[1]-a[1])*t, (b[0]-a[0])/(d||1), (b[1]-a[1])/(d||1)]; } } };
+      const d0 = h.par === 4 ? Math.min(150, acc * 0.38) : Math.min(170, acc * 0.3), d1 = acc - 28, n = Math.max(2, Math.floor((d1 - d0) / 5) + 1), lft = [], rgt = [];
+      for (let k = 0; k <= n; k++){ const dd = d0 + (d1 - d0) * k / n, [x, y, ux, uy] = at(dd); const w = 16 * Math.max(0.15, Math.sqrt(Math.max(0, Math.min(1, (dd - d0) / 25, (d1 - dd) / 25)))); lft.push([x - uy*w, y + ux*w]); rgt.push([x + uy*w, y - ux*w]); }
+      items.push({c: 'fairway', z: 'Fairway', p: lft.concat(rgt.reverse()).map(T)}); est = true;
+    }
+    const inv = 'fill-opacity="0"', P2 = (z, it) => `<path data-zone="${z}"${z === 'Fairway' ? ' data-main' : ''} d="${pathD(it.p)}" ${inv}/>`;
+    const poly = it => it.p.length > 2;
+    let z = '';
+    z += items.filter(i => i.c === 'forest' && poly(i)).map(i => P2('Bäume', i)).join('');
+    z += items.filter(i => i.c === 'fairway' && i.z === 'Nachbarbahn' && poly(i)).map(i => P2('Nachbarbahn', i)).join('');
+    z += items.filter(i => i.c === 'fairway' && i.z === 'Fairway' && poly(i)).map(i => P2('Fairway', i)).join('');
+    z += items.filter(i => i.c === 'tree').map(i => `<circle data-zone="Bäume" cx="${Math.round(i.p[0][0])}" cy="${Math.round(i.p[0][1])}" r="${Math.round(5*s)}" ${inv}/>`).join('');
+    z += items.filter(i => i.c === 'treerow').map(i => `<path data-zone="Bäume" data-stroke d="${pathD(i.p, false)}" fill="none" stroke="#000" stroke-opacity="0" stroke-width="${Math.round(9*s)}"/>`).join('');
+    z += items.filter(i => i.c === 'water' && poly(i)).map(i => P2('Wasser', i)).join('');
+    z += items.filter(i => i.c === 'green' && i.z === 'Nachbarbahn' && poly(i)).map(i => P2('Nachbarbahn', i)).join('');
+    z += items.filter(i => i.c === 'green' && i.z === 'Grün' && poly(i)).map(i => P2('Grün', i)).join('');
+    z += items.filter(i => i.c === 'bunker' && poly(i)).map(i => P2(i.z, i)).join('');
+    const ri = it => ({c: it.c, z: it.z, p: it.c === 'tree' ? [it.p[0].map(Math.round)] : rnd(it.p)});
+    const tp = T(tee), pp = T(end);
+    holes[h.id] = {id: h.id, label: h.label, par: h.par, parEst: h.parEst, est, scale: s, tee: [Math.round(tp[0]), Math.round(tp[1])], pin: [Math.round(pp[0]), Math.round(pp[1])], b: pathD(course.map(T)), z, items: items.map(ri), bnd: rnd(course.map(T))};
+  }
+  return {id: meta.id, name: meta.name, place: meta.place, lat: lat0, lon: lon0, loops, holes, v: 1};
+}
+
+/* ---------- Bahn zeichnen (für neu geladene Plätze) ---------- */
+const TEX = {};
+function noiseTile(size, cell, seed){
+  const k = size + '-' + cell + '-' + seed; if (TEX[k]) return TEX[k];
+  let x = seed * 9301 + 49297; const rand = () => (x = (x * 9301 + 49297) % 233280) / 233280;
+  const sm = document.createElement('canvas'), n = Math.ceil(size / cell); sm.width = sm.height = n;
+  const sc = sm.getContext('2d'), id = sc.createImageData(n, n);
+  for (let i = 0; i < n * n; i++){ const v = rand() * 255; id.data[i*4] = id.data[i*4+1] = id.data[i*4+2] = v; id.data[i*4+3] = 255; }
+  sc.putImageData(id, 0, 0);
+  const c = document.createElement('canvas'); c.width = c.height = size; const cc = c.getContext('2d');
+  cc.imageSmoothingEnabled = true; cc.imageSmoothingQuality = 'high'; cc.drawImage(sm, 0, 0, size, size);
+  return (TEX[k] = c);
+}
+function renderHole(h){
+  const W = 800, Hh = 1440, K = 2, s = h.scale * K;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = Hh; const g = cv.getContext('2d');
+  const path = (pts, close = true) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0]*K, p[1]*K) : g.moveTo(p[0]*K, p[1]*K)); if (close) g.closePath(); };
+  const tex = (cell, seed, alpha, op) => { g.save(); g.globalAlpha = alpha; g.globalCompositeOperation = op || 'overlay'; g.fillStyle = g.createPattern(noiseTile(256, cell, seed), 'repeat'); g.fillRect(0, 0, W, Hh); g.restore(); };
+  const I = c => h.items.filter(i => i.c === c && (c === 'tree' || i.p.length > 2));
+  const innerShadow = (pts, color, blur, ox, oy) => { g.save(); path(pts); g.clip(); g.beginPath(); g.rect(-200, -200, W + 400, Hh + 400); pts.slice().reverse().forEach((p, i) => i ? g.lineTo(p[0]*K, p[1]*K) : g.moveTo(p[0]*K, p[1]*K)); g.closePath(); g.shadowColor = color; g.shadowBlur = blur; g.shadowOffsetX = ox; g.shadowOffsetY = oy; g.fillStyle = '#000'; g.fill('evenodd'); g.restore(); };
+  // Grund: außerhalb Felder, innen Rough
+  g.fillStyle = '#56683a'; g.fillRect(0, 0, W, Hh); tex(40, 3, .35);
+  g.save(); path(h.bnd); g.clip(); g.fillStyle = '#365c23'; g.fillRect(0, 0, W, Hh); tex(60, 5, .5); tex(10, 6, .25); g.restore();
+  // Semi-Rough-Ring und Rough-Flächen
+  g.save(); g.lineJoin = 'round'; g.strokeStyle = '#4a7f2d'; g.fillStyle = '#4a7f2d'; g.lineWidth = 10 * s;
+  I('fairway').forEach(i => { path(i.p); g.stroke(); }); I('rough').forEach(i => { path(i.p); g.fill(); }); g.restore();
+  // Fairways mit Mähstreifen
+  I('fairway').forEach(i => { g.save(); path(i.p); g.clip(); g.fillStyle = '#62a83c'; g.fillRect(0, 0, W, Hh);
+    g.rotate(-0.1); const sw = Math.max(12 * s, 22); g.fillStyle = 'rgba(255,255,255,.09)'; for (let y = -400; y < Hh + 400; y += sw * 2) g.fillRect(-400, y, W + 800, sw); g.restore(); });
+  // Abschläge
+  g.fillStyle = '#6cb244'; I('tee').forEach(i => { path(i.p); g.fill(); });
+  // Grüns mit Vorgrün
+  I('green').forEach(i => { g.save(); g.lineJoin = 'round'; g.strokeStyle = '#549a3b'; g.lineWidth = 4.4 * s; path(i.p); g.stroke(); g.fillStyle = '#72bb48'; g.fill();
+    g.clip(); g.rotate(0.5); g.fillStyle = 'rgba(255,255,255,.06)'; const sw = Math.max(4 * s, 8); for (let y = -800; y < Hh + 800; y += sw * 2) g.fillRect(-800, y, W + 1600, sw); g.restore(); });
+  tex(4, 7, .12);
+  // Wasser
+  I('water').forEach(i => { g.save(); g.shadowColor = 'rgba(10,30,20,.55)'; g.shadowBlur = 8; path(i.p); g.fillStyle = '#123e5c'; g.fill(); g.restore();
+    const xs = i.p.map(p => p[0]*K), ys = i.p.map(p => p[1]*K); const gr = g.createLinearGradient(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys));
+    gr.addColorStop(0, '#1d5e7a'); gr.addColorStop(1, '#0e3a5c'); path(i.p); g.fillStyle = gr; g.fill();
+    innerShadow(i.p, 'rgba(80,150,150,.85)', 14, 0, 0); g.save(); path(i.p); g.clip(); g.strokeStyle = 'rgba(160,210,220,.16)'; g.lineWidth = 1.5;
+    for (let y = Math.min(...ys); y < Math.max(...ys); y += 14){ g.beginPath(); g.moveTo(Math.min(...xs) + (y * 7 % 40), y); g.lineTo(Math.min(...xs) + (y * 7 % 40) + 30 + (y % 50), y); g.stroke(); } g.restore();
+    g.strokeStyle = 'rgba(140,200,200,.35)'; g.lineWidth = 1.5; path(i.p); g.stroke(); });
+  // Bunker
+  I('bunker').forEach(i => { g.save(); g.shadowColor = 'rgba(20,35,10,.55)'; g.shadowBlur = 5; g.shadowOffsetX = 1.5; g.shadowOffsetY = 2.5; path(i.p); g.fillStyle = '#ddcb9b'; g.fill(); g.restore();
+    innerShadow(i.p, 'rgba(110,85,45,.75)', 7, 3, 4); g.save(); path(i.p); g.clip(); tex(1.5, 9, .25); g.restore(); });
+  // Bäume: Kronen sammeln
+  let seed = 17; const rand = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const crowns = [];
+  I('tree').forEach(i => crowns.push([i.p[0][0]*K, i.p[0][1]*K, Math.max(6, (4.2 + rand() * 2.5) * s)]));
+  I('treerow').forEach(i => { for (let k = 0; k < i.p.length - 1; k++){ const a = i.p[k], b = i.p[k+1], L = Math.hypot(b[0]-a[0], b[1]-a[1]) / h.scale; for (let d = 0; d < L; d += 5){ const t = d / L; crowns.push([(a[0] + (b[0]-a[0])*t)*K + (rand()-.5)*4, (a[1] + (b[1]-a[1])*t)*K + (rand()-.5)*4, Math.max(6, (3.8 + rand()*2) * s)]); } } });
+  I('forest').forEach(i => { g.save(); path(i.p); g.fillStyle = '#21401a'; g.fill(); g.clip();
+    const xs = i.p.map(p => p[0]*K), ys = i.p.map(p => p[1]*K), st = Math.max(10, 6 * s);
+    for (let y = Math.max(0, Math.min(...ys)); y < Math.min(Hh, Math.max(...ys)); y += st) for (let x = Math.max(0, Math.min(...xs)); x < Math.min(W, Math.max(...xs)); x += st){ if (g.isPointInPath(x, y)) crowns.push([x + (rand()-.5)*st, y + (rand()-.5)*st, st * (0.7 + rand()*0.45)]); }
+    g.restore(); });
+  // Schatten der Bäume
+  [[1.18, .14], [1.0, .2], [0.8, .16]].forEach(([f, a]) => { g.fillStyle = `rgba(0,0,0,${a})`; g.beginPath(); crowns.forEach(([x, y, r]) => { const R = r * f; g.moveTo(x + r * .55 + R, y + r * .5); g.arc(x + r * .55, y + r * .5, R, 0, Math.PI * 2); }); g.fill(); });
+  // Kronen mit Licht von oben links
+  crowns.forEach(([x, y, r]) => { for (let k = 0; k < 4; k++){ const a = rand() * 6.283, d = rand() * r * 0.45, bx = x + Math.cos(a) * d, by = y + Math.sin(a) * d, br = r * (0.55 + rand() * 0.3);
+    const gr = g.createRadialGradient(bx - br * .35, by - br * .35, br * .1, bx, by, br); gr.addColorStop(0, '#5c8f3c'); gr.addColorStop(.6, '#2f5a23'); gr.addColorStop(1, '#173214');
+    g.fillStyle = gr; g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2); g.fill(); } });
+  // Vignette
+  const vg = g.createRadialGradient(W/2, Hh/2, Hh * .3, W/2, Hh/2, Hh * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.28)'); g.fillStyle = vg; g.fillRect(0, 0, W, Hh);
+  return new Promise(res => cv.toBlob(b => res(b), 'image/jpeg', 0.82));
+}
+const URLS = {};
+async function holeImage(c, h){
+  if (h.img) return h.img;
+  const key = c.id + '/' + h.id; if (URLS[key]) return URLS[key];
+  let blob = await DB.get('imgs', key);
+  if (!blob){ blob = await renderHole(h); if (blob) DB.put('imgs', key, blob); }
+  return (URLS[key] = blob ? URL.createObjectURL(blob) : '');
+}
+
+/* ---------- Statistik-Helfer ---------- */
+function stats(h){
+  const pen = h.shots.reduce((a,s) => a + (s.pen||0), 0);
+  const putts = h.putts || 0;
+  const strokes = h.shots.length + pen + putts;
+  const gi = h.shots.findIndex(s => s.lie === 'Grün' || s.lie === 'Loch');
+  const toGreen = gi < 0 ? null : gi + 1 + h.shots.slice(0, gi+1).reduce((a,s) => a + (s.pen||0), 0);
+  let fir = null, miss = null;
+  if (h.par > 3 && h.shots.length){ const t = h.shots[0]; fir = t.lie === 'Fairway'; if (!fir) miss = t.lie === 'Aus (OB)' ? 'OB' : t.side; }
+  return {strokes, pen, putts, fir, miss, diff: strokes - h.par, gir: toGreen !== null && toGreen <= h.par - 2, bunker: h.shots.filter(s => /bunker/i.test(s.lie)).length};
+}
+const NAMES = {'-3':'Albatros','-2':'Eagle','-1':'Birdie','0':'Par','1':'Bogey','2':'Doppelbogey','3':'Triple-Bogey'};
+const scoreName = st => st.strokes === 1 ? 'Hole-in-One' : (NAMES[st.diff] || ('+' + st.diff));
+const sym = d => d <= -2 ? 'sym-cc' : d === -1 ? 'sym-c' : d === 1 ? 'sym-s' : d >= 2 ? 'sym-ss' : '';
+const fmtDiff = d => d === 0 ? 'E' : (d > 0 ? '+' + d : String(d));
+
+/* ---------- Rundenübersicht ---------- */
+function renderHome(){
+  const r = S.round;
+  $('homeTitle').textContent = r.name || 'Deine Runde';
+  $('roundDate').textContent = r.date;
+  const done = r.holes.filter(h => h && h.done);
+  const nextI = r.holes.findIndex(h => !h || !h.done);
+  $('tiles').innerHTML = r.holes.map((h, i) => {
+    const st = h && h.done ? stats(h) : null;
+    const cls = st ? '' : (h && h.shots.length ? 'live' : i === nextI ? 'next' : '');
+    return `<button class="tile ${cls}" data-hole="${i}" aria-label="Loch ${esc(label(i))}"><span class="no">${esc(label(i))}</span>${st ? `<span class="sc ${sym(st.diff)}">${st.strokes}</span>` : '<span class="dash">·</span>'}</button>`;
+  }).join('');
+  if (done.length){ const sts = done.map(stats);
+    $('totScore').textContent = sts.reduce((a,s) => a + s.strokes, 0); $('totSub').textContent = `${done.length} von ${r.holes.length} Löchern`; $('totPar').textContent = fmtDiff(sts.reduce((a,s) => a + s.diff, 0));
+  } else { $('totScore').textContent = '–'; $('totSub').textContent = 'Tippe auf ein Loch, um zu starten'; $('totPar').textContent = 'E'; }
+}
+function goHome(){ closeSheet(); if (!S.round){ renderStart(); show('start'); return; } renderHome(); show('home'); }
+
+function openPar(i){
+  idx = i; $('parTitle').textContent = `Loch ${i+1}`;
+  $('parCards').innerHTML = [3,4,5].map(p => `<button class="pcard" data-par="${p}"><svg viewBox="0 0 400 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${HOLES[p].art}</svg><span>Par ${p}</span></button>`).join('');
+  closeSheet(); show('par');
+}
+function startHole(par){ S.round.holes[idx] = {par, shots:[], putts:null, done:false}; save(); enterPlay(true); }
+function startCourseHole(i){
+  idx = i; const h = hdef(i);
+  S.round.holes[i] = {par: parFor(S.round.course, h.id, h.par), hid: h.id, shots:[], putts:null, done:false};
+  save(); closeSheet(); enterPlay(true);
+}
+
+/* ---------- Bahn ---------- */
+let CUR = null;
+async function buildDef(){
+  const h = hdef(idx);
+  if (!h){ const t = HOLES[H().par]; CUR = {tee: t.tee, pin: t.pin, art: t.art}; return; }
+  const tee = {x: h.tee[0], y: h.tee[1]}, pin = {x: h.pin[0], y: h.pin[1]};
+  CUR = {tee, pin, art: `<image id="holeImg" x="0" y="0" width="400" height="720" preserveAspectRatio="none"/>` +
+    `<path data-course d="${h.b}" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 4" opacity=".5" pointer-events="none"/>` + h.z + teeBox(tee.x, tee.y) + flag(pin.x, pin.y)};
+}
+const def = () => CUR;
+async function enterPlay(flash){
+  await buildDef();
+  $('art').innerHTML = CUR.art;
+  $('holeTag').innerHTML = `Loch ${esc(label(idx))}<em>Par ${H().par}</em>`;
+  show('play'); drawShots(); banner(true);
+  if (flash) camFlash();
+  const h = hdef(idx);
+  if (h) loadImg(h, idx);
+}
+async function loadImg(h, my){
+  const img = $('holeImg'), c = curCourse(), quick = h.img || URLS[c.id + '/' + h.id];
+  if (!quick) $('loading').classList.add('on');
+  const url = await holeImage(c, h); $('loading').classList.remove('on');
+  if (my === idx && img && img.isConnected) img.setAttribute('href', url);
+  const nx = hdef(my + 1); if (nx && !nx.img) setTimeout(() => holeImage(c, nx), 600);
+}
+function camFlash(){
+  const f = $('flash'), s = $('courseSvg');
+  f.classList.remove('go'); s.classList.remove('kick'); void f.offsetWidth; f.classList.add('go'); s.classList.add('kick');
+  try { navigator.vibrate && navigator.vibrate(30); } catch(e){}
+}
+function origin(){ const h = H(); return h.shots.length ? h.shots[h.shots.length-1] : def().tee; }
+const strokeNo = () => { const h = H(); return h.shots.length + h.shots.reduce((a,s) => a + (s.pen||0), 0) + 1; };
+function banner(pop){
+  const h = H(), last = h.shots[h.shots.length-1];
+  $('bannerBig').textContent = `Schlag ${strokeNo()}`;
+  let sub = '';
+  if (!last) sub = `<i style="background:#facc15"></i>Vom Abschlag – tippe, wo der Ball liegt`;
+  else if (last.lie === 'Wasser') sub = `<i style="background:#38bdf8"></i>Wasser · +1 Strafschlag`;
+  else if (last.lie === 'Aus (OB)') sub = `<i style="background:#ef4444"></i>Aus · +1, nochmal von dort`;
+  else sub = `<i style="background:${LIE_COLOR[last.lie]}"></i>Liegt: ${last.lie}`;
+  $('bannerSub').innerHTML = sub;
+  const b = $('banner'); if (pop){ b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+}
+function drawShots(animateLast){
+  const h = H(), d = def();
+  const pts = [d.tee].concat(h.shots.filter(s => s.lie !== 'Aus (OB)'));
+  let out = '';
+  for (let i = 1; i < pts.length; i++){ const a = pts[i-1], b = pts[i]; const mx = (a.x + b.x)/2 + (b.y - a.y) * 0.1, my = (a.y + b.y)/2;
+    out += `<path d="M${a.x} ${a.y} Q${mx} ${my} ${b.x} ${b.y}" fill="none" stroke="#fff" stroke-width="2.2" stroke-dasharray="6 6" opacity=".9" stroke-linecap="round"/>`; }
+  const vis = h.shots.map((s,i) => ({s,i})).filter(o => o.s.lie !== 'Aus (OB)');
+  vis.forEach((o, k) => { const isLast = animateLast && k === vis.length - 1;
+    out += `<g transform="translate(${o.s.x},${o.s.y})"><g class="${isLast ? 'landing' : ''}"><circle r="11" fill="${LIE_COLOR[o.s.lie]}" stroke="#0f172a" stroke-width="2.5"/><text y="4" text-anchor="middle" font-size="11" font-weight="900" fill="#0f172a">${o.i+1}</text></g></g>`; });
+  $('shots').innerHTML = out;
+  const o = origin(); $('pulse').setAttribute('transform', `translate(${o.x},${o.y})`);
+}
+function detect(x, y){
+  const svg = $('courseSvg'), pt = svg.createSVGPoint(); pt.x = x; pt.y = y;
+  const cb = $('art').querySelector('[data-course]');
+  if (cb){ try { if (!cb.isPointInFill(pt)) return 'Aus'; } catch(e){} }
+  const zones = Array.from($('art').querySelectorAll('[data-zone]')).reverse();
+  for (const el of zones){ try { if (el.hasAttribute('data-stroke') ? el.isPointInStroke(pt) : el.isPointInFill(pt)) return el.dataset.zone; } catch(e){} }
+  return 'Rough';
+}
+function sideOf(x, y){
+  const fws = $('art').querySelectorAll('[data-main]');
+  if (!fws.length) return x < def().tee.x ? 'links' : 'rechts';
+  let lo = Infinity, hi = -Infinity;
+  fws.forEach(fw => { const L = fw.getTotalLength(); for (let i = 0; i <= 300; i++){ const p = fw.getPointAtLength(L * i / 300); if (Math.abs(p.y - y) < 9){ lo = Math.min(lo, p.x); hi = Math.max(hi, p.x); } } });
+  const c = lo === Infinity ? def().tee.x : (lo + hi) / 2;
+  return x < c ? 'links' : 'rechts';
+}
+$('courseSvg').addEventListener('click', e => {
+  if (view !== 'play' || sheetKind) return;
+  const svg = $('courseSvg'), ctm = svg.getScreenCTM(); if (!ctm) return;
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const p = pt.matrixTransform(ctm.inverse());
+  const x = Math.round(Math.max(6, Math.min(394, p.x))), y = Math.round(Math.max(6, Math.min(714, p.y)));
+  const lie = detect(x, y), h = H();
+  if (lie === 'Aus'){ const o = origin(); h.shots.push({x:o.x, y:o.y, lie:'Aus (OB)', pen:1}); save(); drawShots(); banner(true); camFlash(); return; }
+  h.shots.push({x, y, lie, pen: lie === 'Wasser' ? 1 : 0, side: lie === 'Fairway' ? null : sideOf(x, y)});
+  save(); drawShots(true); camFlash();
+  if (lie === 'Grün'){ setTimeout(puttSheet, 380); banner(false); } else banner(true);
+});
+$('undo').addEventListener('click', () => {
+  const h = H();
+  if (h.shots.length){ h.shots.pop(); save(); drawShots(); banner(true); camFlash(); }
+  else { S.round.holes[idx] = null; save(); if (S.round.seq) goHome(); else openPar(idx); }
+});
+$('ob').addEventListener('click', () => { const o = origin(); H().shots.push({x:o.x, y:o.y, lie:'Aus (OB)', pen:1}); save(); drawShots(); banner(true); camFlash(); });
+$('holed').addEventListener('click', () => { const p = def().pin; H().shots.push({x:p.x, y:p.y, lie:'Loch', pen:0}); H().putts = 0; finishHole(); });
+$('playHome').addEventListener('click', goHome);
+$('holeTag').addEventListener('click', () => openSheet('par', `<h2>Par für Loch ${esc(label(idx))}</h2><p>Stimmt das Par aus den Kartendaten nicht? Hier korrigieren.</p>
+  <div class="putts" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[3,4,5].map(p => `<button class="putt" data-setpar="${p}" style="${p === H().par ? 'outline:3px solid var(--go2)' : ''}">${p}</button>`).join('')}</div><button class="btn" data-a="close">Abbrechen</button>`));
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { const t = b.dataset.go; if (t === 'start'){ renderStart(); show('start'); } else goHome(); }));
+$('toStats').addEventListener('click', () => { renderStats(); show('stats'); });
+$('endRound').addEventListener('click', () => openSheet('confirm', `<h2>Runde beenden?</h2><p>Die Runde wird im Verlauf gespeichert. Danach wählst du einen neuen Platz.</p>
+  <button class="btn go" data-a="end">Ja, beenden</button><button class="btn" data-a="close">Abbrechen</button>`));
+
+function openSheet(kind, html){ sheetKind = kind; $('sheet').innerHTML = html; $('sheetWrap').classList.add('open'); }
+function closeSheet(){ sheetKind = null; $('sheetWrap').classList.remove('open'); $('sheet').innerHTML = ''; }
+function puttSheet(){
+  openSheet('putts', `<h2>Auf dem Grün</h2><p>Wie viele Putts hast du gebraucht?</p>
+    <div class="putts">${[1,2,3,4].map(n => `<button class="putt" data-putts="${n}">${n === 4 ? '4+' : n}</button>`).join('')}</div><button class="btn" data-a="unputt">Zurück</button>`);
+}
+function finishHole(){ H().done = true; save(); closeSheet(); resultSheet(); }
+const ICON = {
+  ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>',
+  no: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',
+  right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  dash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 12h12"/></svg>'
+};
+function resultSheet(){
+  const h = H(), st = stats(h), last = idx >= S.round.holes.length - 1;
+  const nameColor = st.diff < 0 ? 'var(--under)' : st.diff === 0 ? 'var(--go2)' : '#e2e8f0';
+  const fw = st.fir === null ? ['neu', ICON.dash, 'Par 3'] : st.fir ? ['ok', ICON.ok, 'Getroffen'] : st.miss === 'links' ? ['no', ICON.left, 'Links verfehlt'] : st.miss === 'rechts' ? ['no', ICON.right, 'Rechts verfehlt'] : ['no', ICON.no, 'Aus (OB)'];
+  const trail = h.shots.map(s => `<span><i style="background:${LIE_COLOR[s.lie]}"></i>${s.lie}</span>`).join('') + (h.putts ? `<span><i style="background:#e2e8f0"></i>${h.putts} Putt${h.putts > 1 ? 's' : ''}</span>` : '');
+  openSheet('result', `
+    <div class="res-name" style="color:${nameColor}">${scoreName(st)}</div>
+    <div class="res-strokes">Loch ${esc(label(idx))} · ${st.strokes} Schläge auf Par ${h.par}</div>
+    <div class="icons">
+      <div class="ic"><span class="dot ${fw[0]}">${fw[1]}</span><div><small>Fairway</small><b>${fw[2]}</b></div></div>
+      <div class="ic"><span class="dot ${st.gir ? 'ok' : 'no'}">${st.gir ? ICON.ok : ICON.no}</span><div><small>Grün in Reg.</small><b>${st.gir ? 'Ja' : 'Nein'}</b></div></div>
+      <div class="ic"><span class="dot neu"><span class="balls">${'<i></i>'.repeat(Math.min(st.putts, 3)) || '–'}</span></span><div><small>Putts</small><b>${st.putts}</b></div></div>
+      <div class="ic"><span class="dot ${st.bunker ? 'sand' : 'neu'}">${st.bunker ? st.bunker : ICON.dash}</span><div><small>Bunker</small><b>${st.bunker ? st.bunker + '× im Sand' : 'Keiner'}</b></div></div>
+    </div>
+    ${st.pen ? `<div class="ic"><span class="dot no">+${st.pen}</span><div><small>Strafschläge</small><b>${st.pen} Strafschlag${st.pen > 1 ? 'e' : ''}</b></div></div>` : ''}
+    <div class="trail">${trail}</div>
+    <button class="btn go" data-a="next">${last ? 'Runde ansehen' : 'Weiter zu Loch ' + esc(label(idx + 1))}</button>
+    <div class="row"><button class="btn" data-a="fix">Korrigieren</button><button class="btn" data-a="home">Übersicht</button></div>`);
+}
+$('sheet').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.putts){ H().putts = +b.dataset.putts; finishHole(); return; }
+  if (b.dataset.setpar){
+    const p = +b.dataset.setpar, h = H(), d = hdef(idx); h.par = p;
+    if (d){ (S.parOv[S.round.course] = S.parOv[S.round.course] || {})[d.id] = p; }
+    save(); closeSheet(); $('holeTag').innerHTML = `Loch ${esc(label(idx))}<em>Par ${p}</em>`; return;
+  }
+  const h = S.round && S.round.holes[idx];
+  switch (b.dataset.a){
+    case 'unputt': h.shots.pop(); save(); closeSheet(); drawShots(); banner(true); break;
+    case 'next':
+      if (idx < S.round.holes.length - 1){ const n = S.round.holes[idx+1];
+        if (n && n.done){ idx++; resultSheet(); } else if (n){ idx++; closeSheet(); enterPlay(true); } else if (S.round.seq) startCourseHole(idx + 1); else openPar(idx + 1); }
+      else { closeSheet(); renderStats(); show('stats'); }
+      break;
+    case 'fix':
+      h.done = false;
+      if (h.putts){ h.putts = null; save(); if (view !== 'play') enterPlay(false); puttSheet(); }
+      else { h.putts = null; h.shots.pop(); save(); closeSheet(); enterPlay(false); }
+      break;
+    case 'home': goHome(); break;
+    case 'close': closeSheet(); break;
+    case 'pick': archive(); doPick(b.dataset.id); break;
+    case 'end': archive(); closeSheet(); renderStart(); show('start'); break;
+  }
+});
+$('tiles').addEventListener('click', e => {
+  const b = e.target.closest('[data-hole]'); if (!b) return;
+  const i = +b.dataset.hole, h = S.round.holes[i]; idx = i;
+  if (!h){ if (S.round.seq) startCourseHole(i); else openPar(i); }
+  else if (h.done){ enterPlay(false).then(resultSheet); }
+  else { enterPlay(true); if (h.shots.length && h.shots[h.shots.length-1].lie === 'Grün') puttSheet(); }
+});
+$('parCards').addEventListener('click', e => { const b = e.target.closest('[data-par]'); if (b) startHole(+b.dataset.par); });
+
+function ringSvg(p, color){
+  const r = 38, c = 2 * Math.PI * r, off = c * (1 - p / 100);
+  return `<svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="${r}" fill="none" stroke="#334155" stroke-width="9"/><circle cx="46" cy="46" r="${r}" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 46 46)"/><text x="46" y="53" text-anchor="middle" font-size="20" font-weight="900" fill="#f8fafc">${p}%</text></svg>`;
+}
+function renderStats(){
+  const r = S.round, body = $('statsBody');
+  const done = r ? r.holes.filter(h => h && h.done) : [];
+  if (!done.length){ body.innerHTML = `<div class="empty">Noch kein Loch gespielt. Nach jedem Loch füllt sich hier deine Statistik.</div>`; return; }
+  const sts = done.map(stats);
+  const firH = sts.filter(s => s.fir !== null), fir = firH.filter(s => s.fir).length;
+  const gir = sts.filter(s => s.gir).length, putts = sts.reduce((a,s) => a + s.putts, 0);
+  const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+  const missL = firH.filter(s => s.miss === 'links').length, missR = firH.filter(s => s.miss === 'rechts').length;
+  const groups = [['Birdie+', sts.filter(s => s.diff < 0).length, '#f87171'], ['Par', sts.filter(s => s.diff === 0).length, '#4ade80'], ['Bogey', sts.filter(s => s.diff === 1).length, '#cbd5e1'], ['Doppel+', sts.filter(s => s.diff >= 2).length, '#64748b']];
+  $('statsSub').textContent = `${r.name} · ${done.length} Loch · ${sts.reduce((a,s) => a + s.strokes, 0)} Schläge · ${fmtDiff(sts.reduce((a,s) => a + s.diff, 0))}`;
+  body.innerHTML = `
+    <div class="rings">
+      <div class="ring">${ringSvg(pct(fir, firH.length), '#4ade80')}<small>Fairways · ${fir}/${firH.length}</small></div>
+      <div class="ring">${ringSvg(pct(gir, sts.length), '#38bdf8')}<small>Grüns in Reg. · ${gir}/${sts.length}</small></div>
+    </div>
+    <div class="mini">
+      <div><strong>${(putts / sts.length).toFixed(1).replace('.', ',')}</strong><small>Putts / Loch</small></div>
+      <div><strong>${sts.reduce((a,s) => a + s.bunker, 0)}</strong><small>Bunker</small></div>
+      <div><strong>${sts.reduce((a,s) => a + s.pen, 0)}</strong><small>Strafschläge</small></div>
+    </div>
+    ${firH.length ? `<span class="lbl">Fairway verfehlt: ${missL}× links · ${missR}× rechts</span>` : ''}
+    <span class="lbl">Ergebnisse</span>
+    <div class="dist">${groups.filter(g => g[1]).map(g => `<div style="width:${g[1] / sts.length * 100}%;background:${g[2]}">${g[1]}</div>`).join('')}</div>
+    <div class="legend">${groups.map(g => `<span><i style="background:${g[2]}"></i>${g[0]}</span>`).join('')}</div>
+    <span class="lbl">Scorekarte</span>
+    <div class="card-sc">${r.holes.map((h, i) => { const st = h && h.done ? stats(h) : null; return `<div><small>${esc(label(i))}</small><b class="${st ? sym(st.diff) : ''}">${st ? st.strokes : '·'}</b></div>`; }).join('')}</div>
+    ${S.history.length ? `<span class="lbl">Frühere Runden</span>${S.history.slice(-3).reverse().map(h => `<div class="empty" style="padding:12px 14px;display:flex;justify-content:space-between;gap:8px"><span>${esc(h.name || '')} · ${esc(h.date)}</span><b style="white-space:nowrap">${h.strokes} (${fmtDiff(h.diff)})</b></div>`).join('')}` : ''}`;
+}
+
+/* ---------- Start ---------- */
+(async () => {
+  try { (await DB.all('courses')).forEach(c => { if (c && c.id) COURSES[c.id] = c; }); } catch(e){}
+  renderStart(); show('start'); locate();
+  window.__test = {processOSM, renderHole, COURSES, DB};
+})();
+}
+</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});}</script>
+</body>
+</html>
