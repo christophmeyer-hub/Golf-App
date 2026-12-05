@@ -116,7 +116,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="ghBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4 4 0 0 1 0 9z"/><path d="M12 12v6M9.5 14.5L12 12l2.5 2.5"/></svg></span><span><b>Sicherung in GitHub</b><small id="ghSub">Nicht eingerichtet</small></span><span class="sw" id="ghSw"></span></button>
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
       </div>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v32</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v33</p>
     </div>
   </section>
 
@@ -1279,7 +1279,7 @@ function drawShots(animateLast){
   for (let i = 1; i < pts.length; i++){ const a = pts[i-1], b = pts[i]; const mx = (a.x + b.x)/2 + (b.y - a.y) * 0.1, my = (a.y + b.y)/2;
     const k = h.shots.indexOf(b), dd = k >= 0 ? shotDist(idx, k) : null;
     if (dd && Math.hypot(b.x - a.x, b.y - a.y) > 30 * ZK){ const qx = .25 * a.x + .5 * mx + .25 * b.x, qy = .25 * a.y + .5 * my + .25 * b.y, L = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = -(b.y - a.y) / L, ny = (b.x - a.x) / L;
-      lens.push(`<g transform="translate(${(qx + nx * 16 * ZK).toFixed(1)},${(qy + ny * 16 * ZK).toFixed(1)}) scale(${ZK.toFixed(3)})" pointer-events="none"><rect x="-23" y="-10" width="46" height="20" rx="10" fill="#0f172a" fill-opacity=".85" stroke="#fff" stroke-opacity=".7"/><text y="4.5" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">${dd} m</text></g>`); }
+      lens.push(`<g transform="translate(${(qx + nx * 16 * ZK).toFixed(1)},${(qy + ny * 16 * ZK).toFixed(1)}) scale(${ZK.toFixed(3)})" pointer-events="none"><rect x="-30" y="-12" width="60" height="24" rx="12" fill="#0f172a" fill-opacity=".85" stroke="#fff" stroke-opacity=".7"/><text y="5.2" text-anchor="middle" font-size="15" font-weight="900" fill="#fff">${dd} m</text></g>`); }
     out += `<path d="M${a.x} ${a.y} Q${mx} ${my} ${b.x} ${b.y}" fill="none" stroke="#fff" stroke-width="${(2.2 * ZK).toFixed(2)}" stroke-dasharray="${6 * ZK} ${6 * ZK}" opacity=".9" stroke-linecap="round"/>`; }
   const vis = h.shots.map((s,i) => ({s,i})).filter(o => o.s.lie !== 'Aus (OB)');
   vis.forEach((o, k) => { const isLast = animateLast && k === vis.length - 1;
@@ -1396,14 +1396,16 @@ function drawDist0(){
   path.forEach((q, i) => { if (i % 2 && i !== path.length - 1) return; const w = wM(q.s / sc) * sc; fl.push(`${(q.x + q.nx * w).toFixed(1)} ${(q.y + q.ny * w).toFixed(1)}`); fr2.push(`${(q.x - q.nx * w).toFixed(1)} ${(q.y - q.ny * w).toFixed(1)}`); });
   let out = `<path d="M${fl.join(' L')} L${fr2.reverse().join(' L')} Z" fill="#fff" fill-opacity=".07" stroke="#fff" stroke-opacity=".35" stroke-width="${(1 * ZK).toFixed(2)}" stroke-dasharray="${4 * ZK} ${4 * ZK}" stroke-linejoin="round" pointer-events="none"/>`;
   out += `<path d="M${path.filter((_, i) => i % 2 === 0 || i === path.length - 1).map(q => q.x.toFixed(1) + ' ' + q.y.toFixed(1)).join(' L')}" fill="none" stroke="#facc15" stroke-width="${(1.6 * ZK).toFixed(2)}" stroke-dasharray="${2 * ZK} ${5 * ZK}" opacity=".9" stroke-linecap="round" pointer-events="none"/>`;
+  const LBL = [];
   if (T){ out += `<g transform="translate(${T.x.toFixed(1)},${T.y.toFixed(1)}) scale(${ZK.toFixed(3)})" pointer-events="none"><circle r="9" fill="none" stroke="#facc15" stroke-width="2"/><circle r="2.5" fill="#facc15"/><path d="M-14 0h4M10 0h4M0 -14v4M0 10v4" stroke="#facc15" stroke-width="2"/></g>`;
-    out += tagText(T.x, T.y + 24 * ZK, `Target ${m(Math.hypot(T.x - O.x, T.y - O.y))}`, '#713f12', '#fde68a'); }
+    LBL.push([T.x, T.y + 28 * ZK, `Target ${m(Math.hypot(T.x - O.x, T.y - O.y))}`, '#713f12', '#fde68a']); }
   const nx = -dy, ny = dx;
   show.forEach(z => { const bg = z.type === 'Wasser' ? '#0c4a6e' : '#a1834a', fg = z.type === 'Wasser' ? '#e0f2fe' : '#fff7e0';
     const ox = z.near[0] - O.x, oy = z.near[1] - O.y, ol = Math.hypot(ox, oy) || 1;
-    out += tagText(z.near[0] - oy / ol * 14 * ZK * (z.side === 'rechts' ? -1 : 1), z.near[1] + ox / ol * 14 * ZK * (z.side === 'rechts' ? -1 : 1), m(z.a) === m(z.b) ? String(m(z.a)) : `${m(z.a)}–${m(z.b)}`, bg, fg); });
+    LBL.push([z.near[0] - oy / ol * 20 * ZK * (z.side === 'rechts' ? -1 : 1), z.near[1] + ox / ol * 20 * ZK * (z.side === 'rechts' ? -1 : 1), m(z.a) === m(z.b) ? String(m(z.a)) : `${m(z.a)}–${m(z.b)}`, bg, fg]); });
   if (front != null && front > 0){ const F = at(front), B = at(back);
-    out += tagText(F.x - nx * 22 * ZK, F.y - ny * 22 * ZK, String(m(front)), '#14532d', '#dcfce7') + tagText(B.x - nx * 22 * ZK, B.y - ny * 22 * ZK, String(m(back)), '#14532d', '#dcfce7'); }
+    LBL.splice(T ? 1 : 0, 0, [F.x - nx * 28 * ZK, F.y - ny * 28 * ZK, String(m(front)), '#14532d', '#dcfce7'], [B.x - nx * 28 * ZK, B.y - ny * 28 * ZK, String(m(back)), '#14532d', '#dcfce7']); }
+  out += placeLabels(LBL, [[O.x, O.y, 16 * ZK]].concat(T ? [[T.x, T.y, 16 * ZK]] : []));
   g.innerHTML = out;
   // Seitenleiste als Leiter: oben das Grün, dann was hinter dem Target liegt, Target dick, darunter der Weg bis zum Target
   const pin = m(L), fr = front != null && front > 0 ? m(front) : null, bk = back != null && back > 0 ? m(back) : null;
@@ -1424,7 +1426,17 @@ function drawDist0(){
   const tip = clubFor(T ? m(Math.hypot(T.x - O.x, T.y - O.y)) : pin); if (tip && pin > 30) html += `<div class="dl tp"><span>Caddie-Tipp</span><b>${esc(tip.c)}</b><small>${tip.own ? 'nach deinen Weiten' : 'Richtwert ' + esc((FUNOPT.find(o => o[0] === (S.funnel || 'normal')) || FUNOPT[1])[2])}</small></div>`;
   strip.innerHTML = html; return true;
 }
-function tagText(x, y, text, bg, fg){ const w = text.length * 6.4 + 10; return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${ZK.toFixed(3)})" pointer-events="none"><rect x="${-w/2}" y="-9" width="${w}" height="18" rx="9" fill="${bg}" stroke="rgba(15,23,42,.55)"/><text y="4" text-anchor="middle" font-size="11" font-weight="800" fill="${fg}">${text}</text></g>`; }
+// Schilder ohne Überlappung: der Reihe nach setzen, bei Kollision nach oben/unten bzw. zur Seite ausweichen
+function placeLabels(list, obs){
+  const placed = (obs || []).map(([x, y, r]) => [x - r, y - r, x + r, y + r]), H = 26 * ZK, box = (x, y, t) => { const w = (t.length * 8.6 + 14) * ZK; return [x - w / 2 - 2 * ZK, y - H / 2, x + w / 2 + 2 * ZK, y + H / 2]; };
+  const hit = b => placed.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]);
+  return list.map(([x, y, t, bg, fg]) => {
+    const tries = [[0, 0], [0, -H], [0, H], [0, -2 * H], [0, 2 * H], [1, 0], [-1, 0], [0, -3 * H], [0, 3 * H]];
+    let bx = x, by = y, b = box(x, y, t);
+    for (const [sx, dy] of tries){ const w = b[2] - b[0], nx = x + sx * (w + 4 * ZK), nb = box(nx, y + dy, t); if (!hit(nb)){ bx = nx; by = y + dy; b = nb; break; } }
+    placed.push(b); return tagText(bx, by, t, bg, fg); }).join('');
+}
+function tagText(x, y, text, bg, fg){ const w = text.length * 8.6 + 14; return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${ZK.toFixed(3)})" pointer-events="none"><rect x="${-w/2}" y="-12" width="${w}" height="24" rx="12" fill="${bg}" stroke="rgba(15,23,42,.6)" stroke-width="1.2"/><text y="5.2" text-anchor="middle" font-size="15" font-weight="900" fill="${fg}">${text}</text></g>`; }
 function detect(x, y){
   const svg = $('courseSvg'), pt = svg.createSVGPoint(); pt.x = x; pt.y = y;
   const cb = $('art').querySelector('[data-course]');
