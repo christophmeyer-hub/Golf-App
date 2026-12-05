@@ -78,6 +78,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
   .swrap .crow{position:relative;transition:transform .22s ease}
   .swrap.drag .crow{transition:none}
   .swrap.gone{transition:max-height .25s ease, opacity .25s ease;max-height:0 !important;opacity:0}
+  .cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .cin{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 8px}
+  .cin span{font-size:.72rem;font-weight:800;color:var(--mute);min-width:26px}
+  .cin input{width:100%;min-width:0;background:transparent;border:0;color:#fff;font-weight:800;font-size:1rem;padding:6px 0;outline:none}
   .hidlink{font-size:.78rem;font-weight:800;color:var(--mute);text-align:center;padding:6px;text-decoration:underline}
   .sect0{display:flex;flex-direction:column;gap:8px}.sect0:empty{display:none}
   .sw{margin-left:auto;width:46px;height:28px;border-radius:999px;background:#334155;position:relative;flex:none;transition:background .2s}
@@ -112,7 +116,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="ghBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4 4 0 0 1 0 9z"/><path d="M12 12v6M9.5 14.5L12 12l2.5 2.5"/></svg></span><span><b>Sicherung in GitHub</b><small id="ghSub">Nicht eingerichtet</small></span><span class="sw" id="ghSw"></span></button>
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
       </div>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v29</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v30</p>
     </div>
   </section>
 
@@ -149,6 +153,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
     <div class="chips" id="teeChips"></div>
     <div class="summary" id="loopSum"></div>
     <p class="note" id="loopNote"></p>
+    <button class="linkbtn" id="cardBtn" style="align-self:center">Scorekarte (Abschlaglängen) bearbeiten</button>
     <button class="linkbtn" id="reloadCourse" style="align-self:center">Kartendaten neu laden</button>
     <div class="row" style="margin-top:auto"><button class="btn go" id="startRound">Runde starten</button></div>
   </section>
@@ -397,7 +402,8 @@ const KEY = 'caddiepro-runde-v2';
 const tree = (x, y, r) => `<circle data-zone="Bäume" cx="${x}" cy="${y}" r="${Math.round(r*1.2)}" fill="#000" fill-opacity="0"/>`;
 const bunker = (d, kind) => `<path data-zone="${kind}" d="${d}" fill="#000" fill-opacity="0"/>`;
 const flag = (x, y) => `<g transform="translate(${x},${y})" pointer-events="none"><circle r="3.5" fill="#0f172a"/><line x1="0" y1="0" x2="0" y2="-26" stroke="#fff" stroke-width="2"/><polygon points="0,-26 15,-21 0,-16" fill="#ef4444"/></g>`;
-const teeMark = (x, y) => `<g transform="translate(${x},${y}) scale(${(typeof ZK === 'number' ? ZK : 1).toFixed(3)})" pointer-events="none"><circle r="12" fill="#0f172a" fill-opacity=".5" stroke="#facc15" stroke-width="2" stroke-dasharray="4 3"/><circle cx="-4.5" r="2.8" fill="#facc15"/><circle cx="4.5" r="2.8" fill="#facc15"/></g>`;
+const teeHex = () => { const c = (typeof S !== 'undefined' && S.round && S.round.teeCol) || 'yellow'; return ({yellow: '#facc15', white: '#f8fafc', blue: '#3b82f6', red: '#ef4444'})[c] || '#facc15'; };
+const teeMark = (x, y) => { const k = (typeof ZK === 'number' ? ZK : 1).toFixed(3), c = teeHex(); return `<g transform="translate(${x},${y}) scale(${k})" pointer-events="none"><circle r="12" fill="#0f172a" fill-opacity=".5" stroke="${c}" stroke-width="2" stroke-dasharray="4 3"/><circle cx="-4.5" r="2.8" fill="${c}" stroke="#0f172a" stroke-width=".8"/><circle cx="4.5" r="2.8" fill="${c}" stroke="#0f172a" stroke-width=".8"/></g>`; };
 const teeBox = (x, y) => `<circle cx="${x-7}" cy="${y+1}" r="3" fill="#facc15" pointer-events="none"/><circle cx="${x+7}" cy="${y+1}" r="3" fill="#facc15" pointer-events="none"/>`;
 const stakes = pts => pts.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#ef4444" pointer-events="none"/>`).join('');
 const ripples = () => '';
@@ -507,7 +513,7 @@ const curCourse = () => S.round && COURSES[S.round.course];
 const hid = i => S.round.seq ? S.round.seq[i] : null;
 const hdef = i => { const c = curCourse(); return c && hid(i) ? c.holes[hid(i)] : null; };
 const label = i => { const h = hdef(i); return h ? h.label : String(i + 1); };
-const parFor = (cid, id, base) => (S.parOv[cid] && S.parOv[cid][id]) || base;
+const parFor = (cid, id, base) => { if (S.parOv[cid] && S.parOv[cid][id]) return S.parOv[cid][id]; const c = COURSES[cid], h = c && c.holes[id]; return (h && (h.parEst || h.missing) && CARD_PAR[cid] && CARD_PAR[cid][id]) || base; };
 
 function show(id){ view = id; document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
 
@@ -608,18 +614,44 @@ function renderLoops(){
   $('loop2').innerHTML = c.loops.map((l, i) => chip(l, i, sel2)).join('') + `<button class="chip ${sel2 === -1 ? 'on' : ''}" data-i="-1">–<small>nur 9</small></button>`;
   const seq = loopSeq();
   const par = seq.reduce((a, id) => a + parFor(pickId, id, c.holes[id].par), 0);
-  const est = seq.some(id => c.holes[id].parEst), miss = seq.filter(id => c.holes[id].missing);
+  const est = seq.some(id => c.holes[id].parEst && !(CARD_PAR[pickId] && CARD_PAR[pickId][id]) && !(S.parOv[pickId] && S.parOv[pickId][id])), miss = seq.filter(id => c.holes[id].missing);
   $('loopSum').innerHTML = `<div><b>${seq.length} Loch</b><small>${sel2 >= 0 ? esc(c.loops[sel1].label) + ' + ' + esc(c.loops[sel2].label) : esc(c.loops[sel1].label)}</small></div><div style="text-align:right"><b>Par ${par}</b><small>${est ? 'teils geschätzt' : 'laut Kartendaten'}</small></div>`;
   const inf = seq.filter(id => c.holes[id].inferred);
   $('loopNote').textContent = (inf.length ? `Loch ${inf.map(id => c.holes[id].label).join(', ')} fehlt in OpenStreetMap und wurde aus Grüns und Fairways abgeleitet. ` : '') + (miss.length ? (c.raw ? `Loch ${miss.map(id => c.holes[id].label).join(', ')} fehlt in den Kartendaten. Auf der Bahn tippst du einmal aufs Grün und einmal auf den Abschlag, dann gibt es Grafik und Entfernungen. ` : `Loch ${miss.map(id => c.holes[id].label).join(', ')} fehlt in den Kartendaten und wird mit einer Vorlage gespielt. `) : '') + (est ? 'Wo das Par fehlt, ist es geschätzt. Auf der Bahn kannst du es durch Tippen auf die Lochanzeige korrigieren.' : '');
-  if (!c.builtin && (c.v || 1) < 5) $('loopNote').textContent = 'Dieser Platz wurde mit einer älteren Version geladen. Tippe auf „Kartendaten neu laden“: fehlende Bahnen bekommen dann Grafik und Entfernungen. ' + $('loopNote').textContent;
-  const col = S.teeCol || 'yellow', known = k => seq.filter(id => { const h = c.holes[id], sv = S.teeSaved && S.teeSaved[pickId] && S.teeSaved[pickId][id]; return (h.tc && h.tc[k]) || (sv && sv[k]); }).length;
+  if (!c.builtin && (c.v || 1) < 6) $('loopNote').textContent = 'Dieser Platz wurde mit einer älteren Version geladen. Tippe auf „Kartendaten neu laden“: fehlende Bahnen bekommen Grafik, Entfernungen und die Länge laut Scorekarte. ' + $('loopNote').textContent;
+  const col = S.teeCol || 'yellow', known = k => seq.filter(id => { const h = c.holes[id], sv = S.teeSaved && S.teeSaved[pickId] && S.teeSaved[pickId][id]; return !h.missing && ((h.tc && h.tc[k]) || cardLen(pickId, k, id) || (sv && sv[k])); }).length;
   $('teeChips').innerHTML = TEECOL.map(([k, n, hex]) => `<button class="chip ${k === col ? 'on' : ''}" data-tee="${k}"><span style="display:flex;align-items:center;gap:6px"><i style="width:12px;height:12px;border-radius:50%;background:${hex};border:1px solid rgba(0,0,0,.4)"></i>${n}</span><small>${known(k)} von ${seq.length} bekannt</small></button>`).join('');
   $('loopSub').textContent = c.loops.length > 1 ? 'Welche Schleifen spielst du?' : 'Wie viele Löcher spielst du?';
 }
 const loopSeq = () => { const c = COURSES[pickId]; return c.loops[sel1].holes.concat(sel2 >= 0 ? c.loops[sel2].holes : []); };
 $('reloadCourse').addEventListener('click', () => { const c = COURSES[pickId]; if (!c || c.builtin) return; const t = {r: 'relation', w: 'way', n: 'node'}[c.id[0]]; loadCourse({type: t, id: +c.id.slice(1), name: c.name, place: c.place}); });
 $('loop1').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b){ sel1 = +b.dataset.i; renderLoops(); } });
+let cardCol = 'yellow';
+function cardSheet(){
+  const c = COURSES[pickId]; if (!c) return;
+  const inp = id => { const v = cardLen(pickId, cardCol, id); return `<label class="cin"><span>${esc(c.holes[id].label)}</span><input inputmode="numeric" pattern="[0-9]*" data-cl="${esc(id)}" value="${v || ''}" placeholder="–"/></label>`; };
+  openSheet('card', `<h2>Scorekarte ${esc(c.name)}</h2><p>Längen in Metern je Abschlagfarbe. Daraus setzt die App die Abschläge. Eine Tabelle von einer Webseite kannst du unten einfügen.</p>
+    <div class="chips">${TEECOL.map(([k, n, hex]) => `<button class="chip ${k === cardCol ? 'on' : ''}" data-cc="${k}" style="min-height:44px"><span style="display:flex;align-items:center;gap:6px"><i style="width:12px;height:12px;border-radius:50%;background:${hex};border:1px solid rgba(0,0,0,.4)"></i>${n}</span></button>`).join('')}</div>
+    ${c.loops.map(l => `<span class="lbl">${esc(l.label)}</span><div class="cgrid">${l.holes.map(inp).join('')}</div>`).join('')}
+    <span class="lbl">Tabelle einfügen (füllt ab Loch …)</span>
+    <div class="chips">${c.loops.map((l, i) => `<button class="chip ${i === 0 ? 'on' : ''}" data-cfrom="${i}" style="min-height:40px">${esc(l.label)}</button>`).join('')}</div>
+    <textarea class="field" id="cardPaste" rows="3" placeholder="Zeile oder Spalte mit den Längen hier einfügen"></textarea>
+    <div class="row"><button class="btn" data-a="cardFill">Einfügen</button><button class="btn go" data-a="cardSave">Speichern</button></div>`);
+}
+$('cardBtn').addEventListener('click', cardSheet);
+$('sheet').addEventListener('click', e => {
+  if (sheetKind !== 'card') return; const c = COURSES[pickId]; if (!c) return;
+  const cc = e.target.closest('[data-cc]'), cf = e.target.closest('[data-cfrom]'), a = e.target.closest('[data-a]');
+  const keep = () => { const u = {}; document.querySelectorAll('[data-cl]').forEach(x => { const n = parseInt(x.value, 10); if (n >= 40 && n <= 750) u[x.dataset.cl] = n; }); return u; };
+  const store = u => { S.cards = S.cards || {}; S.cards[pickId] = S.cards[pickId] || {}; S.cards[pickId][cardCol] = u; save(); };
+  if (cc){ store(keep()); cardCol = cc.dataset.cc; cardSheet(); return; }
+  if (cf){ document.querySelectorAll('[data-cfrom]').forEach(x => x.classList.toggle('on', x === cf)); return; }
+  if (a && a.dataset.a === 'cardFill'){ const from = +((document.querySelector('[data-cfrom].on') || {dataset: {cfrom: 0}}).dataset.cfrom), ids = c.loops.slice(from).flatMap(l => l.holes);
+    const nums = ($('cardPaste').value.match(/\d+/g) || []).map(Number).filter(n => n >= 60 && n <= 700);
+    nums.slice(0, ids.length).forEach((n, i) => { const x = document.querySelector(`[data-cl="${CSS.escape(ids[i])}"]`); if (x) x.value = n; });
+    $('cardPaste').value = nums.length ? '' : $('cardPaste').value; if (!nums.length) $('cardPaste').placeholder = 'Keine Längen erkannt (Zahlen zwischen 60 und 700)'; return; }
+  if (a && a.dataset.a === 'cardSave'){ store(keep()); closeSheet(); renderLoops(); }
+});
 $('teeChips').addEventListener('click', e => { const b = e.target.closest('[data-tee]'); if (b){ S.teeCol = b.dataset.tee; save(); renderLoops(); } });
 $('loop2').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b){ sel2 = +b.dataset.i; renderLoops(); } });
 $('startRound').addEventListener('click', () => {
@@ -750,6 +782,22 @@ const GM = (() => {
 const TEE_ALIAS = {yellow:'yellow', gelb:'yellow', white:'white', 'weiß':'white', weiss:'white', blue:'blue', blau:'blue', red:'red', rot:'red', black:'black', schwarz:'black'};
 const teeCols = t => String(t.tee || t.colour || '').split(';').map(c => TEE_ALIAS[c.trim().toLowerCase()]).filter(Boolean);
 const TEECOL = [['yellow', 'Gelb', '#facc15'], ['white', 'Weiß', '#f8fafc'], ['blue', 'Blau', '#3b82f6'], ['red', 'Rot', '#ef4444']];
+// Scorekarten (Meter je Abschlagfarbe) – hinterlegt für Gut Kaden und Breitenburg, eigene Eingaben ergänzen sie
+const L9 = (pre, a) => Object.fromEntries(a.map((v, i) => [pre + (i + 1), v]));
+const LN = (from, a) => Object.fromEntries(a.map((v, i) => [String(from + i), v]));
+const CARDS = {
+  gk: {
+    white: Object.assign(L9('A', [304,167,501,385,353,168,374,380,444]), L9('B', [384,335,182,515,152,423,349,511,477]), L9('C', [389,187,495,421,179,493,405,349,369])),
+    yellow: Object.assign(L9('A', [284,160,489,364,345,121,359,377,424]), L9('B', [369,319,145,476,146,359,308,470,453]), L9('C', [372,154,465,392,159,470,376,307,332])),
+    blue: Object.assign(L9('A', [274,153,462,343,314,112,346,346,384]), L9('B', [314,307,125,453,128,351,299,429,453]), L9('C', [305,138,387,332,141,402,322,272,310])),
+    red: Object.assign(L9('A', [274,148,419,330,302,112,334,346,372]), L9('B', [298,294,117,414,114,294,250,408,405]), L9('C', [297,127,380,320,131,387,313,272,271]))},
+  r2298442: {
+    white: LN(1, [368,163,366,317,475,156,581,352,261, 279,344,185,517,367,300,440,133,398, 370,476,173,397,479,345,147,258,368]),
+    yellow: LN(1, [358,160,343,305,444,150,520,328,254, 277,344,156,467,357,296,418,130,376, 361,443,169,375,454,329,132,249,362]),
+    blue: LN(1, [340,155,323,286,434,135,500,317,223, 231,334,145,440,338,280,417,124,366, 301,389,149,325,393,279,120,227,303]),
+    red: LN(1, [312,147,304,281,415,129,469,300,215, 230,332,136,414,309,259,399,117,336, 291,385,134,312,377,267,104,223,298])}};
+const CARD_PAR = {r2298442: LN(1, [4,3,4,4,5,3,5,4,4, 4,4,3,5,4,4,5,3,4, 4,5,3,4,5,4,3,4,4])};
+const cardLen = (cid, col, hid) => { const u = S.cards && S.cards[cid] && S.cards[cid][col]; return (u && u[hid]) || (CARDS[cid] && CARDS[cid][col] && CARDS[cid][col][hid]) || null; };
 const parByLen = L => L <= 230 ? 3 : L <= 440 ? 4 : 5;
 function processOSM(meta, rings, els){
   const all = rings.flat();
@@ -805,8 +853,8 @@ function processOSM(meta, rings, els){
   const holes = {};
   for (const h of hs) holes[h.id] = buildHole(ctx, h);
   missing.forEach(m => { if (!holes[m.id]) holes[m.id] = {id: m.id, label: m.label, par: m.par, parEst: true, missing: true}; });
-  inferMissing(ctx, loops, holes);
-  return {id: meta.id, name: meta.name, place: meta.place, lat: lat0, lon: lon0, loops, holes, raw: {la: lat0, lo: lon0, f: ctx.feats, b: ctx.courseR}, v: 5};
+  inferMissing(ctx, loops, holes, meta.id);
+  return {id: meta.id, name: meta.name, place: meta.place, lat: lat0, lon: lon0, loops, holes, raw: {la: lat0, lo: lon0, f: ctx.feats, b: ctx.courseR}, v: 6};
 }
 // Eine Bahn aus einer Spiellinie (Meter) bauen; ov = Übersicht ohne geschätzte Flächen
 function buildHole(ctx, h, ov){
@@ -896,7 +944,7 @@ function lineFrom(A, gc, ch){
   return [d <= 560 ? [A[0] + (gc[0] - A[0]) * 20 / d, A[1] + (gc[1] - A[1]) * 20 / d] : [gc[0] + (A[0] - gc[0]) * 400 / d, gc[1] + (A[1] - gc[1]) * 400 / d], gc];
 }
 // Fehlende Bahnen aus freien Grüns und Fairways ableiten
-function inferMissing(ctx, loops, holes){
+function inferMissing(ctx, loops, holes, cid){
   const {dist} = GM, {G, F} = freeParts(ctx, holes);
   for (const lp of loops) for (const id of lp.holes){
     const h = holes[id]; if (!h || !h.missing) continue;
@@ -905,10 +953,13 @@ function inferMissing(ctx, loops, holes){
     if (nb.bReal) g = free.filter(x => dist(x.c, nb.B) < 200).sort((p, q) => dist(p.c, nb.B) - dist(q.c, nb.B))[0];
     else if (nb.aReal) g = free.filter(x => { const d = dist(x.c, nb.A); return d > 80 && d < 560; }).sort((p, q) => dist(p.c, nb.A) - dist(q.c, nb.A))[0];
     if (!g) continue;
-    const ch = chainPts(F.filter(f => !f.used), nb.A, g.c), line = lineFrom(nb.A, g.c, ch), L = GM.plen(line);
+    const ch = chainPts(F.filter(f => !f.used), nb.A, g.c), line = lineFrom(nb.A, g.c, ch); let L = GM.plen(line);
     if (L < 60) continue;
+    // Scorekarte bekannt: Abschlag so weit zurücksetzen, dass die Bahnlänge zur längsten Farbe passt
+    const want = cid ? Math.max(...TEECOL.map(t => cardLen(cid, t[0], id) || 0)) : 0;
+    if (want > L){ const a = line[0], b = line[1], sl = GM.dist(a, b) || 1, ex = Math.min(want - L, 250); line[0] = [a[0] + (a[0] - b[0]) / sl * ex, a[1] + (a[1] - b[1]) / sl * ex]; L = GM.plen(line); }
     g.used = true; ch.forEach(f => f.used = true);
-    holes[id] = Object.assign(buildHole(ctx, {id, label: h.label, line, par: L < 170 ? 3 : L > 470 ? 5 : 4, parEst: true}), {inferred: true});
+    holes[id] = Object.assign(buildHole(ctx, {id, label: h.label, line, par: (CARD_PAR[cid] && CARD_PAR[cid][id]) || (L < 170 ? 3 : L > 470 ? 5 : 4), parEst: !(CARD_PAR[cid] && CARD_PAR[cid][id])}), {inferred: true});
   }
 }
 
@@ -1010,14 +1061,39 @@ function getFix(fresh){
 const holeScale = i => { const d = hdef(i); return d && !d.missing ? (d.geo ? d.geo.s : d.scale) : null; };
 // Abschlagpunkt: per GPS in dieser Runde gesetzt > für diese Farbe gemerkt > Farbe aus OpenStreetMap > Bahnanfang
 const teeColOf = () => (S.round && S.round.teeCol) || S.teeCol || 'yellow';
+// Abschlag-Flächen einer Bahn (Kartenkoordinaten), bei geladenen Plätzen aus den Rohdaten
+function teePolys(cid, d){
+  if (d.tp) return d.tp; const c = COURSES[cid]; if (!c || !c.raw || !d.geo) return (d.tp = []);
+  const out = []; c.raw.f.forEach(f => { if (f[0] !== 'tee' || !f[1].length) return; const m = GM.cen(f[1]), v = mView(d.geo, m), dx = m[0] - d.geo.tx, dy = m[1] - d.geo.ty, al = dx * d.geo.fx + dy * d.geo.fy, la = Math.abs(dx * d.geo.fy - dy * d.geo.fx);
+    if (la <= 40 && al >= -150 && al <= 90) out.push([Math.round(v.x), Math.round(v.y)]); });
+  return (d.tp = out);
+}
+// Standardposition einer Abschlagfarbe: OSM-Farbe (wenn zur Scorekarte passend) > aus der Scorekarte entlang der Bahnlinie > gemerkt > OSM-Farbe
+function teeStd(cid, d, col){
+  if (!d || d.missing) return null;
+  const L = cardLen(cid, col, d.id), pin = {x: d.pin[0], y: d.pin[1]}, s = d.geo ? d.geo.s : d.scale;
+  const osm = d.tc && d.tc[col] ? {x: d.tc[col][0], y: d.tc[col][1], src: 'osm'} : null;
+  if (osm && L && Math.abs(Math.hypot(osm.x - pin.x, osm.y - pin.y) / s - L) <= 25) return osm;
+  if (L){
+    const line = (d.m && d.geo ? d.m.map(p => mView(d.geo, p)) : [{x: d.tee[0], y: d.tee[1]}, pin]).slice().reverse();
+    if (d.m && d.geo){ line[0] = pin; line[line.length - 1] = {x: d.tee[0], y: d.tee[1]}; }
+    let len = 0; for (let k = 0; k < line.length - 1; k++) len += Math.hypot(line[k+1].x - line[k].x, line[k+1].y - line[k].y);
+    const ref = cardLen(cid, 'white', d.id) || Math.max(...TEECOL.map(t => cardLen(cid, t[0], d.id) || 0)), r0 = ref ? len / s / ref : 1, r = d.inferred || d.manual ? 1 : (r0 > 0.6 && r0 < 1.4 ? r0 : 1);
+    let need = L * r * s, pt = null;
+    for (let k = 0; k < line.length - 1 && !pt; k++){ const a = line[k], b = line[k+1], sl = Math.hypot(b.x - a.x, b.y - a.y); if (need <= sl){ pt = {x: a.x + (b.x - a.x) * need / sl, y: a.y + (b.y - a.y) * need / sl}; } else need -= sl; }
+    if (!pt){ const a = line[line.length - 2], b = line[line.length - 1], sl = Math.hypot(b.x - a.x, b.y - a.y) || 1, ex = Math.min(need, (d.inferred ? 160 : 40) * s); pt = {x: b.x + (b.x - a.x) / sl * ex, y: b.y + (b.y - a.y) / sl * ex}; }
+    let best = null, bd = 12 * s; teePolys(cid, d).forEach(q => { const dd = Math.hypot(q[0] - pt.x, q[1] - pt.y); if (dd < bd){ bd = dd; best = q; } });
+    return best ? {x: best[0], y: best[1], src: 'card'} : {x: Math.round(pt.x), y: Math.round(pt.y), src: 'card'};
+  }
+  const sv = S.teeSaved && S.teeSaved[cid] && S.teeSaved[cid][d.id] && S.teeSaved[cid][d.id][col];
+  if (sv && d.geo){ const v = geoView(d.geo, sv.lat, sv.lon); return {x: Math.round(v.x), y: Math.round(v.y), src: 'saved'}; }
+  return osm;
+}
 function teePos(i){
   const d = hdef(i), h = S.round && S.round.holes[i];
   if (h && h.teePt) return {x: h.teePt.x, y: h.teePt.y, src: 'gps'};
   if (!d || d.missing){ const t = HOLES[h ? h.par : 4].tee; return {x: t.x, y: t.y, src: 'tpl'}; }
-  const col = teeColOf(), sv = S.teeSaved && S.teeSaved[S.round.course] && S.teeSaved[S.round.course][d.id] && S.teeSaved[S.round.course][d.id][col];
-  if (sv && d.geo){ const v = geoView(d.geo, sv.lat, sv.lon); return {x: Math.round(v.x), y: Math.round(v.y), src: 'saved'}; }
-  if (d.tc && d.tc[col]) return {x: d.tc[col][0], y: d.tc[col][1], src: 'osm'};
-  return {x: d.tee[0], y: d.tee[1], src: 'map'};
+  return teeStd(S.round.course, d, teeColOf()) || {x: d.tee[0], y: d.tee[1], src: 'map'};
 }
 const teeOf = i => teePos(i);
 function shotDist(i, k){
@@ -1100,7 +1176,7 @@ async function buildDef(){
   if (!h || h.missing){ const t = HOLES[H().par] || HOLES[4]; CUR = {tee: t.tee, pin: t.pin, art: t.art}; return; }
   const tp0 = teePos(idx), tee = {x: tp0.x, y: tp0.y}, pin = {x: h.pin[0], y: h.pin[1]};
   CUR = {tee, pin, art: `<image id="holeImg" x="0" y="0" width="400" height="720" preserveAspectRatio="none"/>` +
-    `<path data-course d="${h.b}" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 4" opacity=".5" pointer-events="none"/>` + h.z + `<g id="teeMk">${teeMark(tee.x, tee.y)}</g>` + flag(pin.x, pin.y)};
+    `<path data-course d="${h.b}" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 4" opacity=".5" pointer-events="none"/>` + h.z + '<g id="teeCols"></g>' + `<g id="teeMk">${teeMark(tee.x, tee.y)}</g>` + flag(pin.x, pin.y)};
 }
 const def = () => CUR;
 /* ---------- Fehlende Bahn mit zwei Tipps festlegen ---------- */
@@ -1207,7 +1283,7 @@ function drawShots(animateLast){
   const vis = h.shots.map((s,i) => ({s,i})).filter(o => o.s.lie !== 'Aus (OB)');
   vis.forEach((o, k) => { const isLast = animateLast && k === vis.length - 1;
     out += `<g transform="translate(${o.s.x},${o.s.y}) scale(${ZK.toFixed(3)})"><g class="${isLast ? 'landing' : ''}"><circle r="11" fill="${LIE_COLOR[o.s.lie]}" stroke="#0f172a" stroke-width="2.5"/><text y="4" text-anchor="middle" font-size="11" font-weight="900" fill="#0f172a">${o.i+1}</text></g></g>`; });
-  $('shots').innerHTML = out + lens.join(''); const tmk = $('teeMk'); if (tmk && CUR && CUR.tee) tmk.innerHTML = teeMark(CUR.tee.x, CUR.tee.y);
+  $('shots').innerHTML = out + lens.join(''); const tmk = $('teeMk'); if (tmk && CUR && CUR.tee) tmk.innerHTML = teeMark(CUR.tee.x, CUR.tee.y); drawTeeCols();
   const o = origin(); $('pulse').setAttribute('transform', `translate(${o.x},${o.y}) scale(${ZK.toFixed(3)})`);
 }
 /* ---------- Entfernungen vom Ball ---------- */
@@ -1459,6 +1535,13 @@ function commitTee(){
   const c = S.round.course, col = teeColOf(), cn = (TEECOL.find(t => t[0] === col) || TEECOL[0])[1];
   S.teeSaved = S.teeSaved || {}; S.teeSaved[c] = S.teeSaved[c] || {}; S.teeSaved[c][d.id] = S.teeSaved[c][d.id] || {}; S.teeSaved[c][d.id][col] = {lat, lon, acc: 0, manual: true};
   save(); drawShots(); banner(false); flashMsg(`Abschlag ${cn} verschoben und gemerkt`);
+}
+// Farbige Punkte auf den Abschlägen aller Farben (Standardpositionen)
+function drawTeeCols(){
+  const el = $('teeCols'), d = hdef(idx); if (!el) return; if (!d || d.missing || SETUP){ el.innerHTML = ''; return; }
+  const k = ZK.toFixed(3), act = teeColOf();
+  el.innerHTML = TEECOL.map(([col, , hex]) => { const p = teeStd(S.round.course, d, col); if (!p) return '';
+    return `<g transform="translate(${p.x},${p.y}) scale(${k})" pointer-events="none"><circle r="${col === act ? 5.5 : 4.5}" fill="${hex}" stroke="#0f172a" stroke-width="1.6"/></g>`; }).join('');
 }
 function gpsLabel(){ const h = S.round && S.round.holes[idx]; $('gpsLbl').textContent = h && !h.shots.length && !SETUP ? 'Ich bin am Abschlag' : 'Ich bin am Ball'; }
 function flashMsg(t){ $('bannerSub').innerHTML = `<i style="background:#fca5a5"></i>${esc(t)}`; }
