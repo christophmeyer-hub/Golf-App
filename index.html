@@ -66,6 +66,19 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
   .linkbtn{font-size:.75rem;font-weight:800;color:var(--go2);padding:4px 0}
   .block{margin-top:16px;padding:14px;border-radius:22px;background:rgba(8,14,24,.62);border:1px solid var(--line);display:flex;flex-direction:column;gap:9px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
   .block h3{font-size:1.05rem;font-weight:900;letter-spacing:-.01em}
+  .fold{display:flex;align-items:center;gap:10px;width:100%;text-align:left}
+  .fold .fs{flex:1;min-width:0}.fold .fs small{display:block;font-size:.75rem;color:var(--mute);font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fold svg{width:22px;height:22px;color:var(--mute);transition:transform .25s;flex:none}
+  .block.open .fold svg{transform:rotate(180deg)}
+  .foldin{display:none;flex-direction:column;gap:9px}.block.open .foldin{display:flex}
+  .swrap{position:relative;border-radius:16px;overflow:hidden;touch-action:pan-y}
+  .swrap .sdel{position:absolute;inset:0;border-radius:16px;background:#991b1b;display:flex;align-items:center;justify-content:flex-end;padding-right:18px;font-weight:800;font-size:.85rem;color:#fee2e2;opacity:0}
+  .swrap.drag .sdel{opacity:1}
+  .swrap.drag .crow{background:#111a2e}
+  .swrap .crow{position:relative;transition:transform .22s ease}
+  .swrap.drag .crow{transition:none}
+  .swrap.gone{transition:max-height .25s ease, opacity .25s ease;max-height:0 !important;opacity:0}
+  .hidlink{font-size:.78rem;font-weight:800;color:var(--mute);text-align:center;padding:6px;text-decoration:underline}
   .sect0{display:flex;flex-direction:column;gap:8px}.sect0:empty{display:none}
   .sw{margin-left:auto;width:46px;height:28px;border-radius:999px;background:#334155;position:relative;flex:none;transition:background .2s}
   .sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#e2e8f0;transition:transform .2s}
@@ -89,15 +102,17 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       </form>
       <div id="searchOut" style="display:flex;flex-direction:column;gap:8px"></div>
     </div>
-    <div class="block">
-      <h3>Einstellungen</h3>
+    <div class="block" id="setBlock">
+      <button class="fold" id="setFold" aria-expanded="false"><span class="fs"><h3>Einstellungen</h3><small id="setSum"></small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="foldin">
       <button class="crow tpl" id="bagBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21l5-18M10 21l4-14M15 21l3-10"/></svg></span><span><b>Meine Schläger</b><small id="bagSub"></small></span></button>
       <button class="crow tpl" id="askBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9a3 3 0 1 1 4 2.8c-.6.3-1 .9-1 1.6V14M12 18h.01"/></svg></span><span><b>Schläger abfragen</b><small>Nach jedem Schlag fragen</small></span><span class="sw" id="askSw"></span></button>
       <button class="crow tpl" id="locBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg></span><span><b>Plätze nach Entfernung</b><small id="locSub">Braucht deinen Standort</small></span><span class="sw" id="locSw"></span></button>
       <button class="crow tpl" id="funBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21L4 4h16z"/></svg></span><span><b>Trichter für Hindernisse</b><small id="funSub"></small></span><span class="km" id="funVal"></span></button>
       <button class="crow tpl" id="ghBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4 4 0 0 1 0 9z"/><path d="M12 12v6M9.5 14.5L12 12l2.5 2.5"/></svg></span><span><b>Sicherung in GitHub</b><small id="ghSub">Nicht eingerichtet</small></span><span class="sw" id="ghSw"></span></button>
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v24</p>
+      </div>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v25</p>
     </div>
   </section>
 
@@ -510,8 +525,13 @@ function renderStart(){
   $('funSub').textContent = 'Empfohlen für ' + ({schmal: 'HCP 0–12', normal: 'HCP 13–28', breit: 'HCP 29–54'}[S.funnel] || 'HCP 13–28'); $('locSw').classList.toggle('on', !!S.useLoc);
   $('locSub').textContent = S.useLoc ? (here ? 'Standort gefunden' : 'Warte auf Standort …') : 'Aus · alphabetische Liste';
   const pin = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20V4l9 4-9 4"/></svg>';
-  $('courseList').innerHTML = list.map(({c, d}) => `<button class="crow" data-course="${esc(c.id)}"><span class="ico">${pin}</span><span><b>${esc(c.name)}</b><small>${holeCount(c)} Loch${c.loops.length > 1 ? ' · ' + c.loops.length + ' × ' + c.loops[0].holes.length : ''}${playedN(c) ? ' · ' + playedN(c) + (playedN(c) === 1 ? ' Runde' : ' Runden') + ' gespielt' : ''}${c.place ? ' · ' + esc(c.place) : ''}</small></span>${d != null ? `<span class="km">${fmtKm(d)}</span>` : ''}</button>`).join('') +
-    `<button class="crow tpl" data-course="tpl"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 4v16M15 4v16"/></svg></span><span><b>Eigene Bahnen</b><small>Vorlagen für Par 3, 4 und 5</small></span></button>`;
+  const hid = S.hidden || [], shown = list.filter(({c}) => !hid.includes(c.id)), nHid = list.length - shown.length;
+  $('setBlock').classList.toggle('open', !!S.setOpen); $('setFold').setAttribute('aria-expanded', S.setOpen ? 'true' : 'false');
+  $('setSum').textContent = `${S.bag.length} Schläger · Trichter ${$('funVal').textContent}${S.askClub ? ' · Abfrage an' : ''}${S.gh && S.gh.token ? ' · Sicherung an' : ''}`;
+  $('courseList').innerHTML = shown.map(({c, d}) => `<div class="swrap" data-wrap="${esc(c.id)}"><div class="sdel">Ausblenden</div><button class="crow" data-course="${esc(c.id)}"><span class="ico">${pin}</span><span><b>${esc(c.name)}</b><small>${holeCount(c)} Loch${c.loops.length > 1 ? ' · ' + c.loops.length + ' × ' + c.loops[0].holes.length : ''}${playedN(c) ? ' · ' + playedN(c) + (playedN(c) === 1 ? ' Runde' : ' Runden') + ' gespielt' : ''}${c.place ? ' · ' + esc(c.place) : ''}</small></span>${d != null ? `<span class="km">${fmtKm(d)}</span>` : ''}</button></div>`).join('') +
+    `<button class="crow tpl" data-course="tpl"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 4v16M15 4v16"/></svg></span><span><b>Eigene Bahnen</b><small>Vorlagen für Par 3, 4 und 5</small></span></button>` +
+    (nHid ? `<button class="hidlink" data-a="unhide">${nHid} ausgeblendete${nHid === 1 ? 'r Platz' : ' Plätze'} wieder anzeigen</button>` : '') +
+    (shown.length && !S.swipeSeen ? `<p class="note" style="text-align:center;margin:0">Tipp: Platz nach links schieben, um ihn auszublenden.</p>` : '');
 }
 function locate(){
   if (!navigator.geolocation) return;
@@ -528,7 +548,30 @@ $('sheet').addEventListener('click', e => { const b = e.target.closest('[data-fu
 $('askBtn').addEventListener('click', () => { S.askClub = !S.askClub; save(); renderStart(); });
 $('bagBtn').addEventListener('click', () => { sheetReturn = null; bagSheet(); });
 
-$('courseList').addEventListener('click', e => { const b = e.target.closest('[data-course]'); if (b) pickCourse(b.dataset.course); });
+$('courseList').addEventListener('click', e => {
+  if (e.target.closest('[data-a="unhide"]')){ S.hidden = []; save(); renderStart(); return; }
+  if (Date.now() - swipeEnd < 350) return;
+  const b = e.target.closest('[data-course]'); if (b) pickCourse(b.dataset.course); });
+$('setFold').addEventListener('click', () => { S.setOpen = !S.setOpen; save(); renderStart(); });
+// Nach links schieben blendet einen Platz aus; die gespeicherten Bahndaten bleiben erhalten
+let swipe = null, swipeEnd = 0;
+$('courseList').addEventListener('pointerdown', e => { const w = e.target.closest('[data-wrap]'); if (!w || e.button) return; swipe = {w, x: e.clientX, y: e.clientY, dx: 0, on: false, id: e.pointerId}; });
+$('courseList').addEventListener('pointermove', e => {
+  if (!swipe || e.pointerId !== swipe.id) return;
+  const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+  if (!swipe.on){ if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)){ swipe = null; return; } if (dx < -10 && Math.abs(dx) > Math.abs(dy)){ swipe.on = true; swipe.w.classList.add('drag'); try { swipe.w.setPointerCapture(e.pointerId); } catch(_){} } else return; }
+  swipe.dx = Math.min(0, dx); swipe.w.querySelector('.crow').style.transform = `translateX(${swipe.dx}px)`;
+});
+const swipeStop = e => {
+  if (!swipe || e.pointerId !== swipe.id) return; const s0 = swipe; swipe = null; if (!s0.on) return;
+  swipeEnd = Date.now(); const row = s0.w.querySelector('.crow'), W = s0.w.offsetWidth;
+  if (s0.dx < -Math.min(110, W * 0.33)){
+    row.style.transform = `translateX(${-W}px)`; s0.w.style.maxHeight = s0.w.offsetHeight + 'px';
+    setTimeout(() => { s0.w.classList.add('gone'); }, 120);
+    setTimeout(() => { const id = s0.w.dataset.wrap; S.hidden = (S.hidden || []).filter(x => x !== id).concat(id); S.swipeSeen = true; save(); renderStart(); }, 420);
+  } else { row.style.transform = ''; setTimeout(() => s0.w.classList.remove('drag'), 220); }
+};
+$('courseList').addEventListener('pointerup', swipeStop); $('courseList').addEventListener('pointercancel', swipeStop);
 $('resumeBox').addEventListener('click', e => { if (e.target.closest('[data-a="resume"]')) goHome(); });
 
 function pickCourse(id){
@@ -676,7 +719,7 @@ async function loadCourse(r){
     step('Verarbeite die Löcher …', 80);
     await pause(30);
     const c = processOSM({id: r.type[0] + r.id, name: r.name, place: r.place}, rings, els);
-    COURSES[c.id] = c; await DB.put('courses', c.id, c); scheduleBackup();
+    COURSES[c.id] = c; await DB.put('courses', c.id, c); scheduleBackup(); if (S.hidden) S.hidden = S.hidden.filter(x => x !== c.id); save();
     step('Fertig', 100);
     setTimeout(() => { $('searchOut').innerHTML = ''; $('searchIn').value = ''; renderStart(); doPick(c.id); }, 400);
   } catch(err){
