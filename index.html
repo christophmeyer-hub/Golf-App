@@ -116,7 +116,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="ghBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4 4 0 0 1 0 9z"/><path d="M12 12v6M9.5 14.5L12 12l2.5 2.5"/></svg></span><span><b>Sicherung in GitHub</b><small id="ghSub">Nicht eingerichtet</small></span><span class="sw" id="ghSw"></span></button>
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
       </div>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v30</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v31</p>
     </div>
   </section>
 
@@ -1229,7 +1229,7 @@ async function finishSetup(tee){
   await enterPlay(true);
 }
 async function enterPlay(flash){
-  TEEMODE = false;
+  TEEMODE = false; AUTOKEY = '';
   await buildDef();
   BASE = {x: 0, y: 36, w: 400, h: 590}; VB = Object.assign({}, BASE); ZK = 1; $('courseSvg').setAttribute('viewBox', '0 36 400 590'); $('zreset').classList.remove('on');
   $('art').innerHTML = CUR.art;
@@ -1329,7 +1329,21 @@ function smoothPath(pts){
     out.push({x: sm[i][0], y: sm[i][1], s: acc, nx: -ty, ny: tx}); }
   return out;
 }
-function drawDistances(){ setSide(!!drawDist0()); }
+function drawDistances(){ NEXT = null; let on = drawDist0(); if (autoFit()) on = drawDist0(); setSide(!!on); }
+// Karte auf den nächsten Schlag ausrichten: vom Ball bis zum Target (Vorlage) bzw. bis zum Grün
+let NEXT = null, AUTOKEY = '';
+function autoFit(force){
+  if (view !== 'play' || SETUP || TEEDRAG || !CUR || !S.round) return false;
+  const h = H(); if (!h) return false; const key = S.round.id + ':' + idx + ':' + h.shots.length;
+  if (!force && key === AUTOKEY) return false;
+  const sc = holeScale(idx); if (!sc){ AUTOKEY = key; return false; }
+  const O = origin(), E0 = NEXT ? NEXT.E : def().pin, E = {x: E0.x + (E0.x - O.x) * 0.15, y: E0.y + (E0.y - O.y) * 0.15}, wEnd = NEXT ? NEXT.w : 15 * sc;
+  const pad = 26 + wEnd, x0 = Math.min(O.x, E.x) - pad, x1 = Math.max(O.x, E.x) + pad, y0 = Math.min(O.y, E.y) - pad - 16, y1 = Math.max(O.y, E.y) + pad;
+  const w = Math.max(BASE.w / 3, Math.min(BASE.w, Math.max(x1 - x0, (y1 - y0) * BASE.w / BASE.h)));
+  AUTOKEY = key;
+  if (w >= BASE.w - 0.5){ VB = Object.assign({}, BASE); applyVB(); drawShots(); return true; }
+  const hh = w * BASE.h / BASE.w; VB = {x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - hh / 2, w, h: hh}; applyVB(); drawShots(); return true;
+}
 function drawDist0(){
   const g = $('dist'), strip = $('dstrip'), sc = holeScale(idx), h = H();
   g.innerHTML = ''; strip.innerHTML = '';
@@ -1337,6 +1351,7 @@ function drawDist0(){
   const last = h.shots[h.shots.length - 1];
   if (last && (last.lie === 'Grün' || last.lie === 'Loch')) return;
   const O = origin(), P = def().pin, L = Math.hypot(P.x - O.x, P.y - O.y); if (L < 3) return;
+  const FK0 = {schmal: 0.7, normal: 1, breit: 1.4}[S.funnel] || 1;
   const dx = (P.x - O.x) / L, dy = (P.y - O.y) / L, m = t => Math.round(t / sc);
   const svg = $('courseSvg'), pt = svg.createSVGPoint(); pt.x = O.x; pt.y = O.y;
   const at = t => ({x: O.x + dx * t, y: O.y + dy * t});
@@ -1348,6 +1363,7 @@ function drawDist0(){
     else { const al = gp.map(p => (p[0] - O.x) * dx + (p[1] - O.y) * dy); front = Math.min(...al); back = Math.max(...al); } }
   // Spiellinie: Ball -> Zielpunkt auf dem Fairway -> Fahne, fließend geglättet
   const T = aimPoint(O, P, sc, !h.shots.some(x => x.lie !== 'Aus (OB)'));
+  { const E = T || P, dm = Math.hypot(E.x - O.x, E.y - O.y) / sc; NEXT = {E, w: FK0 * (3 + 16.5 * (1 - Math.exp(-dm / 110)) + 0.08 * dm) * sc}; }
   const path = smoothPath(T ? [O, T, P] : [O, P]), total = path[path.length - 1].s;
   // Trichter: anfangs ±13°, danach allmählich flacher, aber weiter aufgehend
   const FK = {schmal: 0.7, normal: 1, breit: 1.4}[S.funnel] || 1;
@@ -1446,7 +1462,7 @@ function fitBase(){
   const nb = {x: Math.max(0, Math.min(400 - w, c - w / 2)), y: 36, w, h: 590};
   if (TEEDRAG || Math.abs(nb.w - BASE.w) < 0.5 && Math.abs(nb.x - BASE.x) < 0.5) return;
   const zoomed = VB.w < BASE.w - 0.5, sameW = Math.abs(nb.w - BASE.w) < 0.5;
-  BASE = nb; if (zoomed && sameW) return; VB = Object.assign({}, BASE); applyVB();
+  BASE = nb; if (zoomed && sameW) return; VB = Object.assign({}, BASE); applyVB(); if (autoFit(true)) drawDist0();
 }
 window.addEventListener('resize', () => requestAnimationFrame(fitBase));
 const toSvg = (cx, cy) => { const svg = $('courseSvg'), m = svg.getScreenCTM(), p = svg.createSVGPoint(); p.x = cx; p.y = cy; return p.matrixTransform(m.inverse()); };
