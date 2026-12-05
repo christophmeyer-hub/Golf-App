@@ -119,7 +119,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="ghBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4 4 0 0 1 0 9z"/><path d="M12 12v6M9.5 14.5L12 12l2.5 2.5"/></svg></span><span><b>Sicherung in GitHub</b><small id="ghSub">Nicht eingerichtet</small></span><span class="sw" id="ghSw"></span></button>
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
       </div>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v40</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v41</p>
     </div>
   </section>
 
@@ -339,7 +339,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
   <style>
   #stats{background:#0f172a;gap:14px;overflow-y:auto}
   .rings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .ring{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:6px}
+  .ring{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:6px;color:inherit}
+  .ring em{font-style:normal;font-size:.68rem;font-weight:800;color:var(--go2)}
   .ring svg{width:92px;height:92px}
   .ring small{font-size:.78rem;color:var(--mute);font-weight:700}
   .mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -423,15 +424,27 @@ const band = (x0, x1, y0, y1, bend) => { const L = [], R = [], n = 14;
   for (let k = 0; k <= n; k++){ const t = k / n, y = y1 + (y0 - y1) * t, c = (x0 + x1) / 2 + Math.sin(t * Math.PI) * bend, hw = (x1 - x0) / 2 * (1 - 0.12 * t); L.push([Math.round(c - hw), Math.round(y)]); R.push([Math.round(c + hw), Math.round(y)]); }
   const arc = (a, b, dir) => { const o = [], cx = (a[0] + b[0]) / 2, rx = (b[0] - a[0]) / 2; for (let k = 1; k < 8; k++){ const ang = Math.PI * k / 8; o.push([Math.round(cx - Math.cos(ang) * rx), Math.round(a[1] + dir * Math.sin(ang) * Math.min(22, rx))]); } return o; };
   return L.concat(arc(L[n], R[n], -1), R.slice().reverse(), arc(L[0], R[0], 1).reverse()); };
+// Weiche, unregelmäßige Formen für die Standardbahnen (dicht abgetastete Kurven)
+const trng = seed => { let x = seed * 9301 + 49297; return () => (x = (x * 9301 + 49297) % 233280) / 233280; };
+const sampleSmooth = (pts, per = 5) => { const n = pts.length, P = k => pts[(k + n) % n], out = [];
+  for (let k = 0; k < n; k++){ const p0 = P(k - 1), p1 = P(k), p2 = P(k + 1), p3 = P(k + 2); for (let j = 0; j < per; j++){ const t = j / per, t2 = t * t, t3 = t2 * t;
+    out.push([0, 1].map(c => Math.round(0.5 * ((2 * p1[c]) + (-p0[c] + p2[c]) * t + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * t2 + (-p0[c] + 3 * p1[c] - 3 * p2[c] + p3[c]) * t3)))); } } return out; };
+const natGreen = (cx, cy, rx, ry, seed) => { const r = trng(seed + 50), pts = []; for (let k = 0; k < 11; k++){ const a = k / 11 * Math.PI * 2, f = 1 + (r() - 0.5) * 0.36 + 0.1 * Math.sin(2 * a + seed); pts.push([cx + Math.cos(a) * rx * f, cy + Math.sin(a) * ry * f]); } return sampleSmooth(pts, 4); };
+// Fairway: Mittellinie mit Schwung, Breite wechselt, an den Enden gerundet und etwas schmaler
+const natFw = (x0, x1, y0, y1, bend, seed) => { const r = trng(seed + 90), n = 11, L = [], R = [], w0 = (x1 - x0) / 2;
+  let wob = 0; for (let k = 0; k <= n; k++){ const t = k / n, y = y1 + (y0 - y1) * t; wob = wob * 0.5 + (r() - 0.5) * 14; const c = (x0 + x1) / 2 + Math.sin(t * Math.PI) * bend + wob * 0.6;
+    const end = Math.min(1, Math.min(t, 1 - t) * 6 + 0.55), hw = w0 * (0.82 + 0.3 * r()) * end * (1 - 0.15 * t); L.push([c - hw * (0.85 + 0.3 * r()), y]); R.push([c + hw * (0.85 + 0.3 * r()), y]); }
+  const top = [(L[n][0] + R[n][0]) / 2, y0 - 16], bot = [(L[0][0] + R[0][0]) / 2, y1 + 16];
+  return sampleSmooth(L.concat([top], R.slice().reverse(), [bot]), 4); };
 const TPL = {
-  3: {tee: {x: 200, y: 600}, pin: {x: 200, y: 196}, s: 2.6, fw: band(166, 234, 268, 318, 0), green: blob(200, 196, 64, 48, 1),
+  3: {tee: {x: 200, y: 600}, pin: {x: 200, y: 196}, s: 2.6, fw: natGreen(198, 292, 34, 24, 9), green: natGreen(200, 196, 64, 48, 1),
       hz: [['Grünbunker', 'links', blob(120, 186, 16, 30, 2)], ['Wasser', 'links', blob(84, 278, 38, 46, 4)], ['Wasser', 'rechts', blob(322, 150, 36, 50, 5)], ['Grünbunker', 'rechts', blob(282, 234, 18, 26, 3)]],
       forest: [blob(30, 470, 46, 190, 6), blob(372, 450, 44, 200, 7), blob(200, 52, 150, 34, 8), blob(110, 600, 50, 40, 9), blob(300, 610, 46, 36, 10)]},
-  4: {tee: {x: 200, y: 600}, pin: {x: 200, y: 108}, s: 1.3, fw: band(128, 272, 196, 552, 10), green: blob(200, 108, 54, 40, 1),
+  4: {tee: {x: 200, y: 600}, pin: {x: 200, y: 108}, s: 1.3, fw: natFw(122, 278, 200, 552, 18, 2), green: natGreen(200, 108, 56, 42, 2),
       hz: [['Fairwaybunker', 'links', blob(100, 300, 20, 38, 2)], ['Wasser', 'links', blob(76, 446, 40, 74, 4)], ['Wasser', 'rechts', blob(326, 292, 40, 74, 5)], ['Fairwaybunker', 'rechts', blob(306, 438, 20, 38, 3)],
            ['Grünbunker', 'links', blob(132, 100, 14, 26, 6)], ['Wasser', 'links', blob(64, 150, 34, 40, 8)], ['Wasser', 'rechts', blob(336, 78, 34, 40, 9)], ['Grünbunker', 'rechts', blob(266, 128, 15, 24, 7)]],
       forest: [blob(16, 380, 22, 190, 10), blob(384, 380, 22, 190, 11), blob(200, 32, 130, 24, 12), blob(60, 590, 56, 46, 13), blob(342, 594, 58, 44, 14)]},
-  5: {tee: {x: 200, y: 600}, pin: {x: 200, y: 90}, s: 1.0, fw: band(132, 268, 166, 556, -14), green: blob(200, 90, 46, 36, 1),
+  5: {tee: {x: 200, y: 600}, pin: {x: 200, y: 90}, s: 1.0, fw: natFw(126, 274, 172, 556, -22, 3), green: natGreen(200, 90, 48, 38, 3),
       hz: [['Wasser', 'links', blob(76, 452, 36, 72, 4)], ['Fairwaybunker', 'links', blob(108, 334, 18, 34, 2)], ['Fairwaybunker', 'links', blob(122, 228, 13, 22, 15)],
            ['Fairwaybunker', 'rechts', blob(292, 446, 18, 34, 3)], ['Wasser', 'rechts', blob(322, 324, 36, 72, 5)], ['Fairwaybunker', 'rechts', blob(280, 226, 13, 22, 16)],
            ['Grünbunker', 'links', blob(140, 84, 13, 22, 6)], ['Wasser', 'links', blob(78, 128, 30, 34, 8)], ['Wasser', 'rechts', blob(326, 64, 30, 34, 9)], ['Grünbunker', 'rechts', blob(258, 110, 13, 22, 7)]],
@@ -442,7 +455,7 @@ const tplHole = p => { const t = TPL[p]; return {scale: t.s, bnd: [[0, 0], [400,
   t.hz.map(([k, , pts]) => ({c: k === 'Wasser' ? 'water' : 'bunker', p: pts})))}; };
 const HOLES = {};
 [3, 4, 5].forEach(p => { const t = TPL[p];
-  HOLES[p] = {tee: t.tee, pin: t.pin, tpl: true, art: `<image href="tpl/${p}.jpg?v=3" x="0" y="0" width="400" height="720" preserveAspectRatio="none"/>` +
+  HOLES[p] = {tee: t.tee, pin: t.pin, tpl: true, art: `<image href="tpl/${p}.jpg?v=4" x="0" y="0" width="400" height="720" preserveAspectRatio="none"/>` +
     t.forest.map(f => `<path data-zone="Bäume" d="${ptsD(f)}" fill="#000" fill-opacity="0"/>`).join('') +
     (t.fw ? `<path data-zone="Fairway" data-main d="${ptsD(t.fw)}" fill="#000" fill-opacity="0"/>` : '') +
     t.hz.filter(h => h[0] === 'Wasser').map(([k, side, pts]) => `<path data-zone="Wasser" data-side="${side}" d="${ptsD(pts)}" fill="#000" fill-opacity="0"/>`).join('') +
@@ -1660,7 +1673,7 @@ $('holeTag').addEventListener('click', () => { const c = curCourse(), d = hdef(i
   <div class="putts" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[3,4,5].map(p => `<button class="putt" data-setpar="${p}" style="${p === H().par ? 'outline:3px solid var(--go2)' : ''}">${p}</button>`).join('')}</div>${d && d.geo && !SETUP ? '<button class="btn" data-a="teeMode">Abschlag auf der Karte setzen</button>' : ''}${canSet ? '<button class="btn" data-a="resetHole">Bahn neu festlegen (Grün und Abschlag antippen)</button>' : ''}<button class="btn" data-a="close">Abbrechen</button>`); });
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { const t = b.dataset.go; if (t === 'start'){ renderStart(); show('start'); } else goHome(); }));
 $('toStats').addEventListener('click', () => { renderStats(); show('stats'); });
-$('statsBody').addEventListener('click', e => { const b = e.target.closest('[data-scope]'); if (b){ S.statScope = b.dataset.scope; save(); renderStats(); } });
+$('statsBody').addEventListener('click', e => { const b = e.target.closest('[data-scope]'); if (b){ S.statScope = b.dataset.scope; save(); renderStats(); return; } const d = e.target.closest('[data-detail]'); if (d && STAT_AGG) topoSheet(d.dataset.detail, STAT_AGG); });
 $('endRound').addEventListener('click', () => openSheet('confirm', `<h2>Runde beenden?</h2><p>Die Runde wird im Verlauf gespeichert. Danach wählst du einen neuen Platz.</p>
   <button class="btn go" data-a="end">Ja, beenden</button><button class="btn" data-a="close">Abbrechen</button>`));
 
@@ -1803,10 +1816,59 @@ function aggOf(sts){
   sts.forEach(st => {
     if (st.fir !== null){ a.fN++; if (st.fir) a.fHit++; else if (st.miss === 'OB') a.fOB++; else if (st.miss === 'links'){ a.fL++; if (st.firLie === 'Wasser') a.fLW++; if (st.firLie === 'Bunker') a.fLB++; } else { a.fR++; if (st.firLie === 'Wasser') a.fRW++; if (st.firLie === 'Bunker') a.fRB++; } }
     a.gN++; if (st.gir) a.gHit++; else if (st.girMiss){ const d = st.girMiss.dir; if (d === 'links') a.gL++; else if (d === 'rechts') a.gR++; else if (d === 'kurz') a.gK++; else if (d === 'lang') a.gG++; else a.gO++;
-      if (st.girMiss.lie === 'Bunker') a.gB++; if (st.girMiss.lie === 'Wasser') a.gW++; } else a.gO++; });
+      if (st.girMiss.lie === 'Bunker') a.gB++; if (st.girMiss.lie === 'Wasser') a.gW++; if (d){ const k = 'g_' + d + '_' + st.girMiss.lie; a[k] = (a[k] || 0) + 1; } } else a.gO++; });
   return a;
 }
 const addAgg = (x, y) => { const o = Object.assign({}, x); Object.keys(y || {}).forEach(k => o[k] = (o[k] || 0) + y[k]); return o; };
+let STAT_AGG = null;
+// Natürliche Formen: Punkte mit unregelmäßigem Radius, als weiche Kurve verbunden
+const rng = seed => { let x = seed * 9301 + 49297; return () => (x = (x * 9301 + 49297) % 233280) / 233280; };
+const smoothD = pts => { const n = pts.length, P = k => pts[(k + n) % n]; let d = `M${P(0)[0].toFixed(1)} ${P(0)[1].toFixed(1)}`;
+  for (let k = 0; k < n; k++){ const p0 = P(k - 1), p1 = P(k), p2 = P(k + 1), p3 = P(k + 2); d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`; } return d + 'Z'; };
+const wild = (cx, cy, rx, ry, seed, amp = 0.22, n = 16) => { const r = rng(seed), out = []; for (let k = 0; k < n; k++){ const a = k / n * Math.PI * 2, f = 1 + amp * (r() - 0.5) * 2 + 0.08 * Math.sin(3 * a + seed); out.push([cx + Math.cos(a) * rx * f, cy + Math.sin(a) * ry * f]); } return out; };
+const inPoly = (x, y, pts) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++){ const a = pts[i], b = pts[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+// n Bälle zufällig (aber stabil) in einem Bereich verteilen
+const balls = (n, ok, box, seed) => { const r = rng(seed), out = []; let t = 0; while (out.length < n && t++ < 4000){ const x = box[0] + r() * (box[2] - box[0]), y = box[1] + r() * (box[3] - box[1]); if (ok(x, y) && out.every(q => Math.hypot(q[0] - x, q[1] - y) > 9)) out.push([x, y]); } while (out.length < n) out.push([(box[0] + box[2]) / 2 + out.length * 4, (box[1] + box[3]) / 2]); return out; };
+const ballSvg = (pts, miss) => pts.map(([x, y]) => `<circle cx="${(x + 1.2).toFixed(1)}" cy="${(y + 1.6).toFixed(1)}" r="5.2" fill="#000" fill-opacity=".35"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="#fff" stroke="${miss ? '#ef4444' : '#0f172a'}" stroke-width="1.6"/>`).join('');
+function topoSvg(kind, a){
+  const T = (x, y, t, sz, c, w, anc) => `<text x="${x}" y="${y}" text-anchor="${anc || 'middle'}" font-size="${sz}" font-weight="${w || 900}" fill="${c}" paint-order="stroke" stroke="#0b1220" stroke-width="3">${t}</text>`;
+  const sand = (p, i) => `<path d="${smoothD(p)}" fill="#e3d2a1" stroke="#b49a5c" stroke-width="1.2"/>`, water = p => `<path d="${smoothD(p)}" fill="#1d5e7a" stroke="#5aa6b8" stroke-width="1.2"/>`;
+  let out = `<rect x="0" y="0" width="340" height="300" rx="16" fill="#2c4f22"/>`;
+  if (kind === 'fw'){
+    const L = [], R = []; const r = rng(7); for (let k = 0; k <= 10; k++){ const y = 20 + k * 26, wob = Math.sin(k * 0.9) * 8; L.push([128 + wob + (r() - .5) * 10, y]); R.push([212 + wob + (r() - .5) * 10, y]); }
+    const fw = L.concat([[(L[10][0] + R[10][0]) / 2, 292]], R.reverse(), [[(L[0][0] + R[R.length - 1][0]) / 2, 8]]), lb = wild(78, 95, 20, 32, 3), lw = wild(66, 205, 30, 46, 4), rw = wild(274, 98, 30, 46, 5), rb = wild(262, 205, 20, 32, 6);
+    out += `<path d="${smoothD(fw)}" fill="#5fa53a" stroke="#86c45c" stroke-width="2"/>` + sand(lb) + water(lw) + water(rw) + sand(rb);
+    const notIn = (x, y, ...ps) => !ps.some(p => inPoly(x, y, p));
+    const lR = (a.fL || 0) - (a.fLW || 0) - (a.fLB || 0), rR = (a.fR || 0) - (a.fRW || 0) - (a.fRB || 0);
+    out += ballSvg(balls(a.fHit || 0, (x, y) => inPoly(x, y, fw), [120, 25, 222, 280], 11), false);
+    out += ballSvg(balls(a.fLB || 0, (x, y) => inPoly(x, y, lb), [50, 60, 105, 130], 12), true) + ballSvg(balls(a.fLW || 0, (x, y) => inPoly(x, y, lw), [30, 155, 100, 255], 13), true);
+    out += ballSvg(balls(a.fRB || 0, (x, y) => inPoly(x, y, rb), [235, 170, 290, 240], 14), true) + ballSvg(balls(a.fRW || 0, (x, y) => inPoly(x, y, rw), [240, 50, 310, 150], 15), true);
+    out += ballSvg(balls(Math.max(0, lR), (x, y) => notIn(x, y, fw, lb, lw), [14, 20, 118, 285], 16), true) + ballSvg(balls(Math.max(0, rR), (x, y) => notIn(x, y, fw, rb, rw), [222, 20, 326, 285], 17), true);
+    out += T(60, 290, `links ${a.fL || 0}`, 14, '#fecaca') + T(170, 16, `getroffen ${a.fHit || 0}/${a.fN || 0}`, 13, '#fff') + T(280, 290, `rechts ${a.fR || 0}`, 14, '#fecaca') + (a.fOB ? T(170, 292, `${a.fOB}× Aus`, 12, '#fca5a5') : '');
+  } else {
+    const g = wild(170, 150, 74, 56, 21, 0.26, 18), lb = wild(84, 120, 16, 26, 22), rb = wild(258, 182, 16, 26, 23), lw = wild(46, 212, 26, 32, 24), rw = wild(296, 74, 26, 32, 25), fb = wild(170, 234, 26, 12, 26), bb = wild(170, 60, 24, 11, 27);
+    out += `<path d="${smoothD(g)}" fill="#6bb446" stroke="#94d36a" stroke-width="2"/>` + sand(lb) + sand(rb) + sand(fb) + sand(bb) + water(lw) + water(rw);
+    const key = (d, l) => a['g_' + d + '_' + l] || 0, zone = {
+      links: [(x, y) => x < 92 && !inPoly(x, y, lb) && !inPoly(x, y, lw), [14, 40, 92, 260], lb, lw],
+      rechts: [(x, y) => x > 248 && !inPoly(x, y, rb) && !inPoly(x, y, rw), [248, 40, 326, 260], rb, rw],
+      kurz: [(x, y) => y > 214 && x > 96 && x < 244 && !inPoly(x, y, fb), [96, 214, 244, 286], fb, null],
+      lang: [(x, y) => y < 84 && x > 96 && x < 244 && !inPoly(x, y, bb), [96, 14, 244, 84], bb, null]};
+    let sd = 30; Object.entries(zone).forEach(([d, [ok, box, sp, wp]]) => {
+      const nB = key(d, 'Bunker'), nW = key(d, 'Wasser'), nR = (a[{links: 'gL', rechts: 'gR', kurz: 'gK', lang: 'gG'}[d]] || 0) - nB - nW;
+      out += ballSvg(balls(Math.max(0, nR), ok, box, sd++), true);
+      if (sp) out += ballSvg(balls(nB, (x, y) => inPoly(x, y, sp), [box[0] - 40, box[1], box[2] + 40, box[3]], sd++), true);
+      if (wp) out += ballSvg(balls(nW, (x, y) => inPoly(x, y, wp), [0, 0, 340, 300], sd++), true); else if (nW) out += ballSvg(balls(nW, ok, box, sd++), true); });
+    out += ballSvg(balls(a.gHit || 0, (x, y) => inPoly(x, y, g), [96, 94, 244, 206], 40), false);
+    out += T(170, 30, `lang ${a.gG || 0}`, 14, '#fecaca') + T(170, 292, `kurz ${a.gK || 0}`, 14, '#fecaca') + T(40, 30, `links ${a.gL || 0}`, 14, '#fecaca', 900) + T(300, 292, `rechts ${a.gR || 0}`, 14, '#fecaca') + T(170, 156, `${a.gHit || 0}/${a.gN || 0}`, 18, '#fff');
+  }
+  return `<svg viewBox="0 0 340 300" role="img" aria-label="${kind === 'fw' ? 'Verteilung der Abschläge' : 'Verteilung der Schläge aufs Grün'}" style="width:100%;height:auto;display:block;border-radius:16px">${out}</svg>`;
+}
+function topoSheet(kind, a){
+  const pc = (n, d) => d ? Math.round(n / d * 100) + ' %' : '–';
+  const info = kind === 'fw' ? `Getroffen ${a.fHit || 0} von ${a.fN || 0} (${pc(a.fHit, a.fN)}) · links ${a.fL || 0}${a.fLW || a.fLB ? ` (Wasser ${a.fLW || 0}, Bunker ${a.fLB || 0})` : ''} · rechts ${a.fR || 0}${a.fRW || a.fRB ? ` (Wasser ${a.fRW || 0}, Bunker ${a.fRB || 0})` : ''}${a.fOB ? ` · Aus ${a.fOB}` : ''}`
+    : `Getroffen ${a.gHit || 0} von ${a.gN || 0} (${pc(a.gHit, a.gN)}) · links ${a.gL || 0} · rechts ${a.gR || 0} · kurz ${a.gK || 0} · lang ${a.gG || 0}${a.gB ? ` · ${a.gB}× Bunker` : ''}${a.gW ? ` · ${a.gW}× Wasser` : ''}${a.gO ? ` · ${a.gO}× ohne Richtung` : ''}`;
+  openSheet('topo', `<h2>${kind === 'fw' ? 'Fairways: wo die Abschläge landen' : 'Grüns: wo die Schläge aufs Grün landen'}</h2>${topoSvg(kind, a)}<p style="font-size:.85rem">${info}</p><p style="font-size:.75rem;color:var(--mute)">Jeder Punkt ist ein Ball, rot umrandet = verfehlt. Die Lage innerhalb einer Zone ist schematisch.</p><button class="btn" data-a="close">Schließen</button>`);
+}
 function missGraphics(a){
   const pc = (n, d) => d ? Math.round(n / d * 100) + ' %' : '–', sub = (w, b) => [w ? `${w}× Wasser` : '', b ? `${b}× Bunker` : ''].filter(Boolean).join(' · ');
   const T = (x, y, t, sz, c, w) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${sz}" font-weight="${w || 900}" fill="${c}">${t}</text>`;
@@ -1833,7 +1895,8 @@ function renderStats(){
   const chips = `<div class="chips" id="scopeChips"><button class="chip ${scope === 'round' ? 'on' : ''}" data-scope="round" style="min-height:42px">Diese Runde</button><button class="chip ${scope === 'all' ? 'on' : ''}" data-scope="all" style="min-height:42px">Alle Runden<small>${hist.length + (done.length ? 1 : 0)} Runden</small></button></div>`;
   if (scope === 'all'){ const tot = hist.reduce((a, x) => addAgg(a, x.agg), done.length ? aggOf(done.map(stats)) : {});
     $('statsSub').textContent = `Alle Runden · ${hist.length + (done.length ? 1 : 0)} Runden`;
-    body.innerHTML = chips + (tot.gN ? missGraphics(tot) : `<div class="empty">Noch keine ausgewerteten Runden. Die Auswertung über alle Runden beginnt mit dieser Version.</div>`); return; }
+    STAT_AGG = tot; const pc = (n, d) => d ? Math.round(n / d * 100) : 0;
+    body.innerHTML = chips + (tot.gN ? `<div class="rings"><button class="ring" data-detail="fw">${ringSvg(pc(tot.fHit, tot.fN), '#4ade80')}<small>Fairways · ${tot.fHit}/${tot.fN}</small><em>Verteilung ansehen</em></button><button class="ring" data-detail="gr">${ringSvg(pc(tot.gHit, tot.gN), '#38bdf8')}<small>Grüns in Reg. · ${tot.gHit}/${tot.gN}</small><em>Verteilung ansehen</em></button></div>` : `<div class="empty">Noch keine ausgewerteten Runden. Die Auswertung über alle Runden beginnt mit dieser Version.</div>`); return; }
   if (!done.length){ body.innerHTML = chips + `<div class="empty">Noch kein Loch gespielt. Nach jedem Loch füllt sich hier deine Statistik.</div>`; return; }
   const sts = done.map(stats);
   const firH = sts.filter(s => s.fir !== null), fir = firH.filter(s => s.fir).length;
@@ -1844,7 +1907,11 @@ function renderStats(){
   const ca = clubAvg().sort((a, b) => ALL_CLUBS.indexOf(a.c) - ALL_CLUBS.indexOf(b.c)), cmax = Math.max(1, ...ca.map(x => x.avg));
   const groups = [['Birdie+', sts.filter(s => s.diff < 0).length, '#f87171'], ['Par', sts.filter(s => s.diff === 0).length, '#4ade80'], ['Bogey', sts.filter(s => s.diff === 1).length, '#cbd5e1'], ['Doppel+', sts.filter(s => s.diff >= 2).length, '#64748b']];
   $('statsSub').textContent = `${r.name} · ${done.length} Loch · ${sts.reduce((a,s) => a + s.strokes, 0)} Schläge · ${fmtDiff(sts.reduce((a,s) => a + s.diff, 0))}`;
-  body.innerHTML = chips + missGraphics(aggOf(sts)) + `
+  STAT_AGG = aggOf(sts);
+  body.innerHTML = chips + `<div class="rings">
+      <button class="ring" data-detail="fw">${ringSvg(pct(fir, firH.length), '#4ade80')}<small>Fairways · ${fir}/${firH.length}</small><em>Verteilung ansehen</em></button>
+      <button class="ring" data-detail="gr">${ringSvg(pct(gir, sts.length), '#38bdf8')}<small>Grüns in Reg. · ${gir}/${sts.length}</small><em>Verteilung ansehen</em></button>
+    </div>` + `
     <div class="mini">
       <div><strong>${(putts / sts.length).toFixed(1).replace('.', ',')}</strong><small>Putts / Loch</small></div>
       <div><strong>${sts.reduce((a,s) => a + s.bunker, 0)}</strong><small>Bunker</small></div>
