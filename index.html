@@ -111,6 +111,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
     <div class="block" id="setBlock">
       <button class="fold" id="setFold" aria-expanded="false"><span class="fs"><h3>Einstellungen</h3><small id="setSum"></small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="foldin">
+      <button class="crow tpl" id="nameBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><span><b>Dein Name</b><small id="nameSub"></small></span></button>
       <button class="crow tpl" id="bagBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21l5-18M10 21l4-14M15 21l3-10"/></svg></span><span><b>Meine Schläger</b><small id="bagSub"></small></span></button>
       <button class="crow tpl" id="askBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9a3 3 0 1 1 4 2.8c-.6.3-1 .9-1 1.6V14M12 18h.01"/></svg></span><span><b>Schläger abfragen</b><small>Nach jedem Schlag fragen</small></span><span class="sw" id="askSw"></span></button>
       <button class="crow tpl" id="tipBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span><b>Caddie-Tipp anzeigen</b><small id="tipSub">Schlägerempfehlung unten in der Leiste</small></span><span class="sw" id="tipSw"></span></button>
@@ -119,7 +120,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="ghBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4 4 0 0 1 0 9z"/><path d="M12 12v6M9.5 14.5L12 12l2.5 2.5"/></svg></span><span><b>Sicherung in GitHub</b><small id="ghSub">Nicht eingerichtet</small></span><span class="sw" id="ghSw"></span></button>
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
       </div>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v42</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v43</p>
     </div>
   </section>
 
@@ -524,7 +525,7 @@ function show(id){ view = id; document.querySelectorAll('.screen').forEach(s => 
 /* ---------- Startbildschirm ---------- */
 const playedN = c => (S.history || []).filter(h => h.course ? h.course === c.id : h.name && (h.name === c.name || h.name.startsWith(c.name + ' '))).length;
 function renderStart(){
-  const hr = new Date().getHours(); $('greet').textContent = hr >= 5 && hr < 11 ? 'Guten Morgen.' : hr >= 11 && hr < 18 ? 'Guten Tag.' : 'Guten Abend.';
+  const hr = new Date().getHours(); const gw = hr >= 5 && hr < 11 ? 'Guten Morgen' : hr >= 11 && hr < 18 ? 'Guten Tag' : 'Guten Abend'; $('greet').textContent = S.name ? `${gw}, ${S.name}.` : `${gw}.`; $('nameSub').textContent = S.name || 'Für die Begrüßung – tippen zum Eintragen';
   const r = S.round;
   const open = r && r.holes.some(h => h) && !r.holes.every(h => h && h.done);
   $('resumeBox').innerHTML = open ? `<button class="crow resume" data-a="resume"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l12 8-12 8z"/></svg></span><span><b>Runde fortsetzen</b><small>${esc(r.name)} · ${r.holes.filter(h => h && h.done).length} von ${r.holes.length} Löchern</small></span></button>` : '';
@@ -560,6 +561,9 @@ $('funBtn').addEventListener('click', () => openSheet('fun', `<h2>Trichter für 
   <button class="btn" data-a="close">Schließen</button>`));
 $('sheet').addEventListener('click', e => { const b = e.target.closest('[data-fun]'); if (!b) return; S.funnel = b.dataset.fun; save(); closeSheet(); renderStart(); });
 $('askBtn').addEventListener('click', () => { S.askClub = !S.askClub; save(); renderStart(); });
+$('nameBtn').addEventListener('click', () => { openSheet('name', `<h2>Wie heißt du?</h2><p>Für die Begrüßung auf der Startseite. Der Name bleibt nur auf diesem Gerät.</p><input class="field" id="nameIn" maxlength="30" autocomplete="given-name" autocapitalize="words" value="${esc(S.name || '')}" placeholder="Vorname"/><div class="row"><button class="btn" data-a="close">Abbrechen</button><button class="btn go" id="nameOk">Speichern</button></div>`);
+  setTimeout(() => { const i = $('nameIn'); if (i){ i.focus(); i.addEventListener('keydown', e => { if (e.key === 'Enter') $('nameOk').click(); }); } }, 50);
+  $('nameOk').addEventListener('click', () => { S.name = $('nameIn').value.trim().slice(0, 30); save(); closeSheet(); renderStart(); }); });
 $('tipBtn').addEventListener('click', () => { S.tipOn = S.tipOn === false; save(); renderStart(); });
 $('bagBtn').addEventListener('click', () => { sheetReturn = null; bagSheet(); });
 
