@@ -97,7 +97,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="funBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21L4 4h16z"/></svg></span><span><b>Trichter für Hindernisse</b><small id="funSub"></small></span><span class="km" id="funVal"></span></button>
       <button class="crow tpl" id="ghBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4 4 0 0 1 0 9z"/><path d="M12 12v6M9.5 14.5L12 12l2.5 2.5"/></svg></span><span><b>Sicherung in GitHub</b><small id="ghSub">Nicht eingerichtet</small></span><span class="sw" id="ghSw"></span></button>
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v18</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v19</p>
     </div>
   </section>
 
@@ -563,8 +563,9 @@ function renderLoops(){
   const par = seq.reduce((a, id) => a + parFor(pickId, id, c.holes[id].par), 0);
   const est = seq.some(id => c.holes[id].parEst), miss = seq.filter(id => c.holes[id].missing);
   $('loopSum').innerHTML = `<div><b>${seq.length} Loch</b><small>${sel2 >= 0 ? esc(c.loops[sel1].label) + ' + ' + esc(c.loops[sel2].label) : esc(c.loops[sel1].label)}</small></div><div style="text-align:right"><b>Par ${par}</b><small>${est ? 'teils geschätzt' : 'laut Kartendaten'}</small></div>`;
-  $('loopNote').textContent = (miss.length ? `Loch ${miss.map(id => c.holes[id].label).join(', ')} fehlt in den Kartendaten und wird mit einer Vorlage gespielt. ` : '') + (est ? 'Wo das Par fehlt, ist es geschätzt. Auf der Bahn kannst du es durch Tippen auf die Lochanzeige korrigieren.' : '');
-  if (!c.builtin && (c.v || 1) < 4) $('loopNote').textContent = 'Dieser Platz wurde mit einer älteren Version geladen. Tippe auf „Kartendaten neu laden“ für die verbesserte Darstellung. ' + $('loopNote').textContent;
+  const inf = seq.filter(id => c.holes[id].inferred);
+  $('loopNote').textContent = (inf.length ? `Loch ${inf.map(id => c.holes[id].label).join(', ')} fehlt in OpenStreetMap und wurde aus Grüns und Fairways abgeleitet. ` : '') + (miss.length ? (c.raw ? `Loch ${miss.map(id => c.holes[id].label).join(', ')} fehlt in den Kartendaten. Auf der Bahn tippst du einmal aufs Grün und einmal auf den Abschlag, dann gibt es Grafik und Entfernungen. ` : `Loch ${miss.map(id => c.holes[id].label).join(', ')} fehlt in den Kartendaten und wird mit einer Vorlage gespielt. `) : '') + (est ? 'Wo das Par fehlt, ist es geschätzt. Auf der Bahn kannst du es durch Tippen auf die Lochanzeige korrigieren.' : '');
+  if (!c.builtin && (c.v || 1) < 5) $('loopNote').textContent = 'Dieser Platz wurde mit einer älteren Version geladen. Tippe auf „Kartendaten neu laden“: fehlende Bahnen bekommen dann Grafik und Entfernungen. ' + $('loopNote').textContent;
   $('loopSub').textContent = c.loops.length > 1 ? 'Welche Schleifen spielst du?' : 'Wie viele Löcher spielst du?';
 }
 const loopSeq = () => { const c = COURSES[pickId]; return c.loops[sel1].holes.concat(sel2 >= 0 ? c.loops[sel2].holes : []); };
@@ -683,16 +684,25 @@ async function loadCourse(r){
 }
 
 /* ---------- Verarbeitung der Kartendaten ---------- */
-function processOSM(meta, rings, els){
-  const all = rings.flat();
-  const lat0 = all.reduce((a, p) => a + p.lat, 0) / all.length, lon0 = all.reduce((a, p) => a + p.lon, 0) / all.length;
-  const CL = Math.cos(lat0 * Math.PI / 180);
-  const P = p => [(p.lon - lon0) * CL * 111320, (p.lat - lat0) * 110540];
+const GM = (() => {
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const cen = g => [g.reduce((a, p) => a + p[0], 0) / g.length, g.reduce((a, p) => a + p[1], 0) / g.length];
   const segd = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx*dx + dy*dy; let t = L ? ((p[0]-a[0])*dx + (p[1]-a[1])*dy) / L : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(p[0] - a[0] - t*dx, p[1] - a[1] - t*dy); };
   const lined = (p, l) => { let m = Infinity; for (let i = 0; i < l.length - 1; i++) m = Math.min(m, segd(p, l[i], l[i+1])); return m; };
   const plen = l => { let s = 0; for (let i = 0; i < l.length - 1; i++) s += dist(l[i], l[i+1]); return s; };
+  const dp = (pts, eps) => { if (pts.length < 4) return pts; const a = pts[0], b = pts[pts.length - 1]; let dm = 0, ix = 0;
+    for (let i = 1; i < pts.length - 1; i++){ const p = pts[i], dx = b[0]-a[0], dy = b[1]-a[1], L = Math.hypot(dx, dy); const d = L ? Math.abs(dy*p[0] - dx*p[1] + b[0]*a[1] - b[1]*a[0]) / L : dist(p, a); if (d > dm){ dm = d; ix = i; } }
+    return dm > eps ? dp(pts.slice(0, ix + 1), eps).slice(0, -1).concat(dp(pts.slice(ix), eps)) : [a, b]; };
+  const rnd = pts => { const r = dp(pts, 0.9).map(p => [Math.round(p[0]), Math.round(p[1])]); return r.filter((p, i) => !i || p[0] !== r[i-1][0] || p[1] !== r[i-1][1]); };
+  const pathD = (pts, close = true) => 'M' + rnd(pts).map(p => p.join(' ')).join(' ') + (close ? 'Z' : '');
+  return {dist, cen, segd, lined, plen, rnd, pathD};
+})();
+const parByLen = L => L <= 230 ? 3 : L <= 440 ? 4 : 5;
+function processOSM(meta, rings, els){
+  const all = rings.flat();
+  const lat0 = all.reduce((a, p) => a + p.lat, 0) / all.length, lon0 = all.reduce((a, p) => a + p.lon, 0) / all.length;
+  const CL = Math.cos(lat0 * Math.PI / 180);
+  const P = p => [(p.lon - lon0) * CL * 111320, (p.lat - lat0) * 110540];
   const holesRaw = [], feats = [];
   for (const e of els){
     const t = e.tags || {}, g = t.golf, n = t.natural, lu = t.landuse;
@@ -710,17 +720,17 @@ function processOSM(meta, rings, els){
     }
   }
   if (!holesRaw.length) throw new Error('Für diesen Platz sind in OpenStreetMap keine einzelnen Löcher erfasst. Spiel ihn mit „Eigene Bahnen“.');
-  const greens = feats.filter(f => f[0] === 'green').map(f => f[1]);
-  const courseR = rings.map(r => r.map(P)).filter(r => r.length > 2);
+  const h2 = v => Math.round(v * 2) / 2;
+  const ctx = {lat0, lon0, feats: feats.map(([k, g]) => [k, g.map(p => [h2(p[0]), h2(p[1])])]), courseR: rings.map(r => r.map(P).map(p => [h2(p[0]), h2(p[1])])).filter(r => r.length > 2)};
   // Bezeichnungen und Schleifen
   const used = {};
   const hs = holesRaw.map(h => {
     const nm = (h.t.name || '').replace(/\s/g, '').toUpperCase(), rf = (h.t.ref || '').replace(/\s/g, '').toUpperCase();
     let lab = /^[A-Z]\d{1,2}$/.test(nm) ? nm : /^[A-Z]?\d{1,2}$/.test(rf) ? rf : (nm || rf || '?');
     let id = lab; if (used[id]) id = lab + '·' + (++used[lab]); else used[id] = 1;
-    const L = plen(h.line);
+    const L = GM.plen(h.line);
     const tp = parseInt(h.t.par, 10);
-    return {id, label: lab, line: h.line, len: L, par: tp >= 3 && tp <= 6 ? tp : (L <= 230 ? 3 : L <= 440 ? 4 : 5), parEst: !(tp >= 3 && tp <= 6)};
+    return {id, label: lab, line: h.line, len: L, par: tp >= 3 && tp <= 6 ? tp : parByLen(L), parEst: !(tp >= 3 && tp <= 6)};
   });
   const letter = hs.filter(h => /^[A-Z]\d/.test(h.label)).length >= hs.length * 0.7;
   const num = h => parseInt(h.label.replace(/\D/g, ''), 10) || 0;
@@ -738,66 +748,112 @@ function processOSM(meta, rings, els){
       list.sort((a, b) => a._n - b._n);
       return {key: 'L' + g, label: `${base + 1}–${base + 9}`, holes: list.map(h => h.id)}; });
   }
-  // Je Loch: drehen, Zonen bilden
-  const dp = (pts, eps) => { if (pts.length < 4) return pts; const a = pts[0], b = pts[pts.length - 1]; let dm = 0, ix = 0;
-    for (let i = 1; i < pts.length - 1; i++){ const p = pts[i], dx = b[0]-a[0], dy = b[1]-a[1], L = Math.hypot(dx, dy); const d = L ? Math.abs(dy*p[0] - dx*p[1] + b[0]*a[1] - b[1]*a[0]) / L : dist(p, a); if (d > dm){ dm = d; ix = i; } }
-    return dm > eps ? dp(pts.slice(0, ix + 1), eps).slice(0, -1).concat(dp(pts.slice(ix), eps)) : [a, b]; };
-  const rnd = pts => { const r = dp(pts, 0.9).map(p => [Math.round(p[0]), Math.round(p[1])]); return r.filter((p, i) => !i || p[0] !== r[i-1][0] || p[1] !== r[i-1][1]); };
-  const pathD = (pts, close = true) => 'M' + rnd(pts).map(p => p.join(' ')).join(' ') + (close ? 'Z' : '');
   const holes = {};
-  for (const h of hs){
-    const line = h.line, tee = line[0], end = line[line.length - 1];
-    const vx = end[0] - tee[0], vy = end[1] - tee[1], L = Math.hypot(vx, vy) || 1, fx = vx / L, fy = vy / L, rx = fy, ry = -fx;
-    const s = Math.min(510 / L, 2.6), teeY = 90 + L * s;
-    const us = line.map(p => (p[0] - tee[0]) * rx + (p[1] - tee[1]) * ry);
-    const cx = 200 - (Math.min(...us) + Math.max(...us)) / 2 * s;
-    const T = p => { const dx = p[0] - tee[0], dy = p[1] - tee[1]; return [cx + (dx*rx + dy*ry) * s, teeY - (dx*fx + dy*fy) * s]; };
-    let ownGreen = greens.length ? greens.reduce((m, g) => dist(cen(g), end) < dist(cen(m), end) ? g : m) : null, greenEst = false;
+  for (const h of hs) holes[h.id] = buildHole(ctx, h);
+  missing.forEach(m => { if (!holes[m.id]) holes[m.id] = {id: m.id, label: m.label, par: m.par, parEst: true, missing: true}; });
+  inferMissing(ctx, loops, holes);
+  return {id: meta.id, name: meta.name, place: meta.place, lat: lat0, lon: lon0, loops, holes, raw: {la: lat0, lo: lon0, f: ctx.feats, b: ctx.courseR}, v: 5};
+}
+// Eine Bahn aus einer Spiellinie (Meter) bauen; ov = Übersicht ohne geschätzte Flächen
+function buildHole(ctx, h, ov){
+  const {dist, cen, lined, plen, rnd, pathD} = GM, feats = ctx.feats, courseR = ctx.courseR;
+  const greens = feats.filter(f => f[0] === 'green').map(f => f[1]);
+  const line = h.line, tee = line[0], end = line[line.length - 1];
+  const vx = end[0] - tee[0], vy = end[1] - tee[1], L = Math.hypot(vx, vy) || 1, fx = vx / L, fy = vy / L, rx = fy, ry = -fx;
+  const s = Math.min(510 / L, 2.6), teeY = 90 + L * s;
+  const us = line.map(p => (p[0] - tee[0]) * rx + (p[1] - tee[1]) * ry);
+  const cx = 200 - (Math.min(...us) + Math.max(...us)) / 2 * s;
+  const T = p => { const dx = p[0] - tee[0], dy = p[1] - tee[1]; return [cx + (dx*rx + dy*ry) * s, teeY - (dx*fx + dy*fy) * s]; };
+  let ownGreen = null, greenEst = false;
+  if (!ov){
+    ownGreen = greens.length ? greens.reduce((m, g) => dist(cen(g), end) < dist(cen(m), end) ? g : m) : null;
     if (!ownGreen || dist(cen(ownGreen), end) > 30){
       const el = []; for (let k = 0; k < 28; k++){ const a = k / 28 * Math.PI * 2, u = Math.cos(a) * 12, w = Math.sin(a) * 15 * (1 + 0.08 * Math.cos(3 * a)); el.push([end[0] + rx * u + fx * w, end[1] + ry * u + fy * w]); }
       ownGreen = el; greenEst = true;
     }
-    const items = [];
-    if (greenEst) items.push({c: 'green', z: 'Grün', p: ownGreen.map(T)});
-    if (!feats.some(f => f[0] === 'tee' && dist(cen(f[1]), tee) < 20)){ const tb = [[-5, -3], [5, -3], [5, 3], [-5, 3]].map(([u, w]) => [tee[0] + rx * u + fx * w, tee[1] + ry * u + fy * w]); items.push({c: 'tee', z: null, p: tb.map(T)}); }
-    for (const [k, gm] of feats){
-      const pts = gm.map(T), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
-      if (Math.max(...xs) < -40 || Math.min(...xs) > 440 || Math.max(...ys) < -20 || Math.min(...ys) > 760) continue;
-      const c = cen(gm); let zone = null;
-      if (k === 'fairway'){ const along = (c[0]-tee[0])*fx + (c[1]-tee[1])*fy; zone = lined(c, line) < 35 && along > -20 && along < L + 10 ? 'Fairway' : 'Nachbarbahn'; }
-      else if (k === 'green') zone = gm === ownGreen ? 'Grün' : 'Nachbarbahn';
-      else if (k === 'bunker') zone = ownGreen && dist(c, cen(ownGreen)) < 38 ? 'Grünbunker' : 'Fairwaybunker';
-      else if (k === 'water') zone = 'Wasser';
-      else if (k === 'forest' || k === 'tree' || k === 'treerow') zone = 'Bäume';
-      items.push({c: k, z: zone, p: pts});
-    }
-    let est = false;
-    if (h.par > 3 && !items.some(i => i.z === 'Fairway' && i.c === 'fairway')){
-      const acc = plen(line), segs = []; let a0 = 0;
-      for (let i = 0; i < line.length - 1; i++){ const d = dist(line[i], line[i+1]); segs.push([line[i], line[i+1], a0, d]); a0 += d; }
-      const at = dd => { for (const [a, b, s0, d] of segs){ if (dd <= s0 + d || b === line[line.length-1]){ const t = d ? Math.max(0, Math.min(1, (dd - s0) / d)) : 0; return [a[0] + (b[0]-a[0])*t, a[1] + (b[1]-a[1])*t, (b[0]-a[0])/(d||1), (b[1]-a[1])/(d||1)]; } } };
-      const d0 = h.par === 4 ? Math.min(150, acc * 0.38) : Math.min(170, acc * 0.3), d1 = acc - 28, n = Math.max(2, Math.floor((d1 - d0) / 5) + 1), lft = [], rgt = [];
-      for (let k = 0; k <= n; k++){ const dd = d0 + (d1 - d0) * k / n, [x, y, ux, uy] = at(dd); const w = 16 * Math.max(0.15, Math.sqrt(Math.max(0, Math.min(1, (dd - d0) / 25, (d1 - dd) / 25)))); lft.push([x - uy*w, y + ux*w]); rgt.push([x + uy*w, y - ux*w]); }
-      items.push({c: 'fairway', z: 'Fairway', p: lft.concat(rgt.reverse()).map(T)}); est = true;
-    }
-    const inv = 'fill-opacity="0"', P2 = (z, it) => `<path data-zone="${z}"${z === 'Fairway' ? ' data-main' : ''} d="${pathD(it.p)}" ${inv}/>`;
-    const poly = it => it.p.length > 2;
-    let z = '';
-    z += items.filter(i => i.c === 'forest' && poly(i)).map(i => P2('Bäume', i)).join('');
-    z += items.filter(i => i.c === 'fairway' && i.z === 'Nachbarbahn' && poly(i)).map(i => P2('Nachbarbahn', i)).join('');
-    z += items.filter(i => i.c === 'fairway' && i.z === 'Fairway' && poly(i)).map(i => P2('Fairway', i)).join('');
-    z += items.filter(i => i.c === 'tree').map(i => `<circle data-zone="Bäume" cx="${Math.round(i.p[0][0])}" cy="${Math.round(i.p[0][1])}" r="${Math.round(5*s)}" ${inv}/>`).join('');
-    z += items.filter(i => i.c === 'treerow').map(i => `<path data-zone="Bäume" data-stroke d="${pathD(i.p, false)}" fill="none" stroke="#000" stroke-opacity="0" stroke-width="${Math.round(9*s)}"/>`).join('');
-    z += items.filter(i => i.c === 'water' && poly(i)).map(i => P2('Wasser', i)).join('');
-    z += items.filter(i => i.c === 'green' && i.z === 'Nachbarbahn' && poly(i)).map(i => P2('Nachbarbahn', i)).join('');
-    z += items.filter(i => i.c === 'green' && i.z === 'Grün' && poly(i)).map(i => P2('Grün', i)).join('');
-    z += items.filter(i => i.c === 'bunker' && poly(i)).map(i => P2(i.z, i)).join('');
-    const ri = it => ({c: it.c, z: it.z, p: it.c === 'tree' ? [it.p[0].map(Math.round)] : rnd(it.p)});
-    const tp = T(tee), pp = T(end);
-    holes[h.id] = {id: h.id, label: h.label, par: h.par, parEst: h.parEst, est, greenEst, scale: s, geo: {la: lat0, lo: lon0, tx: tee[0], ty: tee[1], fx, fy, s, cx, ty0: teeY}, tee: [Math.round(tp[0]), Math.round(tp[1])], pin: [Math.round(pp[0]), Math.round(pp[1])], b: courseR.map(r => pathD(r.map(T))).join(''), z, items: items.map(ri), bnd: courseR.map(r => rnd(r.map(T)))};
   }
-  missing.forEach(m => { if (!holes[m.id]) holes[m.id] = {id: m.id, label: m.label, par: m.par, parEst: true, missing: true}; });
-  return {id: meta.id, name: meta.name, place: meta.place, lat: lat0, lon: lon0, loops, holes, v: 4};
+  const items = [];
+  if (greenEst) items.push({c: 'green', z: 'Grün', p: ownGreen.map(T)});
+  if (!ov && !feats.some(f => f[0] === 'tee' && dist(cen(f[1]), tee) < 20)){ const tb = [[-5, -3], [5, -3], [5, 3], [-5, 3]].map(([u, w]) => [tee[0] + rx * u + fx * w, tee[1] + ry * u + fy * w]); items.push({c: 'tee', z: null, p: tb.map(T)}); }
+  for (const [k, gm] of feats){
+    const pts = gm.map(T), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    if (Math.max(...xs) < -40 || Math.min(...xs) > 440 || Math.max(...ys) < -20 || Math.min(...ys) > 760) continue;
+    const c = cen(gm); let zone = null;
+    if (k === 'fairway'){ const along = (c[0]-tee[0])*fx + (c[1]-tee[1])*fy; zone = !ov && lined(c, line) < 35 && along > -20 && along < L + 10 ? 'Fairway' : 'Nachbarbahn'; }
+    else if (k === 'green') zone = gm === ownGreen ? 'Grün' : 'Nachbarbahn';
+    else if (k === 'bunker') zone = ownGreen && dist(c, cen(ownGreen)) < 38 ? 'Grünbunker' : 'Fairwaybunker';
+    else if (k === 'water') zone = 'Wasser';
+    else if (k === 'forest' || k === 'tree' || k === 'treerow') zone = 'Bäume';
+    items.push({c: k, z: zone, p: pts});
+  }
+  let est = false;
+  if (!ov && h.par > 3 && !items.some(i => i.z === 'Fairway' && i.c === 'fairway')){
+    const acc = plen(line), segs = []; let a0 = 0;
+    for (let i = 0; i < line.length - 1; i++){ const d = dist(line[i], line[i+1]); segs.push([line[i], line[i+1], a0, d]); a0 += d; }
+    const at = dd => { for (const [a, b, s0, d] of segs){ if (dd <= s0 + d || b === line[line.length-1]){ const t = d ? Math.max(0, Math.min(1, (dd - s0) / d)) : 0; return [a[0] + (b[0]-a[0])*t, a[1] + (b[1]-a[1])*t, (b[0]-a[0])/(d||1), (b[1]-a[1])/(d||1)]; } } };
+    const d0 = h.par === 4 ? Math.min(150, acc * 0.38) : Math.min(170, acc * 0.3), d1 = acc - 28, n = Math.max(2, Math.floor((d1 - d0) / 5) + 1), lft = [], rgt = [];
+    for (let k = 0; k <= n; k++){ const dd = d0 + (d1 - d0) * k / n, [x, y, ux, uy] = at(dd); const w = 16 * Math.max(0.15, Math.sqrt(Math.max(0, Math.min(1, (dd - d0) / 25, (d1 - dd) / 25)))); lft.push([x - uy*w, y + ux*w]); rgt.push([x + uy*w, y - ux*w]); }
+    items.push({c: 'fairway', z: 'Fairway', p: lft.concat(rgt.reverse()).map(T)}); est = true;
+  }
+  const inv = 'fill-opacity="0"', P2 = (z, it) => `<path data-zone="${z}"${z === 'Fairway' ? ' data-main' : ''} d="${pathD(it.p)}" ${inv}/>`;
+  const poly = it => it.p.length > 2;
+  let z = '';
+  z += items.filter(i => i.c === 'forest' && poly(i)).map(i => P2('Bäume', i)).join('');
+  z += items.filter(i => i.c === 'fairway' && i.z === 'Nachbarbahn' && poly(i)).map(i => P2('Nachbarbahn', i)).join('');
+  z += items.filter(i => i.c === 'fairway' && i.z === 'Fairway' && poly(i)).map(i => P2('Fairway', i)).join('');
+  z += items.filter(i => i.c === 'tree').map(i => `<circle data-zone="Bäume" cx="${Math.round(i.p[0][0])}" cy="${Math.round(i.p[0][1])}" r="${Math.round(5*s)}" ${inv}/>`).join('');
+  z += items.filter(i => i.c === 'treerow').map(i => `<path data-zone="Bäume" data-stroke d="${pathD(i.p, false)}" fill="none" stroke="#000" stroke-opacity="0" stroke-width="${Math.round(9*s)}"/>`).join('');
+  z += items.filter(i => i.c === 'water' && poly(i)).map(i => P2('Wasser', i)).join('');
+  z += items.filter(i => i.c === 'green' && i.z === 'Nachbarbahn' && poly(i)).map(i => P2('Nachbarbahn', i)).join('');
+  z += items.filter(i => i.c === 'green' && i.z === 'Grün' && poly(i)).map(i => P2('Grün', i)).join('');
+  z += items.filter(i => i.c === 'bunker' && poly(i)).map(i => P2(i.z, i)).join('');
+  const ri = it => ({c: it.c, z: it.z, p: it.c === 'tree' ? [it.p[0].map(Math.round)] : rnd(it.p)});
+  const tp = T(tee), pp = T(end);
+  return {id: h.id, label: h.label, par: h.par, parEst: h.parEst, est, greenEst, scale: s, geo: {la: ctx.lat0, lo: ctx.lon0, tx: tee[0], ty: tee[1], fx, fy, s, cx, ty0: teeY}, tee: [Math.round(tp[0]), Math.round(tp[1])], pin: [Math.round(pp[0]), Math.round(pp[1])], b: courseR.map(r => pathD(r.map(T))).join(''), z, items: items.map(ri), bnd: courseR.map(r => rnd(r.map(T))), m: line.map(p => [Math.round(p[0]), Math.round(p[1])])};
+}
+const ctxOf = c => c && c.raw ? {lat0: c.raw.la, lon0: c.raw.lo, feats: c.raw.f, courseR: c.raw.b} : null;
+// Nachbarn einer Bahn: Ende der vorigen (A) und Abschlag der nächsten (B); fehlt einer, gilt der erste Abschlag als Clubhaus
+function holeNeighbors(loops, holes, id){
+  const lp = loops.find(l => l.holes.includes(id)); if (!lp) return {};
+  const i = lp.holes.indexOf(id), p = holes[lp.holes[i - 1]], n = holes[lp.holes[i + 1]], f0 = holes[loops[0].holes[0]], club = f0 && f0.m ? f0.m[0] : null;
+  return {A: p && p.m ? p.m[p.m.length - 1] : club, aReal: !!(p && p.m), B: n && n.m ? n.m[0] : club, bReal: !!(n && n.m), pl: p && p.m ? p.label : null, nl: n && n.m ? n.label : null};
+}
+// Grüns und Fairways, die zu keiner bekannten Bahn gehören
+function freeParts(ctx, holes){
+  const {dist, cen, lined} = GM, lines = Object.values(holes).filter(h => h.m).map(h => h.m), ends = lines.map(l => l[l.length - 1]);
+  const G = ctx.feats.filter(f => f[0] === 'green' && f[1].length > 2).map(f => ({c: cen(f[1])})).filter(g => !ends.some(e => dist(e, g.c) < 35));
+  const F = ctx.feats.filter(f => f[0] === 'fairway' && f[1].length > 2).map(f => ({c: cen(f[1])})).filter(f => !lines.some(l => lined(f.c, l) < 30));
+  return {G, F};
+}
+// Freie Fairways im Korridor zwischen a (Abschlagseite) und b (Grün), von a nach b sortiert
+function chainPts(F, a, b){
+  const L = GM.dist(a, b); if (L < 1) return [];
+  const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L;
+  return F.map(f => { const rx = f.c[0] - a[0], ry = f.c[1] - a[1]; return {f, al: rx * ux + ry * uy, lat: Math.abs(rx * uy - ry * ux)}; })
+    .filter(o => o.al > 20 && o.al < L - 20 && o.lat < 60).sort((p, q) => p.al - q.al).map(o => o.f);
+}
+// Spiellinie aus Ende der Vorbahn (A), Grün und freien Fairways
+function lineFrom(A, gc, ch){
+  const {dist} = GM;
+  if (ch.length){ const f0 = ch[0].c, d = dist(f0, A) || 1, k = Math.max(0, Math.min(d - 20, 170)) / d; return [[f0[0] + (A[0] - f0[0]) * k, f0[1] + (A[1] - f0[1]) * k]].concat(ch.map(f => f.c), [gc]); }
+  const d = dist(A, gc) || 1;
+  return [d <= 560 ? [A[0] + (gc[0] - A[0]) * 20 / d, A[1] + (gc[1] - A[1]) * 20 / d] : [gc[0] + (A[0] - gc[0]) * 400 / d, gc[1] + (A[1] - gc[1]) * 400 / d], gc];
+}
+// Fehlende Bahnen aus freien Grüns und Fairways ableiten
+function inferMissing(ctx, loops, holes){
+  const {dist} = GM, {G, F} = freeParts(ctx, holes);
+  for (const lp of loops) for (const id of lp.holes){
+    const h = holes[id]; if (!h || !h.missing) continue;
+    const nb = holeNeighbors(loops, holes, id); if (!nb.A) continue;
+    const free = G.filter(g => !g.used); let g = null;
+    if (nb.bReal) g = free.filter(x => dist(x.c, nb.B) < 200).sort((p, q) => dist(p.c, nb.B) - dist(q.c, nb.B))[0];
+    else if (nb.aReal) g = free.filter(x => { const d = dist(x.c, nb.A); return d > 80 && d < 560; }).sort((p, q) => dist(p.c, nb.A) - dist(q.c, nb.A))[0];
+    if (!g) continue;
+    const ch = chainPts(F.filter(f => !f.used), nb.A, g.c), line = lineFrom(nb.A, g.c, ch), L = GM.plen(line);
+    if (L < 60) continue;
+    g.used = true; ch.forEach(f => f.used = true);
+    holes[id] = Object.assign(buildHole(ctx, {id, label: h.label, line, par: L < 170 ? 3 : L > 470 ? 5 : 4, parEst: true}), {inferred: true});
+  }
 }
 
 /* ---------- Bahn zeichnen (für neu geladene Plätze) ---------- */
@@ -872,9 +928,11 @@ function renderHole(h){
   return new Promise(res => cv.toBlob(b => res(b), 'image/jpeg', 0.82));
 }
 const URLS = {};
+const courseTag = c => c.id + ':' + (c.v || 1) + (c.rv ? '.' + c.rv : '');
+const imgKey = (c, h) => c.id + '/' + (c.v || 1) + '/' + h.id + (h.rv ? '.' + h.rv : '');
 async function holeImage(c, h){
   if (h.img) return h.img;
-  const key = c.id + '/' + (c.v || 1) + '/' + h.id; if (URLS[key]) return URLS[key];
+  const key = imgKey(c, h); if (URLS[key]) return URLS[key];
   let blob = await DB.get('imgs', key);
   if (!blob){ blob = await renderHole(h); if (blob) DB.put('imgs', key, blob); }
   return (URLS[key] = blob ? URL.createObjectURL(blob) : '');
@@ -957,13 +1015,74 @@ function startCourseHole(i){
 /* ---------- Bahn ---------- */
 let CUR = null;
 async function buildDef(){
-  const h = hdef(idx);
+  const h = hdef(idx), c = curCourse();
+  SETUP = null; if (RESET_ID && (!h || RESET_ID !== h.id)) RESET_ID = null;
+  if (h && c && !c.builtin && c.raw && (h.missing || RESET_ID === h.id) && !H().shots.length){
+    const ov = overview(c, h.id);
+    if (ov){
+      SETUP = {id: h.id, ov, step: 'green', g: null};
+      const mk = [];
+      if (ov.A) mk.push(pill(mView(ov.geo, ov.A), ov.pl ? 'Grün ' + ov.pl : 'Clubhaus'));
+      if (ov.B && !(ov.A && GM.dist(ov.A, ov.B) < 40)) mk.push(pill(mView(ov.geo, ov.B), ov.nl ? 'Abschlag ' + ov.nl : 'Clubhaus'));
+      CUR = {tee: {x: -99, y: -99}, pin: {x: -99, y: -99}, art: `<image id="holeImg" x="0" y="0" width="400" height="720" preserveAspectRatio="none"/>` +
+        `<path data-course d="${ov.b}" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 4" opacity=".5" pointer-events="none"/>` + mk.join('') + '<g id="setupMk"></g>'};
+      return;
+    }
+  }
   if (!h || h.missing){ const t = HOLES[H().par] || HOLES[4]; CUR = {tee: t.tee, pin: t.pin, art: t.art}; return; }
   const tee = {x: h.tee[0], y: h.tee[1]}, pin = {x: h.pin[0], y: h.pin[1]};
   CUR = {tee, pin, art: `<image id="holeImg" x="0" y="0" width="400" height="720" preserveAspectRatio="none"/>` +
     `<path data-course d="${h.b}" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 4" opacity=".5" pointer-events="none"/>` + h.z + teeBox(tee.x, tee.y) + flag(pin.x, pin.y)};
 }
 const def = () => CUR;
+/* ---------- Fehlende Bahn mit zwei Tipps festlegen ---------- */
+let SETUP = null, RESET_ID = null;
+const OVURL = {};
+const mView = (g, p) => { const dx = p[0] - g.tx, dy = p[1] - g.ty; return {x: g.cx + (dx * g.fy - dy * g.fx) * g.s, y: g.ty0 - (dx * g.fx + dy * g.fy) * g.s}; };
+const viewM = (g, x, y) => { const a = (x - g.cx) / g.s, b = (g.ty0 - y) / g.s; return [g.tx + a * g.fy + b * g.fx, g.ty - a * g.fx + b * g.fy]; };
+const pill = (p, t) => `<g transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})" pointer-events="none"><circle r="4.5" fill="#fff" stroke="#0f172a" stroke-width="1.5"/><rect x="8" y="-10" width="${Math.round(t.length * 6.4 + 14)}" height="20" rx="10" fill="#0f172a" fill-opacity=".82"/><text x="15" y="4" font-size="11" font-weight="800" fill="#fff">${esc(t)}</text></g>`;
+// Übersicht rund um die Lücke: vom Ende der Vorbahn bis zum Abschlag der nächsten Bahn
+function overview(c, id){
+  const ctx = ctxOf(c); if (!ctx) return null;
+  const {dist} = GM, nb = holeNeighbors(c.loops, c.holes, id);
+  let A = nb.A, B = nb.B;
+  if (!A || !B){ const pts = ctx.courseR.flat(); if (!A && !B && !pts.length) return null; const m = A || B || GM.cen(pts); A = A || m; B = B || m; }
+  const M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], D = dist(A, B), u = D >= 150 ? [(B[0] - A[0]) / D, (B[1] - A[1]) / D] : [0, 1], Lh = Math.max(650, D + 250);
+  const ov = buildHole(ctx, {id: 'ov', label: '', par: 4, line: [[M[0] - u[0] * Lh / 2, M[1] - u[1] * Lh / 2], [M[0] + u[0] * Lh / 2, M[1] + u[1] * Lh / 2]]}, true);
+  return Object.assign(ov, {A: nb.A, B: nb.B, pl: nb.pl, nl: nb.nl, key: c.id + '/ov/' + id + '/' + Math.round(M[0]) + ',' + Math.round(M[1])});
+}
+function setupBanner(){
+  $('bannerBig').textContent = 'Bahn festlegen';
+  $('bannerSub').innerHTML = SETUP.step === 'green' ? `<i style="background:#4ade80"></i>Tippe aufs Grün von Loch ${esc(label(idx))}` : `<i style="background:#facc15"></i>Jetzt auf den Abschlag tippen`;
+  $('dist').innerHTML = ''; $('dstrip').innerHTML = ''; setSide(false);
+}
+async function loadOv(){
+  const ov = SETUP.ov, my = idx;
+  if (!OVURL[ov.key]){ $('loading').classList.add('on'); const b = await renderHole(ov); OVURL[ov.key] = b ? URL.createObjectURL(b) : ''; $('loading').classList.remove('on'); }
+  const img = $('holeImg'); if (my === idx && SETUP && img && img.isConnected) img.setAttribute('href', OVURL[ov.key]);
+}
+function setupTap(x, y, mp){
+  const ov = SETUP.ov, p = mp || viewM(ov.geo, x, y);
+  if (SETUP.step === 'green'){
+    let best = null, bd = 30;
+    ctxOf(curCourse()).feats.forEach(f => { if (f[0] === 'green' && f[1].length > 2){ const c = GM.cen(f[1]), d = GM.dist(c, p); if (d < bd){ bd = d; best = c; } } });
+    SETUP.g = best || p; SETUP.step = 'tee';
+    const v = mView(ov.geo, SETUP.g); $('setupMk').innerHTML = flag(Math.round(v.x), Math.round(v.y));
+    setupBanner(); camFlash(); return;
+  }
+  if (GM.dist(p, SETUP.g) < 50){ flashMsg('Der Abschlag liegt zu nah am Grün'); return; }
+  finishSetup(p);
+}
+async function finishSetup(tee){
+  const c = curCourse(), ctx = ctxOf(c), id = SETUP.id, old = c.holes[id], gc = SETUP.g, others = Object.assign({}, c.holes); delete others[id];
+  const ch = chainPts(freeParts(ctx, others).F, tee, gc), line = [tee].concat(ch.map(f => f.c), [gc]), L = GM.plen(line);
+  const keep = old && !old.missing && !old.parEst;
+  const nh = Object.assign(buildHole(ctx, {id, label: old ? old.label : id, line, par: keep ? old.par : parByLen(L), parEst: !keep}), {manual: true, rv: Date.now()});
+  c.holes[id] = nh; c.rv = Date.now(); await DB.put('courses', c.id, c); scheduleBackup();
+  const h = H(); if (h && !h.shots.length) h.par = parFor(S.round.course, id, nh.par);
+  RESET_ID = null; SETUP = null; FW.key = null; save();
+  await enterPlay(true);
+}
 async function enterPlay(flash){
   await buildDef();
   BASE = {x: 0, y: 36, w: 400, h: 590}; VB = Object.assign({}, BASE); ZK = 1; $('courseSvg').setAttribute('viewBox', '0 36 400 590'); $('zreset').classList.remove('on');
@@ -973,11 +1092,13 @@ async function enterPlay(flash){
   const zh = $('zhint'); if ((S.zHints = (S.zHints || 0)) < 4){ S.zHints++; zh.style.opacity = 1; setTimeout(() => { zh.style.opacity = 0; }, 3500); } else zh.style.opacity = 0;
   if (flash) camFlash();
   const h = hdef(idx);
-  if (h && !h.missing) loadImg(h, idx);
-  $('gpsBtn').classList.toggle('off', !(h && h.geo));
+  if (SETUP){ setupBanner(); loadOv(); }
+  else if (h && !h.missing) loadImg(h, idx);
+  else if (h && h.missing && !H().shots.length) flashMsg('Bahn fehlt in den Kartendaten – Platz neu laden, dann festlegen');
+  $('gpsBtn').classList.toggle('off', !(SETUP || (h && h.geo)));
 }
 async function loadImg(h, my){
-  const img = $('holeImg'), c = curCourse(), quick = h.img || URLS[c.id + '/' + (c.v || 1) + '/' + h.id];
+  const img = $('holeImg'), c = curCourse(), quick = h.img || URLS[imgKey(c, h)];
   if (!quick) $('loading').classList.add('on');
   const url = await holeImage(c, h); $('loading').classList.remove('on');
   if (my === idx && img && img.isConnected) img.setAttribute('href', url);
@@ -1064,7 +1185,7 @@ function smoothPath(pts){
 function drawDistances(){
   const g = $('dist'), strip = $('dstrip'), sc = holeScale(idx), h = H();
   g.innerHTML = ''; strip.innerHTML = ''; setSide(false);
-  if (!sc || !h || view !== 'play' && view !== 'start') return;
+  if (SETUP || !sc || !h || view !== 'play' && view !== 'start') return;
   const last = h.shots[h.shots.length - 1];
   if (last && (last.lie === 'Grün' || last.lie === 'Loch')) return;
   const O = origin(), P = def().pin, L = Math.hypot(P.x - O.x, P.y - O.y); if (L < 3) return;
@@ -1094,6 +1215,7 @@ function drawDistances(){
     const pts = []; raw.forEach((p, i) => { const q = raw[(i + 1) % raw.length], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 3)); for (let k = 0; k < n; k++) pts.push([p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n]); });
     let a = Infinity, b = -Infinity, pos = 0, neg = 0, near = null, nd = Infinity, minLat = Infinity;
     pts.forEach(p => { const q = nearest(p[0], p[1]); if (!q || q.s < 15 * sc || q.s > reach) return;
+      if (Math.abs((p[0] - q.x) * q.ny - (p[1] - q.y) * q.nx) > Math.max(6 * sc, step * 3 + 2)) return;
       const lat = (p[0] - q.x) * q.nx + (p[1] - q.y) * q.ny; if (Math.abs(lat) > wM(q.s / sc) * sc) return;
       const dO = Math.hypot(p[0] - O.x, p[1] - O.y); a = Math.min(a, dO); b = Math.max(b, dO); if (lat > 0) pos++; else neg++; minLat = Math.min(minLat, Math.abs(lat));
       if (dO < nd){ nd = dO; near = p; } });
@@ -1191,7 +1313,7 @@ function zoomAt(cx, cy, factor){ const p0 = toSvg(cx, cy); VB.w = VB.w * factor;
 $('zreset').addEventListener('click', e => { e.stopPropagation(); resetZoom(); });
 {
   const el = $('course'), pts = new Map(); let g = null;
-  const tapAt = (cx, cy) => { if (view !== 'play' || sheetKind) return; const p = toSvg(cx, cy); addShotAt(Math.round(Math.max(6, Math.min(394, p.x))), Math.round(Math.max(6, Math.min(714, p.y))), null); };
+  const tapAt = (cx, cy) => { if (view !== 'play' || sheetKind) return; const p = toSvg(cx, cy); if (SETUP){ setupTap(p.x, p.y); return; } addShotAt(Math.round(Math.max(6, Math.min(394, p.x))), Math.round(Math.max(6, Math.min(714, p.y))), null); };
   el.addEventListener('pointerdown', e => {
     if (e.target.closest('.zreset')) return;
     try { el.setPointerCapture(e.pointerId); } catch(_){}
@@ -1220,6 +1342,11 @@ $('zreset').addEventListener('click', e => { e.stopPropagation(); resetZoom(); }
 $('gpsBtn').addEventListener('click', async () => {
   if (view !== 'play' || sheetKind) return;
   const d = hdef(idx), lbl = $('gpsLbl');
+  if (SETUP){ const c = curCourse(); lbl.textContent = 'Suche GPS …'; const f = await getFix(true); lbl.textContent = 'Ich bin am Ball';
+    if (!f){ flashMsg('Kein GPS-Signal – tippe auf die Karte'); return; }
+    const mp = [(f.lon - c.raw.lo) * Math.cos(c.raw.la * Math.PI / 180) * 111320, (f.lat - c.raw.la) * 110540], v = mView(SETUP.ov.geo, mp);
+    if (v.x < -60 || v.x > 460 || v.y < -60 || v.y > 780){ flashMsg('Du bist nicht in der Nähe – tippe auf die Karte'); return; }
+    setupTap(null, null, mp); return; }
   if (!d || !d.geo){ flashMsg('Bei Vorlagen bitte auf die Karte tippen'); return; }
   lbl.textContent = 'Suche GPS …';
   const f = await getFix(true); lbl.textContent = 'Ich bin am Ball';
@@ -1230,15 +1357,18 @@ $('gpsBtn').addEventListener('click', async () => {
 });
 function flashMsg(t){ $('bannerSub').innerHTML = `<i style="background:#fca5a5"></i>${esc(t)}`; }
 $('undo').addEventListener('click', () => {
+  if (SETUP && SETUP.step === 'tee'){ SETUP.step = 'green'; SETUP.g = null; $('setupMk').innerHTML = ''; setupBanner(); return; }
+  if (SETUP && RESET_ID){ RESET_ID = null; enterPlay(false); return; }
   const h = H();
   if (h.shots.length){ h.shots.pop(); save(); drawShots(); banner(true); camFlash(); }
   else { S.round.holes[idx] = null; save(); if (S.round.seq) goHome(); else openPar(idx); }
 });
-$('ob').addEventListener('click', () => { const o = origin(); H().shots.push({x:o.x, y:o.y, lie:'Aus (OB)', pen:1}); save(); drawShots(); banner(true); camFlash(); });
-$('holed').addEventListener('click', () => { const p = def().pin; H().shots.push({x:p.x, y:p.y, lie:'Loch', pen:0}); H().putts = 0; finishHole(); });
+$('ob').addEventListener('click', () => { if (SETUP){ flashMsg('Erst Grün und Abschlag antippen'); return; } const o = origin(); H().shots.push({x:o.x, y:o.y, lie:'Aus (OB)', pen:1}); save(); drawShots(); banner(true); camFlash(); });
+$('holed').addEventListener('click', () => { if (SETUP){ flashMsg('Erst Grün und Abschlag antippen'); return; } const p = def().pin; H().shots.push({x:p.x, y:p.y, lie:'Loch', pen:0}); H().putts = 0; finishHole(); });
 $('playHome').addEventListener('click', goHome);
-$('holeTag').addEventListener('click', () => openSheet('par', `<h2>Par für Loch ${esc(label(idx))}</h2><p>Stimmt das Par aus den Kartendaten nicht? Hier korrigieren.</p>
-  <div class="putts" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[3,4,5].map(p => `<button class="putt" data-setpar="${p}" style="${p === H().par ? 'outline:3px solid var(--go2)' : ''}">${p}</button>`).join('')}</div><button class="btn" data-a="close">Abbrechen</button>`));
+$('holeTag').addEventListener('click', () => { const c = curCourse(), d = hdef(idx), canSet = c && !c.builtin && c.raw && d && !H().shots.length && !SETUP;
+  openSheet('par', `<h2>Par für Loch ${esc(label(idx))}</h2><p>Stimmt das Par aus den Kartendaten nicht? Hier korrigieren.${d && d.inferred ? ' Diese Bahn fehlt in OpenStreetMap und wurde aus den umliegenden Grüns und Fairways abgeleitet.' : ''}</p>
+  <div class="putts" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[3,4,5].map(p => `<button class="putt" data-setpar="${p}" style="${p === H().par ? 'outline:3px solid var(--go2)' : ''}">${p}</button>`).join('')}</div>${canSet ? '<button class="btn" data-a="resetHole">Bahn neu festlegen (Grün und Abschlag antippen)</button>' : ''}<button class="btn" data-a="close">Abbrechen</button>`); });
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { const t = b.dataset.go; if (t === 'start'){ renderStart(); show('start'); } else goHome(); }));
 $('toStats').addEventListener('click', () => { renderStats(); show('stats'); });
 $('endRound').addEventListener('click', () => openSheet('confirm', `<h2>Runde beenden?</h2><p>Die Runde wird im Verlauf gespeichert. Danach wählst du einen neuen Platz.</p>
@@ -1321,6 +1451,7 @@ $('sheet').addEventListener('click', e => {
   }
   const h = S.round && S.round.holes[idx];
   switch (b.dataset.a){
+    case 'resetHole': RESET_ID = hdef(idx).id; closeSheet(); enterPlay(false); break;
     case 'unputt': h.shots.pop(); save(); closeSheet(); drawShots(); banner(true); break;
     case 'next':
       if (idx < S.round.holes.length - 1){ const n = S.round.holes[idx+1];
@@ -1419,11 +1550,11 @@ async function ghBackup(){
     const st = {app: 'golfstats', v: 1, ts: Date.now(), state: stateForBackup(), courses: loadedCourses().map(c => c.id)};
     const files = {'golfstats.json': {content: JSON.stringify(st)}};
     const synced = S.gh.synced || [];
-    loadedCourses().forEach(c => { if (!synced.includes(c.id + ':' + (c.v || 1))) files['course-' + c.id + '.json'] = {content: JSON.stringify(c)}; });
+    loadedCourses().forEach(c => { if (!synced.includes(courseTag(c))) files['course-' + c.id + '.json'] = {content: JSON.stringify(c)}; });
     if (!S.gh.gist) S.gh.gist = await ghFindGist();
     if (S.gh.gist) await ghFetch('/gists/' + S.gh.gist, {method: 'PATCH', body: JSON.stringify({files})});
     else { const g = await ghFetch('/gists', {method: 'POST', body: JSON.stringify({description: GH_DESC, public: false, files})}); S.gh.gist = g.id; }
-    S.gh.synced = loadedCourses().map(c => c.id + ':' + (c.v || 1)); S.gh.last = Date.now(); delete S.gh.err;
+    S.gh.synced = loadedCourses().map(c => courseTag(c)); S.gh.last = Date.now(); delete S.gh.err;
   } catch(e){ S.gh.err = e.message || String(e); throw e; }
   finally { bkBusy = false; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} if (view === 'start') renderStart(); }
 }
@@ -1490,7 +1621,7 @@ $('sheet').addEventListener('click', async e => {
     try { const u = URL.createObjectURL(file), l = document.createElement('a'); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); fileSheet('Sicherung wurde heruntergeladen.'); }
     catch(err){ fileSheet('<span style="color:#fca5a5">Speichern ist hier nicht möglich.</span>'); } }
   if (a === 'fimport'){ $('fIn').click(); }
-  if (a === 'dorestore' && pendingRestore){ try { await applyBackup(pendingRestore); pendingRestore = null; if (S.gh && S.gh.token){ S.gh.synced = loadedCourses().map(c => c.id + ':' + (c.v || 1)); save(); }
+  if (a === 'dorestore' && pendingRestore){ try { await applyBackup(pendingRestore); pendingRestore = null; if (S.gh && S.gh.token){ S.gh.synced = loadedCourses().map(c => courseTag(c)); save(); }
       closeSheet(); renderStart(); show('start'); openSheet('confirm', '<h2>Wiederhergestellt</h2><p>Deine Runden, Statistik und Plätze sind wieder da.</p><button class="btn go" data-a="close">Fertig</button>'); }
     catch(err){ openSheet('confirm', `<h2>Fehler</h2><p>${esc(err.message || err)}</p><button class="btn" data-a="close">Schließen</button>`); } }
 });
