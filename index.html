@@ -119,7 +119,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="ghBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4 4 0 0 1 0 9z"/><path d="M12 12v6M9.5 14.5L12 12l2.5 2.5"/></svg></span><span><b>Sicherung in GitHub</b><small id="ghSub">Nicht eingerichtet</small></span><span class="sw" id="ghSw"></span></button>
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
       </div>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v39</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v40</p>
     </div>
   </section>
 
@@ -424,25 +424,25 @@ const band = (x0, x1, y0, y1, bend) => { const L = [], R = [], n = 14;
   const arc = (a, b, dir) => { const o = [], cx = (a[0] + b[0]) / 2, rx = (b[0] - a[0]) / 2; for (let k = 1; k < 8; k++){ const ang = Math.PI * k / 8; o.push([Math.round(cx - Math.cos(ang) * rx), Math.round(a[1] + dir * Math.sin(ang) * Math.min(22, rx))]); } return o; };
   return L.concat(arc(L[n], R[n], -1), R.slice().reverse(), arc(L[0], R[0], 1).reverse()); };
 const TPL = {
-  3: {tee: {x: 200, y: 600}, pin: {x: 200, y: 200}, s: 2.6, fw: band(176, 224, 262, 300, 0), green: blob(200, 200, 58, 44, 1),
-      hz: [['Grünbunker', 'links', blob(124, 214, 15, 28, 2)], ['Grünbunker', 'rechts', blob(276, 214, 15, 28, 3)], ['Wasser', 'links', blob(52, 200, 32, 86, 4)], ['Wasser', 'rechts', blob(348, 200, 32, 86, 5)]],
-      forest: [blob(60, 520, 70, 90, 6), blob(345, 540, 70, 85, 7), blob(200, 40, 120, 40, 8)]},
-  4: {tee: {x: 200, y: 600}, pin: {x: 200, y: 112}, s: 1.3, fw: band(160, 240, 190, 550, 6), green: blob(200, 112, 46, 36, 1),
-      hz: [['Fairwaybunker', 'links', blob(126, 330, 17, 34, 2)], ['Fairwaybunker', 'rechts', blob(274, 330, 17, 34, 3)], ['Wasser', 'links', blob(52, 340, 30, 96, 4)], ['Wasser', 'rechts', blob(348, 340, 30, 96, 5)],
-           ['Grünbunker', 'links', blob(136, 120, 13, 24, 6)], ['Grünbunker', 'rechts', blob(264, 120, 13, 24, 7)], ['Wasser', 'links', blob(62, 108, 30, 52, 8)], ['Wasser', 'rechts', blob(338, 108, 30, 52, 9)]],
-      forest: [blob(50, 560, 60, 80, 10), blob(350, 560, 60, 80, 11), blob(200, 30, 110, 26, 12), blob(40, 215, 34, 30, 13), blob(360, 215, 34, 30, 14)]},
-  5: {tee: {x: 200, y: 600}, pin: {x: 200, y: 92}, s: 1.0, fw: band(162, 238, 165, 552, -8), green: blob(200, 92, 40, 32, 1),
-      hz: [['Fairwaybunker', 'links', blob(126, 392, 16, 32, 2)], ['Fairwaybunker', 'rechts', blob(274, 392, 16, 32, 3)], ['Wasser', 'links', blob(50, 398, 28, 100, 4)], ['Wasser', 'rechts', blob(350, 398, 28, 100, 5)],
-           ['Fairwaybunker', 'links', blob(138, 232, 12, 20, 15)], ['Fairwaybunker', 'rechts', blob(262, 232, 12, 20, 16)],
-           ['Grünbunker', 'links', blob(140, 100, 12, 22, 6)], ['Grünbunker', 'rechts', blob(260, 100, 12, 22, 7)], ['Wasser', 'links', blob(66, 92, 28, 48, 8)], ['Wasser', 'rechts', blob(334, 92, 28, 48, 9)]],
-      forest: [blob(50, 570, 58, 70, 10), blob(350, 570, 58, 70, 11), blob(200, 24, 110, 22, 12), blob(44, 250, 30, 40, 13), blob(356, 250, 30, 40, 14)]}};
+  3: {tee: {x: 200, y: 600}, pin: {x: 200, y: 196}, s: 2.6, fw: band(166, 234, 268, 318, 0), green: blob(200, 196, 64, 48, 1),
+      hz: [['Grünbunker', 'links', blob(120, 186, 16, 30, 2)], ['Wasser', 'links', blob(84, 278, 38, 46, 4)], ['Wasser', 'rechts', blob(322, 150, 36, 50, 5)], ['Grünbunker', 'rechts', blob(282, 234, 18, 26, 3)]],
+      forest: [blob(30, 470, 46, 190, 6), blob(372, 450, 44, 200, 7), blob(200, 52, 150, 34, 8), blob(110, 600, 50, 40, 9), blob(300, 610, 46, 36, 10)]},
+  4: {tee: {x: 200, y: 600}, pin: {x: 200, y: 108}, s: 1.3, fw: band(128, 272, 196, 552, 10), green: blob(200, 108, 54, 40, 1),
+      hz: [['Fairwaybunker', 'links', blob(100, 300, 20, 38, 2)], ['Wasser', 'links', blob(76, 446, 40, 74, 4)], ['Wasser', 'rechts', blob(326, 292, 40, 74, 5)], ['Fairwaybunker', 'rechts', blob(306, 438, 20, 38, 3)],
+           ['Grünbunker', 'links', blob(132, 100, 14, 26, 6)], ['Wasser', 'links', blob(64, 150, 34, 40, 8)], ['Wasser', 'rechts', blob(336, 78, 34, 40, 9)], ['Grünbunker', 'rechts', blob(266, 128, 15, 24, 7)]],
+      forest: [blob(16, 380, 22, 190, 10), blob(384, 380, 22, 190, 11), blob(200, 32, 130, 24, 12), blob(60, 590, 56, 46, 13), blob(342, 594, 58, 44, 14)]},
+  5: {tee: {x: 200, y: 600}, pin: {x: 200, y: 90}, s: 1.0, fw: band(132, 268, 166, 556, -14), green: blob(200, 90, 46, 36, 1),
+      hz: [['Wasser', 'links', blob(76, 452, 36, 72, 4)], ['Fairwaybunker', 'links', blob(108, 334, 18, 34, 2)], ['Fairwaybunker', 'links', blob(122, 228, 13, 22, 15)],
+           ['Fairwaybunker', 'rechts', blob(292, 446, 18, 34, 3)], ['Wasser', 'rechts', blob(322, 324, 36, 72, 5)], ['Fairwaybunker', 'rechts', blob(280, 226, 13, 22, 16)],
+           ['Grünbunker', 'links', blob(140, 84, 13, 22, 6)], ['Wasser', 'links', blob(78, 128, 30, 34, 8)], ['Wasser', 'rechts', blob(326, 64, 30, 34, 9)], ['Grünbunker', 'rechts', blob(258, 110, 13, 22, 7)]],
+      forest: [blob(16, 380, 22, 200, 10), blob(384, 380, 22, 200, 11), blob(200, 22, 130, 20, 12), blob(60, 596, 54, 40, 13), blob(342, 600, 56, 38, 14)]}};
 const ptsD = pts => 'M' + pts.map(p => p.join(' ')).join(' ') + 'Z';
 // Pseudo-Bahn für den Grafik-Renderer (damit die Vorlagen genauso aussehen wie echte Bahnen)
 const tplHole = p => { const t = TPL[p]; return {scale: t.s, bnd: [[0, 0], [400, 0], [400, 720], [0, 720]], items: [].concat(t.forest.map(f => ({c: 'forest', p: f})), t.fw ? [{c: 'fairway', p: t.fw}] : [], [{c: 'green', p: t.green}, {c: 'tee', p: [[186, 592], [214, 592], [214, 608], [186, 608]]}],
   t.hz.map(([k, , pts]) => ({c: k === 'Wasser' ? 'water' : 'bunker', p: pts})))}; };
 const HOLES = {};
 [3, 4, 5].forEach(p => { const t = TPL[p];
-  HOLES[p] = {tee: t.tee, pin: t.pin, tpl: true, art: `<image href="tpl/${p}.jpg?v=2" x="0" y="0" width="400" height="720" preserveAspectRatio="none"/>` +
+  HOLES[p] = {tee: t.tee, pin: t.pin, tpl: true, art: `<image href="tpl/${p}.jpg?v=3" x="0" y="0" width="400" height="720" preserveAspectRatio="none"/>` +
     t.forest.map(f => `<path data-zone="Bäume" d="${ptsD(f)}" fill="#000" fill-opacity="0"/>`).join('') +
     (t.fw ? `<path data-zone="Fairway" data-main d="${ptsD(t.fw)}" fill="#000" fill-opacity="0"/>` : '') +
     t.hz.filter(h => h[0] === 'Wasser').map(([k, side, pts]) => `<path data-zone="Wasser" data-side="${side}" d="${ptsD(pts)}" fill="#000" fill-opacity="0"/>`).join('') +
