@@ -97,7 +97,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="funBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21L4 4h16z"/></svg></span><span><b>Trichter für Hindernisse</b><small id="funSub"></small></span><span class="km" id="funVal"></span></button>
       <button class="crow tpl" id="ghBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4 4 0 0 1 0 9z"/><path d="M12 12v6M9.5 14.5L12 12l2.5 2.5"/></svg></span><span><b>Sicherung in GitHub</b><small id="ghSub">Nicht eingerichtet</small></span><span class="sw" id="ghSw"></span></button>
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v22</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v23</p>
     </div>
   </section>
 
@@ -1225,7 +1225,8 @@ function drawDistances(){
   hz.sort((x, y) => x.a - y.a);
   const merged = [];
   hz.forEach(z => { const p = merged.find(q => q.type === z.type && q.cross === z.cross && (z.cross || q.side === z.side) && z.a <= q.b + 4 * sc); if (p){ p.b = Math.max(p.b, z.b); } else merged.push(Object.assign({}, z)); });
-  const show = merged.filter(z => m(z.a) >= 3).sort((x, y) => x.a - y.a).slice(0, 8);
+  // Mindestentfernung 30 m: was näher beginnt, fällt weg – außer es reicht weit nach vorn (z. B. ein langes Wasser)
+  const show = merged.filter(z => m(z.a) >= 30 || m(z.b) >= 60).sort((x, y) => x.a - y.a).slice(0, 8);
   // Zeichnen: Trichter, Spiellinie, Zielpunkt, Schilder
   const fl = [], fr2 = [];
   path.forEach((q, i) => { if (i % 2 && i !== path.length - 1) return; const w = wM(q.s / sc) * sc; fl.push(`${(q.x + q.nx * w).toFixed(1)} ${(q.y + q.ny * w).toFixed(1)}`); fr2.push(`${(q.x - q.nx * w).toFixed(1)} ${(q.y - q.ny * w).toFixed(1)}`); });
