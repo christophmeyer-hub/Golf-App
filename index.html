@@ -40,6 +40,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
   #start::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,12,28,.05) 0%,rgba(8,12,28,.18) 38%,rgba(8,14,24,.8) 62%,rgba(8,14,24,.95) 100%);pointer-events:none}
   #start>*{position:relative}
   .hero{padding-top:6px;margin-bottom:auto;min-height:28vh}
+  .brandrow{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .brandrow img{width:56px;height:56px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.15)}
+  .brandrow span{font-size:1.05rem;font-weight:900;letter-spacing:.01em;text-shadow:0 2px 10px rgba(0,0,0,.5)}
   .hero h1{font-size:2.3rem;font-weight:900;letter-spacing:-.03em;line-height:1.02;text-shadow:0 4px 20px rgba(0,0,0,.5)}
   .hero p{font-size:1rem;color:#e2e8f0;margin-top:6px;text-shadow:0 2px 10px rgba(0,0,0,.6)}
   .sect{display:flex;flex-direction:column;gap:10px;margin-top:18px}
@@ -70,6 +73,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
   </style>
   <section class="screen on pad" id="start" aria-label="Platzwahl">
     <div class="hero">
+      <div class="brandrow"><img src="logo.png" alt="" width="56" height="56" /><span>Golf Stats</span></div>
       <h1>Guten Morgen.</h1>
       <p>Wo spielst du heute?</p>
     </div>
@@ -90,7 +94,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="bagBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21l5-18M10 21l4-14M15 21l3-10"/></svg></span><span><b>Meine Schläger</b><small id="bagSub"></small></span></button>
       <button class="crow tpl" id="askBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9a3 3 0 1 1 4 2.8c-.6.3-1 .9-1 1.6V14M12 18h.01"/></svg></span><span><b>Schläger abfragen</b><small>Nach jedem Schlag fragen</small></span><span class="sw" id="askSw"></span></button>
       <button class="crow tpl" id="locBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg></span><span><b>Plätze nach Entfernung</b><small id="locSub">Braucht deinen Standort</small></span><span class="sw" id="locSw"></span></button>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v10</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v12</p>
     </div>
   </section>
 
@@ -225,6 +229,15 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
   .dl.mid{background:rgba(34,197,94,.3);border-color:var(--go2);padding:9px 4px}.dl.mid b{font-size:2.1rem;color:#fff}.dl.mid span{color:#bbf7d0}
   .dl.wa{background:rgba(14,116,144,.28);border-color:rgba(56,189,248,.45)}.dl.wa b{color:#e0f2fe;font-size:1.3rem}
   .dl.bu{background:rgba(161,131,74,.28);border-color:rgba(243,229,171,.4)}.dl.bu b{color:#fff7e0;font-size:1.3rem}
+  .dh-t{font-size:.62rem;font-weight:800;color:var(--mute);text-align:center;margin-top:2px}
+  .dh{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:5px 7px;border-radius:11px;border:1px solid var(--line)}
+  .dh span{display:flex;flex-direction:column;line-height:1.1;min-width:0}
+  .dh span b{font-size:.68rem;font-weight:900}
+  .dh span i{font-style:normal;font-size:.6rem;font-weight:800;opacity:.8}
+  .dh .n{font-size:1.05rem;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap;display:block;text-align:right}
+  .dh .n small{font-size:.62rem;font-weight:800;opacity:.75;margin-left:1px}
+  .dh.wa{background:rgba(14,116,144,.3);border-color:rgba(56,189,248,.45);color:#e0f2fe}
+  .dh.bu{background:rgba(161,131,74,.3);border-color:rgba(243,229,171,.4);color:#fff7e0}
   .dl.tp{background:rgba(250,204,21,.12);border-color:rgba(250,204,21,.35);margin-top:auto}.dl.tp b{font-size:.95rem;color:#fde68a}
   .drow{display:grid;gap:6px}
   .drow.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -1000,19 +1013,22 @@ function drawDistances(){
   const hz = [];
   $('art').querySelectorAll('[data-zone="Wasser"],[data-zone="Fairwaybunker"],[data-zone="Grünbunker"]').forEach(el => {
     let inside = false; try { inside = el.isPointInFill(pt); } catch(e){} if (inside) return;
-    const pts = polyOf(el), type = el.dataset.zone === 'Wasser' ? 'Wasser' : 'Bunker';
-    const hs = rayHits(O, dx, dy, pts, L + 4);
-    if (hs.length >= 2){ hz.push({type, a: hs[0], b: hs[hs.length - 1], cross: true}); return; }
-    const corr = 20 * sc; let a = Infinity, b = -Infinity, side = 0, near = null, nd = Infinity;
+    const raw = polyOf(el), type = el.dataset.zone === 'Wasser' ? 'Wasser' : 'Bunker';
+    const reach = Math.max(L, back || 0) + 6 * sc;
+    const hs = rayHits(O, dx, dy, raw, reach);
+    if (hs.length >= 2 && hs[0] > 2 * sc){ hz.push({type, a: hs[0], b: hs[hs.length - 1], cross: true}); return; }
+    const pts = []; raw.forEach((p, i) => { const q = raw[(i + 1) % raw.length], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 3)); for (let k = 0; k < n; k++) pts.push([p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n]); });
+    // Streukegel: ±13° vom Ball aus, höchstens 40 m seitlich – was direkt neben dir liegt, kommt nicht ins Spiel
+    const cone = al => Math.min(40 * sc, Math.max(3 * sc, al * 0.23));
+    let a = Infinity, b = -Infinity, side = 0, near = null, nd = Infinity;
     pts.forEach(p => { const al = (p[0] - O.x) * dx + (p[1] - O.y) * dy, lat = dx * (p[1] - O.y) - dy * (p[0] - O.x);
-      if (al > 4 && al < L + 4 && Math.abs(lat) < corr){ a = Math.min(a, al); b = Math.max(b, al); side += lat; if (Math.abs(lat) < nd){ nd = Math.abs(lat); near = p; } } });
-    if (near) hz.push({type, a, b, cross: false, side: side > 0 ? 'rechts' : 'links', near});
+      if (al > 15 * sc && al < reach && Math.abs(lat) < cone(al)){ a = Math.min(a, al); b = Math.max(b, al); side += lat; if (Math.abs(lat) < nd){ nd = Math.abs(lat); near = p; } } });
+    if (near) hz.push({type, a, b, cross: false, side: side > 0 ? 'rechts' : 'links', near, off: nd});
   });
   hz.sort((x, y) => x.a - y.a);
   const merged = [];
   hz.forEach(z => { const p = merged.find(q => q.type === z.type && q.cross === z.cross && z.a <= q.b + 4 * sc && (z.cross || q.side === z.side)); if (p){ p.b = Math.max(p.b, z.b); } else merged.push(Object.assign({}, z)); });
-  const water = merged.filter(z => z.type === 'Wasser').slice(0, 3), bunk = merged.filter(z => z.type === 'Bunker').slice(0, Math.max(1, 4 - water.length));
-  const show = water.concat(bunk).filter(z => m(z.a) >= 3).sort((x, y) => x.a - y.a);
+  const show = merged.filter(z => m(z.a) >= 3).sort((x, y) => x.a - y.a).slice(0, 8);
   // Zeichnen
   let out = `<line x1="${O.x}" y1="${O.y}" x2="${P.x}" y2="${P.y}" stroke="#facc15" stroke-width="${(1.6 * ZK).toFixed(2)}" stroke-dasharray="${2 * ZK} ${5 * ZK}" opacity=".85" stroke-linecap="round"/>`;
   const tag = (x, y, text, bg, fg) => { const w = text.length * 6.4 + 10; return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${ZK.toFixed(3)})" pointer-events="none"><rect x="${-w/2}" y="-9" width="${w}" height="18" rx="9" fill="${bg}" stroke="rgba(15,23,42,.55)"/><text y="4" text-anchor="middle" font-size="11" font-weight="800" fill="${fg}">${text}</text></g>`; };
@@ -1028,10 +1044,10 @@ function drawDistances(){
   g.innerHTML = out;
   // Kacheln neben der Bahn: Grün Ende, Mitte, Anfang, nächstes Wasser und nächster Bunker, Tipp
   const pin = m(L), fr = front != null && front > 0 ? m(front) : null, bk = back != null && back > 0 ? m(back) : null;
-  const nw = merged.filter(z => z.type === 'Wasser' && m(z.a) >= 3)[0], nb = merged.filter(z => z.type === 'Bunker' && m(z.a) >= 3)[0];
-  const where = z => z.cross ? 'auf der Linie' : z.side;
+  const where = z => z.cross ? 'Linie' : z.side;
   let html = `<div class="dl gr"><span>Grün Ende</span><b>${bk ?? '–'}<em>m</em></b></div><div class="dl mid"><span>Mitte</span><b>${pin}<em>m</em></b></div><div class="dl gr"><span>Grün Anfang</span><b>${fr ?? '–'}<em>m</em></b></div>`;
-  [nw, nb].filter(Boolean).sort((x, y) => x.a - y.a).forEach(z => { html += `<div class="dl ${z.type === 'Wasser' ? 'wa' : 'bu'}"><span>${z.type} · ${where(z)}</span><b>${m(z.a)}<em>m</em></b>${m(z.b) > m(z.a) ? `<small>drüber ${m(z.b)} m</small>` : ''}</div>`; });
+  if (show.length) html += `<div class="dh-t">Hindernisse</div>` + show.map(z => `<div class="dh ${z.type === 'Wasser' ? 'wa' : 'bu'}"><span><b>${z.type}</b><i>${where(z)}</i></span><span class="n">${m(z.a)}${m(z.b) > m(z.a) ? `<small>/${m(z.b)}</small>` : ''}</span></div>`).join('');
+  else html += `<div class="dh-t">Keine Hindernisse im Weg</div>`;
   const tip = clubFor(pin); if (tip && pin > 30) html += `<div class="dl tp"><span>Caddie-Tipp</span><b>${esc(tip.c)}</b></div>`;
   strip.innerHTML = html; setSide(true);
 }
