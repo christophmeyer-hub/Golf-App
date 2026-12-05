@@ -117,7 +117,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="ghBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4 4 0 0 1 0 9z"/><path d="M12 12v6M9.5 14.5L12 12l2.5 2.5"/></svg></span><span><b>Sicherung in GitHub</b><small id="ghSub">Nicht eingerichtet</small></span><span class="sw" id="ghSw"></span></button>
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
       </div>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v36</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v37</p>
     </div>
   </section>
 
@@ -272,6 +272,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
   .dl.tg small{color:#fde68a;font-size:.6rem}
   .dh.wa{background:rgba(14,116,144,.3);border-color:rgba(56,189,248,.45);color:#e0f2fe}
   .dh.bu{background:rgba(161,131,74,.3);border-color:rgba(243,229,171,.4);color:#fff7e0}
+  .dh.off{background:transparent;border-style:dashed;border-width:1.5px;opacity:.9}
   .dl.tp{background:rgba(250,204,21,.12);border-color:rgba(250,204,21,.35);margin-top:auto}.dl.tp b{font-size:.95rem;color:#fde68a}
   .drow{display:grid;gap:6px}
   .drow.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -1380,19 +1381,21 @@ function drawDist0(){
     let inside = false; try { inside = el.isPointInFill(pt); } catch(e){} if (inside) return;
     const raw = polyOf(el), type = el.dataset.zone === 'Wasser' ? 'Wasser' : 'Bunker';
     const pts = []; raw.forEach((p, i) => { const q = raw[(i + 1) % raw.length], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 3)); for (let k = 0; k < n; k++) pts.push([p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n]); });
-    let a = Infinity, b = -Infinity, pos = 0, neg = 0, near = null, nd = Infinity, minLat = Infinity;
+    // innen = im Trichter; außen = bis knapp das Doppelte der Trichterbreite (kommt bei einem schlechten Schlag ins Spiel)
+    const st = () => ({a: Infinity, b: -Infinity, pos: 0, neg: 0, near: null, nd: Infinity, minLat: Infinity}), I = st(), X = st();
+    const add = (o, p, lat) => { const dO = Math.hypot(p[0] - O.x, p[1] - O.y); o.a = Math.min(o.a, dO); o.b = Math.max(o.b, dO); if (lat > 0) o.pos++; else o.neg++; o.minLat = Math.min(o.minLat, Math.abs(lat)); if (dO < o.nd){ o.nd = dO; o.near = p; } };
     pts.forEach(p => { const q = nearest(p[0], p[1]); if (!q || q.s < 15 * sc || q.s > reach) return;
       if (Math.abs((p[0] - q.x) * q.ny - (p[1] - q.y) * q.nx) > Math.max(6 * sc, step * 3 + 2)) return;
-      const lat = (p[0] - q.x) * q.nx + (p[1] - q.y) * q.ny; if (Math.abs(lat) > (wM(q.s / sc) + 2) * sc) return;
-      const dO = Math.hypot(p[0] - O.x, p[1] - O.y); a = Math.min(a, dO); b = Math.max(b, dO); if (lat > 0) pos++; else neg++; minLat = Math.min(minLat, Math.abs(lat));
-      if (dO < nd){ nd = dO; near = p; } });
-    if (near) hz.push({type, a, b, cross: (pos && neg) || minLat < 2 * sc, side: pos >= neg ? 'rechts' : 'links', near});
+      const lat = (p[0] - q.x) * q.nx + (p[1] - q.y) * q.ny, w = wM(q.s / sc);
+      if (Math.abs(lat) <= (w + 2) * sc) add(I, p, lat); else if (Math.abs(lat) <= (w * 1.8 + 6) * sc) add(X, p, lat); });
+    if (I.near) hz.push({type, a: I.a, b: I.b, cross: (I.pos && I.neg) || I.minLat < 2 * sc, side: I.pos >= I.neg ? 'rechts' : 'links', near: I.near});
+    else if (X.near) hz.push({type, a: X.a, b: X.b, cross: false, side: X.pos >= X.neg ? 'rechts' : 'links', near: X.near, out: true});
   });
   hz.sort((x, y) => x.a - y.a);
   const merged = [];
-  hz.forEach(z => { const p = merged.find(q => q.type === z.type && q.cross === z.cross && (z.cross || q.side === z.side) && z.a <= q.b + 4 * sc); if (p){ p.b = Math.max(p.b, z.b); } else merged.push(Object.assign({}, z)); });
+  hz.forEach(z => { const p = merged.find(q => q.type === z.type && !q.out === !z.out && q.cross === z.cross && (z.cross || q.side === z.side) && z.a <= q.b + 4 * sc); if (p){ p.b = Math.max(p.b, z.b); } else merged.push(Object.assign({}, z)); });
   // Mindestentfernung 30 m: was näher beginnt, fällt weg – außer es reicht weit nach vorn (z. B. ein langes Wasser)
-  const show = merged.filter(z => m(z.a) >= 30 || m(z.b) >= 60).sort((x, y) => x.a - y.a).slice(0, 8);
+  const show = merged.filter(z => m(z.a) >= 30 || m(z.b) >= 60).sort((x, y) => x.a - y.a).slice(0, 10);
   // Zeichnen: Trichter, Spiellinie, Zielpunkt, Schilder
   const fl = [], fr2 = [];
   path.forEach((q, i) => { if (i % 2 && i !== path.length - 1) return; const w = wM(q.s / sc) * sc; fl.push(`${(q.x + q.nx * w).toFixed(1)} ${(q.y + q.ny * w).toFixed(1)}`); fr2.push(`${(q.x - q.nx * w).toFixed(1)} ${(q.y - q.ny * w).toFixed(1)}`); });
@@ -1422,15 +1425,18 @@ function drawDist0(){
   const nx = -dy, ny = dx;
   show.forEach(z => { const bg = z.type === 'Wasser' ? '#0c4a6e' : '#a1834a', fg = z.type === 'Wasser' ? '#e0f2fe' : '#fff7e0';
     const ox = z.near[0] - O.x, oy = z.near[1] - O.y, ol = Math.hypot(ox, oy) || 1;
-    LBL.push([z.near[0] - oy / ol * 20 * ZK * (z.side === 'rechts' ? -1 : 1), z.near[1] + ox / ol * 20 * ZK * (z.side === 'rechts' ? -1 : 1), m(z.a) === m(z.b) ? String(m(z.a)) : `${m(z.a)}–${m(z.b)}`, bg, fg]); });
+    const tx = m(z.a) === m(z.b) ? String(m(z.a)) : `${m(z.a)}–${m(z.b)}`, hw = (tx.length * 8.6 + 14) * ZK / 2, out = Math.sign((z.near[0] - O.x) * nx + (z.near[1] - O.y) * ny) || 1;
+    const at = (sg, d) => ({x: z.near[0] + nx * sg * d, y: z.near[1] + ny * sg * d});
+    LBL.push([z.near[0], z.near[1], tx, bg, fg, [at(out, hw + 14 * ZK), at(out, hw + 34 * ZK), at(-out, hw + 14 * ZK), at(out, hw + 60 * ZK), at(-out, hw + 34 * ZK)], z.out]); });
   if (front != null && front > 0){ const F = at(front), B = at(back);
-    LBL.splice(T ? 1 : 0, 0, [F.x - nx * 28 * ZK, F.y - ny * 28 * ZK, String(m(front)), '#14532d', '#dcfce7'], [B.x - nx * 28 * ZK, B.y - ny * 28 * ZK, String(m(back)), '#14532d', '#dcfce7']); }
+    const gl = (Q, t) => { const d = (t.length * 8.6 + 14) * ZK / 2 + 14 * ZK; return [Q.x - nx * d, Q.y - ny * d, t, '#14532d', '#dcfce7', [{x: Q.x - nx * d, y: Q.y - ny * d}, {x: Q.x + nx * d, y: Q.y + ny * d}, {x: Q.x - nx * (d + 26 * ZK), y: Q.y - ny * (d + 26 * ZK)}, {x: Q.x + nx * (d + 26 * ZK), y: Q.y + ny * (d + 26 * ZK)}]]; };
+    LBL.splice(T ? 1 : 0, 0, gl(F, String(m(front))), gl(B, String(m(back)))); }
   out += placeLabels(LBL, [[O.x, O.y, 16 * ZK]].concat(T ? [[T.x, T.y, 16 * ZK]] : []));
   g.innerHTML = out;
   // Seitenleiste als Leiter: oben das Grün, dann was hinter dem Target liegt, Target dick, darunter der Weg bis zum Target
   const pin = m(L), fr = front != null && front > 0 ? m(front) : null, bk = back != null && back > 0 ? m(back) : null;
   const where = z => z.cross ? 'Linie' : z.side;
-  const hzTile = z => `<div class="dh ${z.type === 'Wasser' ? 'wa' : 'bu'}"><span><b>${z.type}</b><i>${where(z)}</i></span><span class="n">${m(z.a)}${m(z.b) > m(z.a) ? `<small>/${m(z.b)}</small>` : ''}</span></div>`;
+  const hzTile = z => `<div class="dh ${z.type === 'Wasser' ? 'wa' : 'bu'}${z.out ? ' off' : ''}"><span><b>${z.type}</b><i>${z.out ? 'Rand ' + z.side : where(z)}</i></span><span class="n">${m(z.a)}${m(z.b) > m(z.a) && !z.out ? `<small>/${m(z.b)}</small>` : ''}</span></div>`;
   let html = '';
   if (T && m(Math.hypot(T.x - O.x, T.y - O.y)) !== pin){
     const tD = Math.hypot(T.x - O.x, T.y - O.y), tm = m(tD);
@@ -1447,22 +1453,26 @@ function drawDist0(){
   strip.innerHTML = html; return true;
 }
 // Schilder ohne Überlappung: der Reihe nach setzen, bei Kollision nach oben/unten bzw. zur Seite ausweichen
+// Schilder ohne Überlappung setzen. Reihenfolge der Wünsche: frei und neben dem Fairway > frei (notfalls auf dem Fairway) > irgendwo
 function placeLabels(list, obs){
   const placed = (obs || []).map(([x, y, r]) => [x - r, y - r, x + r, y + r]), H = 26 * ZK, box = (x, y, t) => { const w = (t.length * 8.6 + 14) * ZK; return [x - w / 2 - 2 * ZK, y - H / 2, x + w / 2 + 2 * ZK, y + H / 2]; };
   const hit = b => b[0] < VB.x + 2 || b[2] > VB.x + VB.w - 2 || b[1] < VB.y + 2 || b[3] > VB.y + VB.h - 2 || placed.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]);
+  const fws = [...$('art').querySelectorAll('[data-main],[data-zone="Grün"]')], sp = $('courseSvg').createSVGPoint();
+  const onFw = b => { if (!fws.length) return false; const ix = (b[2] - b[0]) * 0.12, iy = (b[3] - b[1]) * 0.2;
+    return [[(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], [b[0] + ix, b[1] + iy], [b[2] - ix, b[1] + iy], [b[0] + ix, b[3] - iy], [b[2] - ix, b[3] - iy]].some(([x, y]) => { sp.x = x; sp.y = y; return fws.some(e => { try { return e.isPointInFill(sp); } catch(_){ return false; } }); }); };
+  const pick = (cands, boxesOf) => { for (const strict of [true, false]) for (const c of cands){ const bs = boxesOf(c); if (!bs.some(hit) && (!strict || !bs.some(onFw))) return {c, bs}; } return null; };
   return list.map(e => {
     if (e.grp){ const n = e.grp.length, ys = k => (k - (n - 1) / 2) * e.dy;
       const hwg = Math.max(...e.grp.map(g => (g[0].length * 8.6 + 14) * ZK / 2)) + 4 * ZK, cl = p => ({x: Math.max(VB.x + hwg, Math.min(VB.x + VB.w - hwg, p.x)), y: p.y});
-      for (const a of e.anchors.concat(e.anchors.map(cl))){ const bs = e.grp.map((g, k) => box(a.x, a.y + ys(k), g[0])); if (!bs.some(hit)){ bs.forEach(b => placed.push(b)); return e.grp.map((g, k) => tagText(a.x, a.y + ys(k), g[0], g[1], g[2])).join(''); } }
-      const a = cl(e.anchors[0]); e.grp.forEach((g, k) => placed.push(box(a.x, a.y + ys(k), g[0]))); return e.grp.map((g, k) => tagText(a.x, a.y + ys(k), g[0], g[1], g[2])).join(''); }
-    let [x, y, t, bg, fg, cand] = e;
-    if (cand){ for (const c of cand){ const nb = box(c.x, c.y, t); if (!hit(nb)){ placed.push(nb); return tagText(c.x, c.y, t, bg, fg); } } x = cand[0].x; y = cand[0].y; }
-    const tries = [[0, 0], [0, -H], [0, H], [0, -2 * H], [0, 2 * H], [1, 0], [-1, 0], [0, -3 * H], [0, 3 * H]];
-    let bx = x, by = y, b = box(x, y, t);
-    for (const [sx, dy] of tries){ const w = b[2] - b[0], nx = x + sx * (w + 4 * ZK), nb = box(nx, y + dy, t); if (!hit(nb)){ bx = nx; by = y + dy; b = nb; break; } }
-    placed.push(b); return tagText(bx, by, t, bg, fg); }).join('');
+      const boxesOf = a => e.grp.map((g, k) => box(a.x, a.y + ys(k), g[0]));
+      const r = pick(e.anchors.concat(e.anchors.map(cl)), boxesOf), a = r ? r.c : cl(e.anchors[0]);
+      boxesOf(a).forEach(b => placed.push(b)); return e.grp.map((g, k) => tagText(a.x, a.y + ys(k), g[0], g[1], g[2])).join(''); }
+    const [x, y, t, bg, fg, cand0, dash] = e;
+    const gen = [[0, 0], [0, -H], [0, H], [0, -2 * H], [0, 2 * H], [1, 0], [-1, 0], [0, -3 * H], [0, 3 * H]].map(([sx, dy]) => { const w = box(x, y, t); return {x: x + sx * (w[2] - w[0] + 4 * ZK), y: y + dy}; });
+    const cands = (cand0 || []).concat(gen), r = pick(cands, c => [box(c.x, c.y, t)]), c = r ? r.c : cands[0];
+    placed.push(box(c.x, c.y, t)); return tagText(c.x, c.y, t, bg, fg, dash); }).join('');
 }
-function tagText(x, y, text, bg, fg){ const w = text.length * 8.6 + 14; return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${ZK.toFixed(3)})" pointer-events="none"><rect x="${-w/2}" y="-12" width="${w}" height="24" rx="12" fill="${bg}" stroke="rgba(15,23,42,.6)" stroke-width="1.2"/><text y="5.2" text-anchor="middle" font-size="15" font-weight="900" fill="${fg}">${text}</text></g>`; }
+function tagText(x, y, text, bg, fg, dash){ const w = text.length * 8.6 + 14; return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${ZK.toFixed(3)})" pointer-events="none"><rect x="${-w/2}" y="-12" width="${w}" height="24" rx="12" fill="${bg}" ${dash ? `fill-opacity=".72" stroke="${fg}" stroke-width="1.6" stroke-dasharray="4 3"` : 'stroke="rgba(15,23,42,.6)" stroke-width="1.2"'}/><text y="5.2" text-anchor="middle" font-size="15" font-weight="900" fill="${fg}">${text}</text></g>`; }
 function detect(x, y){
   const svg = $('courseSvg'), pt = svg.createSVGPoint(); pt.x = x; pt.y = y;
   const cb = $('art').querySelector('[data-course]');
