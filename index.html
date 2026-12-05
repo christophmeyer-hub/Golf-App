@@ -82,6 +82,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
   .cin{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 8px}
   .cin span{font-size:.72rem;font-weight:800;color:var(--mute);min-width:26px}
   .cin input{width:100%;min-width:0;background:transparent;border:0;color:#fff;font-weight:800;font-size:1rem;padding:6px 0;outline:none}
+  .mcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 12px 10px;display:flex;flex-direction:column;gap:4px}
+  .mcard b{font-size:.95rem;font-weight:900}.mcard svg{width:100%;height:auto;display:block}.mcard small{font-size:.72rem;color:var(--mute);font-weight:700;text-align:center}
   .hidlink{font-size:.78rem;font-weight:800;color:var(--mute);text-align:center;padding:6px;text-decoration:underline}
   .sect0{display:flex;flex-direction:column;gap:8px}.sect0:empty{display:none}
   .sw{margin-left:auto;width:46px;height:28px;border-radius:999px;background:#334155;position:relative;flex:none;transition:background .2s}
@@ -117,7 +119,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="ghBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4 4 0 0 1 0 9z"/><path d="M12 12v6M9.5 14.5L12 12l2.5 2.5"/></svg></span><span><b>Sicherung in GitHub</b><small id="ghSub">Nicht eingerichtet</small></span><span class="sw" id="ghSw"></span></button>
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
       </div>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v38</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v39</p>
     </div>
   </section>
 
@@ -415,55 +417,39 @@ const ripples = () => '';
 const IMG = {3:'tpl/3.jpg',4:'tpl/4.jpg',5:'tpl/5.jpg'};
 const photo = p => `<image href="${IMG[p]}" x="0" y="0" width="400" height="720" preserveAspectRatio="none"/>`;
 
-const HOLES = {
-  3: {
-    tee: {x:200, y:598}, pin: {x:212, y:196},
-    art: photo(3) +
-      `<path data-zone="Fairway" data-main d="M 176 470 C 170 520, 172 560, 180 590 L 220 590 C 228 560, 230 520, 224 470 C 210 460, 190 460, 176 470 Z" fill="#000" fill-opacity="0"/>` +
-      `<path data-zone="Semi-Rough" d="M 116 200 C 112 138, 170 106, 222 110 C 290 116, 314 168, 304 226 C 294 280, 232 296, 184 290 C 138 284, 118 254, 116 200 Z" fill="#000" fill-opacity="0"/>` +
-      `<path data-zone="Wasser" d="M 88 332 C 120 300, 250 304, 302 324 C 344 342, 334 412, 282 422 C 220 434, 140 432, 100 412 C 68 394, 70 352, 88 332 Z" fill="#000" fill-opacity="0"/>` +
-      ripples([[130,360,40],[200,380,46],[150,402,36],[240,350,38]]) + stakes([[96,326],[160,310],[230,308],[296,322],[330,372]]) +
-      `<path data-zone="Grün" d="M 140 200 C 138 160, 180 138, 218 142 C 262 147, 282 180, 274 215 C 266 250, 222 262, 188 258 C 155 254, 142 232, 140 200 Z" fill="#000" fill-opacity="0"/>` +
-      bunker('M 116 262 C 108 246, 132 232, 150 244 C 162 254, 158 280, 138 284 C 122 286, 122 272, 116 262 Z', 'Grünbunker') +
-      bunker('M 298 158 C 306 146, 328 152, 326 172 C 324 190, 304 196, 296 184 C 291 176, 293 166, 298 158 Z', 'Grünbunker') +
-      bunker('M 188 112 C 194 98, 230 94, 242 104 C 250 114, 238 126, 216 124 C 198 122, 184 122, 188 112 Z', 'Grünbunker') +
-      tree(60,200,22) + tree(84,252,18) + tree(46,312,24) + tree(344,252,22) + tree(362,316,20) + tree(66,520,24) + tree(96,566,18) + tree(334,520,22) + tree(306,566,18) + tree(110,74,20) + tree(304,70,22) +
-      teeBox(200, 598) + flag(212, 196)
-  },
-  4: {
-    tee: {x:192, y:598}, pin: {x:220, y:88},
-    art: photo(4) +
-      `<path data-zone="Semi-Rough" d="M 155 615 C 145 500, 125 380, 145 270 C 165 170, 155 110, 175 75 C 195 45, 245 45, 260 80 C 275 125, 245 190, 235 280 C 225 380, 240 500, 225 615 Z" fill="#000" fill-opacity="0"/>` +
-      `<path data-zone="Fairway" data-main d="M 172 590 C 164 495, 148 380, 165 275 C 180 190, 185 155, 202 145 C 218 155, 218 195, 212 280 C 205 380, 218 495, 208 590 Z" fill="#000" fill-opacity="0"/>` +
-      `<path data-zone="Wasser" d="M 255 310 C 295 295, 355 320, 365 385 C 375 450, 335 510, 285 495 C 245 482, 235 420, 242 365 C 246 335, 242 316, 255 310 Z" fill="#000" fill-opacity="0"/>` +
-      ripples([[275,372,50],[268,418,50],[290,460,36]]) + stakes([[242,340],[236,395],[240,450]]) +
-      bunker('M 122 330 C 112 315, 134 300, 146 315 C 154 328, 148 355, 134 358 C 122 360, 128 342, 122 330 Z', 'Fairwaybunker') +
-      bunker('M 116 265 C 108 252, 126 240, 138 252 C 145 262, 140 282, 128 285 C 118 287, 122 274, 116 265 Z', 'Fairwaybunker') +
-      `<path data-zone="Grün" d="M 182 95 C 178 65, 215 55, 242 68 C 262 78, 260 112, 238 122 C 214 132, 185 118, 182 95 Z" fill="#000" fill-opacity="0"/>` +
-      bunker('M 155 102 C 148 88, 162 75, 172 85 C 178 92, 174 115, 162 116 C 154 117, 158 109, 155 102 Z', 'Grünbunker') +
-      bunker('M 248 118 C 256 110, 274 116, 270 130 C 266 142, 246 140, 242 130 C 239 124, 244 122, 248 118 Z', 'Grünbunker') +
-      tree(55,180,22) + tree(78,205,18) + tree(48,230,24) + tree(62,430,26) + tree(85,460,20) + tree(335,150,24) + tree(355,180,20) + tree(320,200,18) + tree(340,560,25) + tree(70,600,20) +
-      teeBox(192, 598) + flag(220, 88)
-  },
-  5: {
-    tee: {x:245, y:598}, pin: {x:152, y:84},
-    art: photo(5) +
-      `<path data-zone="Semi-Rough" d="M 195 610 C 192 520, 200 470, 198 440 C 195 400, 190 375, 180 355 C 165 325, 135 300, 122 278 C 100 240, 88 200, 92 160 C 96 120, 110 100, 140 98 C 175 100, 185 125, 190 155 C 195 190, 205 205, 215 222 C 240 255, 272 280, 282 315 C 296 360, 302 400, 300 440 C 298 490, 296 540, 296 610 Z" fill="#000" fill-opacity="0"/>` +
-      `<path data-zone="Fairway" data-main d="M 222 590 C 220 520, 228 470, 225 440 C 222 400, 215 370, 205 345 C 190 310, 160 285, 148 265 C 128 230, 116 195, 118 165 C 120 145, 125 138, 140 132 C 158 138, 162 148, 165 160 C 170 195, 180 215, 192 235 C 215 265, 245 290, 255 320 C 268 360, 276 400, 275 440 C 274 490, 270 540, 268 590 Z" fill="#000" fill-opacity="0"/>` +
-      `<path data-zone="Wasser" d="M 0 392 C 60 380, 120 410, 180 398 C 240 386, 300 412, 400 396 L 400 416 C 300 432, 240 406, 180 418 C 120 430, 60 400, 0 412 Z" fill="#000" fill-opacity="0"/>` +
-      ripples([[40,400,30],[150,410,30],[300,410,30]]) +
-      bunker('M 272 325 C 268 310, 290 300, 300 315 C 308 330, 300 352, 286 352 C 274 352, 276 338, 272 325 Z', 'Fairwaybunker') +
-      bunker('M 176 292 C 170 280, 188 272, 196 284 C 202 294, 196 308, 186 308 C 178 308, 180 300, 176 292 Z', 'Fairwaybunker') +
-      bunker('M 196 500 C 190 486, 206 476, 216 488 C 222 498, 216 516, 204 516 C 196 516, 198 508, 196 500 Z', 'Fairwaybunker') +
-      `<path data-zone="Grün" d="M 112 88 C 110 62, 145 48, 172 58 C 195 68, 195 100, 172 112 C 148 122, 115 112, 112 88 Z" fill="#000" fill-opacity="0"/>` +
-      bunker('M 196 92 C 204 82, 222 88, 220 102 C 218 114, 200 116, 194 106 C 191 100, 192 96, 196 92 Z', 'Grünbunker') +
-      bunker('M 100 118 C 96 106, 110 98, 120 106 C 128 113, 124 130, 112 130 C 104 130, 103 124, 100 118 Z', 'Grünbunker') +
-      tree(80,470,24) + tree(112,506,20) + tree(56,530,22) + tree(130,560,18) + tree(150,460,16) + tree(290,160,22) + tree(326,206,20) + tree(262,128,16) + tree(352,520,24) + tree(50,300,22) + tree(40,90,20) +
-      teeBox(245, 598) + flag(152, 84)
-  }
-};
-
-
+// Standardbahnen Par 3/4/5: Abschlag, Fairway, Grün, links und rechts je Bunker und Wasser – am Fairway und am Grün
+const blob = (cx, cy, rx, ry, seed, n = 26) => { const out = []; for (let k = 0; k < n; k++){ const a = k / n * Math.PI * 2, w = 1 + 0.07 * Math.sin(3 * a + seed) + 0.05 * Math.cos(5 * a + seed * 1.7); out.push([Math.round(cx + Math.cos(a) * rx * w), Math.round(cy + Math.sin(a) * ry * w)]); } return out; };
+const band = (x0, x1, y0, y1, bend) => { const L = [], R = [], n = 14;
+  for (let k = 0; k <= n; k++){ const t = k / n, y = y1 + (y0 - y1) * t, c = (x0 + x1) / 2 + Math.sin(t * Math.PI) * bend, hw = (x1 - x0) / 2 * (1 - 0.12 * t); L.push([Math.round(c - hw), Math.round(y)]); R.push([Math.round(c + hw), Math.round(y)]); }
+  const arc = (a, b, dir) => { const o = [], cx = (a[0] + b[0]) / 2, rx = (b[0] - a[0]) / 2; for (let k = 1; k < 8; k++){ const ang = Math.PI * k / 8; o.push([Math.round(cx - Math.cos(ang) * rx), Math.round(a[1] + dir * Math.sin(ang) * Math.min(22, rx))]); } return o; };
+  return L.concat(arc(L[n], R[n], -1), R.slice().reverse(), arc(L[0], R[0], 1).reverse()); };
+const TPL = {
+  3: {tee: {x: 200, y: 600}, pin: {x: 200, y: 200}, s: 2.6, fw: band(176, 224, 262, 300, 0), green: blob(200, 200, 58, 44, 1),
+      hz: [['Grünbunker', 'links', blob(124, 214, 15, 28, 2)], ['Grünbunker', 'rechts', blob(276, 214, 15, 28, 3)], ['Wasser', 'links', blob(52, 200, 32, 86, 4)], ['Wasser', 'rechts', blob(348, 200, 32, 86, 5)]],
+      forest: [blob(60, 520, 70, 90, 6), blob(345, 540, 70, 85, 7), blob(200, 40, 120, 40, 8)]},
+  4: {tee: {x: 200, y: 600}, pin: {x: 200, y: 112}, s: 1.3, fw: band(160, 240, 190, 550, 6), green: blob(200, 112, 46, 36, 1),
+      hz: [['Fairwaybunker', 'links', blob(126, 330, 17, 34, 2)], ['Fairwaybunker', 'rechts', blob(274, 330, 17, 34, 3)], ['Wasser', 'links', blob(52, 340, 30, 96, 4)], ['Wasser', 'rechts', blob(348, 340, 30, 96, 5)],
+           ['Grünbunker', 'links', blob(136, 120, 13, 24, 6)], ['Grünbunker', 'rechts', blob(264, 120, 13, 24, 7)], ['Wasser', 'links', blob(62, 108, 30, 52, 8)], ['Wasser', 'rechts', blob(338, 108, 30, 52, 9)]],
+      forest: [blob(50, 560, 60, 80, 10), blob(350, 560, 60, 80, 11), blob(200, 30, 110, 26, 12), blob(40, 215, 34, 30, 13), blob(360, 215, 34, 30, 14)]},
+  5: {tee: {x: 200, y: 600}, pin: {x: 200, y: 92}, s: 1.0, fw: band(162, 238, 165, 552, -8), green: blob(200, 92, 40, 32, 1),
+      hz: [['Fairwaybunker', 'links', blob(126, 392, 16, 32, 2)], ['Fairwaybunker', 'rechts', blob(274, 392, 16, 32, 3)], ['Wasser', 'links', blob(50, 398, 28, 100, 4)], ['Wasser', 'rechts', blob(350, 398, 28, 100, 5)],
+           ['Fairwaybunker', 'links', blob(138, 232, 12, 20, 15)], ['Fairwaybunker', 'rechts', blob(262, 232, 12, 20, 16)],
+           ['Grünbunker', 'links', blob(140, 100, 12, 22, 6)], ['Grünbunker', 'rechts', blob(260, 100, 12, 22, 7)], ['Wasser', 'links', blob(66, 92, 28, 48, 8)], ['Wasser', 'rechts', blob(334, 92, 28, 48, 9)]],
+      forest: [blob(50, 570, 58, 70, 10), blob(350, 570, 58, 70, 11), blob(200, 24, 110, 22, 12), blob(44, 250, 30, 40, 13), blob(356, 250, 30, 40, 14)]}};
+const ptsD = pts => 'M' + pts.map(p => p.join(' ')).join(' ') + 'Z';
+// Pseudo-Bahn für den Grafik-Renderer (damit die Vorlagen genauso aussehen wie echte Bahnen)
+const tplHole = p => { const t = TPL[p]; return {scale: t.s, bnd: [[0, 0], [400, 0], [400, 720], [0, 720]], items: [].concat(t.forest.map(f => ({c: 'forest', p: f})), t.fw ? [{c: 'fairway', p: t.fw}] : [], [{c: 'green', p: t.green}, {c: 'tee', p: [[186, 592], [214, 592], [214, 608], [186, 608]]}],
+  t.hz.map(([k, , pts]) => ({c: k === 'Wasser' ? 'water' : 'bunker', p: pts})))}; };
+const HOLES = {};
+[3, 4, 5].forEach(p => { const t = TPL[p];
+  HOLES[p] = {tee: t.tee, pin: t.pin, tpl: true, art: `<image href="tpl/${p}.jpg?v=2" x="0" y="0" width="400" height="720" preserveAspectRatio="none"/>` +
+    t.forest.map(f => `<path data-zone="Bäume" d="${ptsD(f)}" fill="#000" fill-opacity="0"/>`).join('') +
+    (t.fw ? `<path data-zone="Fairway" data-main d="${ptsD(t.fw)}" fill="#000" fill-opacity="0"/>` : '') +
+    t.hz.filter(h => h[0] === 'Wasser').map(([k, side, pts]) => `<path data-zone="Wasser" data-side="${side}" d="${ptsD(pts)}" fill="#000" fill-opacity="0"/>`).join('') +
+    `<path data-zone="Grün" d="${ptsD(t.green)}" fill="#000" fill-opacity="0"/>` +
+    t.hz.filter(h => h[0] !== 'Wasser').map(([k, side, pts]) => `<path data-zone="${k}" data-side="${side}" d="${ptsD(pts)}" fill="#000" fill-opacity="0"/>`).join('') +
+    t.hz.filter(h => h[0] === 'Wasser').map(([, , pts]) => { const xs = pts.map(q => q[0]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, ys = pts.map(q => q[1]); return [0.2, 0.5, 0.8].map(f => `<circle cx="${cx}" cy="${Math.round(Math.min(...ys) + (Math.max(...ys) - Math.min(...ys)) * f)}" r="2.6" fill="#ef4444" pointer-events="none"/>`).join(''); }).join('') +
+    teeBox(t.tee.x, t.tee.y) + flag(t.pin.x, t.pin.y)}; });
 
 const LIE_COLOR = {'Fairway':'#4ade80','Semi-Rough':'#a3e635','Rough':'#65a30d','Bäume':'#166534','Fairwaybunker':'#f3e5ab','Grünbunker':'#f3e5ab','Wasser':'#38bdf8','Grün':'#bbf7d0','Aus (OB)':'#ef4444','Loch':'#ffffff','Nachbarbahn':'#a3e635'};
 
@@ -601,7 +587,7 @@ function pickCourse(id){
 function archive(){
   const r = S.round; if (!r) return;
   const done = r.holes.filter(x => x && x.done);
-  if (done.length){ const sts = done.map(stats); S.history.push({course: r.course, name: r.name, date: r.date, holes: done.length, strokes: sts.reduce((a,s) => a + s.strokes, 0), diff: sts.reduce((a,s) => a + s.diff, 0)}); }
+  if (done.length){ const sts = done.map(stats); S.history.push({course: r.course, agg: aggOf(sts), name: r.name, date: r.date, holes: done.length, strokes: sts.reduce((a,s) => a + s.strokes, 0), diff: sts.reduce((a,s) => a + s.diff, 0)}); }
   S.round = null; save();
 }
 let pickId = null, sel1 = 0, sel2 = 1;
@@ -1126,7 +1112,10 @@ function stats(h){
   const toGreen = gi < 0 ? null : gi + 1 + h.shots.slice(0, gi+1).reduce((a,s) => a + (s.pen||0), 0);
   let fir = null, miss = null;
   if (h.par > 3 && h.shots.length){ const t = h.shots[0]; fir = t.lie === 'Fairway'; if (!fir) miss = t.lie === 'Aus (OB)' ? 'OB' : t.side; }
-  return {strokes, pen, putts, fir, miss, diff: strokes - h.par, gir: toGreen !== null && toGreen <= h.par - 2, bunker: h.shots.filter(s => /bunker/i.test(s.lie)).length};
+  const kind = l => l === 'Wasser' ? 'Wasser' : /bunker/i.test(l) ? 'Bunker' : l === 'Aus (OB)' ? 'OB' : 'Rough';
+  const firLie = fir === false ? kind(h.shots[0].lie) : null, gir = toGreen !== null && toGreen <= h.par - 2;
+  let girMiss = null; if (!gir){ const a = h.shots[Math.max(0, h.par - 3)]; if (a) girMiss = {dir: a.lie === 'Aus (OB)' ? null : (a.gd || null), lie: kind(a.lie)}; }
+  return {strokes, pen, putts, fir, miss, firLie, girMiss, diff: strokes - h.par, gir, bunker: h.shots.filter(s => /bunker/i.test(s.lie)).length};
 }
 const NAMES = {'-3':'Albatros','-2':'Eagle','-1':'Birdie','0':'Par','1':'Bogey','2':'Doppelbogey','3':'Triple-Bogey'};
 const scoreName = st => st.strokes === 1 ? 'Hole-in-One' : (NAMES[st.diff] || ('+' + st.diff));
@@ -1249,7 +1238,7 @@ async function enterPlay(flash){
   if (SETUP){ setupBanner(); loadOv(); }
   else if (h && !h.missing) loadImg(h, idx);
   else if (h && h.missing && !H().shots.length) flashMsg('Bahn fehlt in den Kartendaten – Platz neu laden, dann festlegen');
-  $('gpsBtn').classList.toggle('off', !(SETUP || (h && h.geo)));
+  $('gpsBtn').classList.toggle('off', false);
 }
 async function loadImg(h, my){
   const img = $('holeImg'), c = curCourse(), quick = h.img || URLS[imgKey(c, h)];
@@ -1494,10 +1483,25 @@ function sideOf(x, y){
   const c = lo === Infinity ? def().tee.x : (lo + hi) / 2;
   return x < c ? 'links' : 'rechts';
 }
+// Lage relativ zum Grün: kurz, lang, links oder rechts (Achse = Herkunft des Schlags -> Fahne)
+function greenDir(x, y, o){
+  const el = $('art').querySelector('[data-zone="Grün"]'), P = def().pin; if (!P) return null;
+  let ux = P.x - o.x, uy = P.y - o.y; const L = Math.hypot(ux, uy); if (L < 1){ ux = 0; uy = -1; } else { ux /= L; uy /= L; }
+  const nx = -uy, ny = ux, al = (x - P.x) * ux + (y - P.y) * uy, la = (x - P.x) * nx + (y - P.y) * ny;
+  let a0 = -12, a1 = 12, l0 = -12, l1 = 12;
+  if (el){ const gp = polyOf(el); if (gp.length > 2){ const A = gp.map(q => (q[0] - P.x) * ux + (q[1] - P.y) * uy), B = gp.map(q => (q[0] - P.x) * nx + (q[1] - P.y) * ny); a0 = Math.min(...A); a1 = Math.max(...A); l0 = Math.min(...B); l1 = Math.max(...B); } }
+  const oa = al > a1 ? al - a1 : al < a0 ? a0 - al : 0, ol = la > l1 ? la - l1 : la < l0 ? l0 - la : 0;
+  if (ol > oa) return la > 0 ? 'rechts' : 'links';
+  if (oa > 0) return al < a0 ? 'kurz' : 'lang';
+  return Math.abs(la) / Math.max(1, l1 - l0) > Math.abs(al) / Math.max(1, a1 - a0) ? (la > 0 ? 'rechts' : 'links') : (al < 0 ? 'kurz' : 'lang');
+}
+function prevPt(h, k){ for (let j = k - 1; j >= 0; j--) if (h.shots[j].lie !== 'Aus (OB)') return h.shots[j]; return def().tee; }
 function addShotAt(x, y, gps){
   const lie = detect(x, y), h = H(), my = idx;
   if (lie === 'Aus'){ const o = origin(); h.shots.push({x:o.x, y:o.y, lie:'Aus (OB)', pen:1}); save(); drawShots(); banner(true); camFlash(); return; }
   const shot = {x, y, lie, pen: lie === 'Wasser' ? 1 : 0, side: lie === 'Fairway' ? null : sideOf(x, y)};
+  if (lie !== 'Grün') shot.gd = greenDir(x, y, origin());
+  if (!gps && PENDING_GPS && Date.now() - PENDING_GPS.t < 180000) gps = PENDING_GPS; PENDING_GPS = null;
   if (gps) shot.gps = gps;
   h.shots.push(shot); save(); drawShots(true); camFlash(); banner(lie !== 'Grün');
   if (!gps) getFix(true).then(f => { if (!f || S.round.holes[my] !== h || !h.shots.includes(shot) || Date.now() - f.t > 30000) return;
@@ -1582,7 +1586,11 @@ $('gpsBtn').addEventListener('click', async () => {
     const mp = [(f.lon - c.raw.lo) * Math.cos(c.raw.la * Math.PI / 180) * 111320, (f.lat - c.raw.la) * 110540], v = mView(SETUP.ov.geo, mp);
     if (v.x < -60 || v.x > 460 || v.y < -60 || v.y > 780){ flashMsg('Du bist nicht in der Nähe – tippe auf die Karte'); return; }
     gpsLabel(); setupTap(null, null, mp); return; }
-  if (!d || !d.geo){ flashMsg('Bei Vorlagen bitte auf die Karte tippen'); return; }
+  if (!d || !d.geo){ // Vorlage: GPS wird gemessen, die Lage tippst du auf der Karte
+    lbl.textContent = 'Suche GPS …'; const f = await getFix(true); gpsLabel();
+    if (!f){ flashMsg('Kein GPS-Signal'); return; }
+    if (!H().shots.length){ H().teeGps = f; save(); flashMsg(`Abschlag per GPS gespeichert · ±${f.acc} m`); return; }
+    PENDING_GPS = f; flashMsg(`GPS gespeichert (±${f.acc} m) · tippe jetzt, wo der Ball liegt`); return; }
   lbl.textContent = 'Suche GPS …';
   const f = await getFix(true); gpsLabel();
   if (f && !H().shots.length){
@@ -1601,7 +1609,7 @@ $('gpsBtn').addEventListener('click', async () => {
   addShotAt(Math.round(Math.max(6, Math.min(394, v.x))), Math.round(Math.max(6, Math.min(714, v.y))), f);
 });
 // Abschlag auf der Karte verschieben (live), danach für Farbe und Loch merken
-let teeRaf = 0, TEEMODE = false, TEEDRAG = false;
+let teeRaf = 0, TEEMODE = false, TEEDRAG = false, PENDING_GPS = null;
 function moveTee(x, y){
   CUR.tee = {x, y}; const mk = $('teeMk'); if (mk) mk.innerHTML = teeMark(x, y);
   if (!teeRaf) teeRaf = requestAnimationFrame(() => { teeRaf = 0; drawShots(); drawDistances(); });
@@ -1629,7 +1637,7 @@ function commitShot(k){
   const h = H(), s = h.shots[k]; if (!s) return; const back = shotBack; shotBack = null;
   const lie = detect(s.x, s.y);
   if (lie === 'Aus'){ if (back){ s.x = back.x; s.y = back.y; } drawShots(); banner(false); flashMsg('Dort ist Aus – Schlag bleibt, wo er war'); return; }
-  if (s.lie !== 'Loch'){ s.lie = lie; s.pen = lie === 'Wasser' ? 1 : 0; s.side = lie === 'Fairway' ? null : sideOf(s.x, s.y); }
+  if (s.lie !== 'Loch'){ s.lie = lie; s.pen = lie === 'Wasser' ? 1 : 0; s.side = lie === 'Fairway' ? null : sideOf(s.x, s.y); if (lie !== 'Grün') s.gd = greenDir(s.x, s.y, prevPt(h, k)); else delete s.gd; }
   delete s.gps; save(); if (h.done) logClubs(idx); drawShots(); banner(false); flashMsg(`Schlag ${k + 1} verschoben · ${s.lie}${shotDist(idx, k) ? ' · ' + shotDist(idx, k) + ' m' : ''}`);
 }
 function gpsLabel(){ const h = S.round && S.round.holes[idx]; $('gpsLbl').textContent = h && !h.shots.length && !SETUP ? 'Ich bin am Abschlag' : 'Ich bin am Ball'; }
@@ -1652,6 +1660,7 @@ $('holeTag').addEventListener('click', () => { const c = curCourse(), d = hdef(i
   <div class="putts" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[3,4,5].map(p => `<button class="putt" data-setpar="${p}" style="${p === H().par ? 'outline:3px solid var(--go2)' : ''}">${p}</button>`).join('')}</div>${d && d.geo && !SETUP ? '<button class="btn" data-a="teeMode">Abschlag auf der Karte setzen</button>' : ''}${canSet ? '<button class="btn" data-a="resetHole">Bahn neu festlegen (Grün und Abschlag antippen)</button>' : ''}<button class="btn" data-a="close">Abbrechen</button>`); });
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { const t = b.dataset.go; if (t === 'start'){ renderStart(); show('start'); } else goHome(); }));
 $('toStats').addEventListener('click', () => { renderStats(); show('stats'); });
+$('statsBody').addEventListener('click', e => { const b = e.target.closest('[data-scope]'); if (b){ S.statScope = b.dataset.scope; save(); renderStats(); } });
 $('endRound').addEventListener('click', () => openSheet('confirm', `<h2>Runde beenden?</h2><p>Die Runde wird im Verlauf gespeichert. Danach wählst du einen neuen Platz.</p>
   <button class="btn go" data-a="end">Ja, beenden</button><button class="btn" data-a="close">Abbrechen</button>`));
 
@@ -1788,10 +1797,44 @@ function ringSvg(p, color){
   const r = 38, c = 2 * Math.PI * r, off = c * (1 - p / 100);
   return `<svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="${r}" fill="none" stroke="#334155" stroke-width="9"/><circle cx="46" cy="46" r="${r}" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 46 46)"/><text x="46" y="53" text-anchor="middle" font-size="20" font-weight="900" fill="#f8fafc">${p}%</text></svg>`;
 }
+// Verfehlte Fairways und Grüns zählen (für eine Runde oder als Summe aller Runden)
+function aggOf(sts){
+  const a = {fN: 0, fHit: 0, fL: 0, fR: 0, fOB: 0, fLW: 0, fLB: 0, fRW: 0, fRB: 0, gN: 0, gHit: 0, gL: 0, gR: 0, gK: 0, gG: 0, gB: 0, gW: 0, gO: 0};
+  sts.forEach(st => {
+    if (st.fir !== null){ a.fN++; if (st.fir) a.fHit++; else if (st.miss === 'OB') a.fOB++; else if (st.miss === 'links'){ a.fL++; if (st.firLie === 'Wasser') a.fLW++; if (st.firLie === 'Bunker') a.fLB++; } else { a.fR++; if (st.firLie === 'Wasser') a.fRW++; if (st.firLie === 'Bunker') a.fRB++; } }
+    a.gN++; if (st.gir) a.gHit++; else if (st.girMiss){ const d = st.girMiss.dir; if (d === 'links') a.gL++; else if (d === 'rechts') a.gR++; else if (d === 'kurz') a.gK++; else if (d === 'lang') a.gG++; else a.gO++;
+      if (st.girMiss.lie === 'Bunker') a.gB++; if (st.girMiss.lie === 'Wasser') a.gW++; } else a.gO++; });
+  return a;
+}
+const addAgg = (x, y) => { const o = Object.assign({}, x); Object.keys(y || {}).forEach(k => o[k] = (o[k] || 0) + y[k]); return o; };
+function missGraphics(a){
+  const pc = (n, d) => d ? Math.round(n / d * 100) + ' %' : '–', sub = (w, b) => [w ? `${w}× Wasser` : '', b ? `${b}× Bunker` : ''].filter(Boolean).join(' · ');
+  const T = (x, y, t, sz, c, w) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${sz}" font-weight="${w || 900}" fill="${c}">${t}</text>`;
+  const fw = a.fN ? `<div class="mcard"><b>Fairways</b><svg viewBox="0 0 320 150" role="img" aria-label="Fairway-Treffer">
+    <rect x="125" y="14" width="70" height="122" rx="30" fill="#3f7d2c" stroke="#62a83c" stroke-width="2"/>
+    ${T(160, 70, `${a.fHit}/${a.fN}`, 22, '#fff')}${T(160, 92, pc(a.fHit, a.fN), 14, '#dcfce7', 800)}
+    ${T(62, 66, a.fL, 30, a.fL ? '#fca5a5' : '#64748b')}${T(62, 88, 'links', 13, '#cbd5e1', 800)}${T(62, 108, sub(a.fLW, a.fLB), 11, '#94a3b8', 700)}
+    ${T(258, 66, a.fR, 30, a.fR ? '#fca5a5' : '#64748b')}${T(258, 88, 'rechts', 13, '#cbd5e1', 800)}${T(258, 108, sub(a.fRW, a.fRB), 11, '#94a3b8', 700)}
+    ${a.fOB ? T(160, 148, `${a.fOB}× Aus (OB)`, 11, '#fca5a5', 800) : ''}</svg></div>` : '';
+  const gr = `<div class="mcard"><b>Grüns in Regulation</b><svg viewBox="0 0 320 190" role="img" aria-label="Grün-Treffer">
+    <ellipse cx="160" cy="95" rx="62" ry="44" fill="#4a8f34" stroke="#72bb48" stroke-width="2"/>
+    ${T(160, 94, `${a.gHit}/${a.gN}`, 22, '#fff')}${T(160, 114, pc(a.gHit, a.gN), 14, '#dcfce7', 800)}
+    ${T(160, 30, a.gG, 24, a.gG ? '#fca5a5' : '#64748b')}${T(160, 45, 'lang', 12, '#cbd5e1', 800)}
+    ${T(160, 164, a.gK, 24, a.gK ? '#fca5a5' : '#64748b')}${T(160, 180, 'kurz', 12, '#cbd5e1', 800)}
+    ${T(50, 98, a.gL, 28, a.gL ? '#fca5a5' : '#64748b')}${T(50, 118, 'links', 12, '#cbd5e1', 800)}
+    ${T(270, 98, a.gR, 28, a.gR ? '#fca5a5' : '#64748b')}${T(270, 118, 'rechts', 12, '#cbd5e1', 800)}</svg>
+    <small>${[a.gB ? `${a.gB}× im Bunker` : '', a.gW ? `${a.gW}× im Wasser` : '', a.gO ? `${a.gO}× ohne Richtung (alte Einträge oder OB)` : ''].filter(Boolean).join(' · ') || 'Verfehlte Grüns: Lage des Schlags, der aufs Grün sollte'}</small></div>`;
+  return fw + gr;
+}
 function renderStats(){
   const r = S.round, body = $('statsBody');
   const done = r ? r.holes.filter(h => h && h.done) : [];
-  if (!done.length){ body.innerHTML = `<div class="empty">Noch kein Loch gespielt. Nach jedem Loch füllt sich hier deine Statistik.</div>`; return; }
+  const hist = S.history.filter(x => x.agg), scope = S.statScope === 'all' ? 'all' : 'round';
+  const chips = `<div class="chips" id="scopeChips"><button class="chip ${scope === 'round' ? 'on' : ''}" data-scope="round" style="min-height:42px">Diese Runde</button><button class="chip ${scope === 'all' ? 'on' : ''}" data-scope="all" style="min-height:42px">Alle Runden<small>${hist.length + (done.length ? 1 : 0)} Runden</small></button></div>`;
+  if (scope === 'all'){ const tot = hist.reduce((a, x) => addAgg(a, x.agg), done.length ? aggOf(done.map(stats)) : {});
+    $('statsSub').textContent = `Alle Runden · ${hist.length + (done.length ? 1 : 0)} Runden`;
+    body.innerHTML = chips + (tot.gN ? missGraphics(tot) : `<div class="empty">Noch keine ausgewerteten Runden. Die Auswertung über alle Runden beginnt mit dieser Version.</div>`); return; }
+  if (!done.length){ body.innerHTML = chips + `<div class="empty">Noch kein Loch gespielt. Nach jedem Loch füllt sich hier deine Statistik.</div>`; return; }
   const sts = done.map(stats);
   const firH = sts.filter(s => s.fir !== null), fir = firH.filter(s => s.fir).length;
   const gir = sts.filter(s => s.gir).length, putts = sts.reduce((a,s) => a + s.putts, 0);
@@ -1801,17 +1844,12 @@ function renderStats(){
   const ca = clubAvg().sort((a, b) => ALL_CLUBS.indexOf(a.c) - ALL_CLUBS.indexOf(b.c)), cmax = Math.max(1, ...ca.map(x => x.avg));
   const groups = [['Birdie+', sts.filter(s => s.diff < 0).length, '#f87171'], ['Par', sts.filter(s => s.diff === 0).length, '#4ade80'], ['Bogey', sts.filter(s => s.diff === 1).length, '#cbd5e1'], ['Doppel+', sts.filter(s => s.diff >= 2).length, '#64748b']];
   $('statsSub').textContent = `${r.name} · ${done.length} Loch · ${sts.reduce((a,s) => a + s.strokes, 0)} Schläge · ${fmtDiff(sts.reduce((a,s) => a + s.diff, 0))}`;
-  body.innerHTML = `
-    <div class="rings">
-      <div class="ring">${ringSvg(pct(fir, firH.length), '#4ade80')}<small>Fairways · ${fir}/${firH.length}</small></div>
-      <div class="ring">${ringSvg(pct(gir, sts.length), '#38bdf8')}<small>Grüns in Reg. · ${gir}/${sts.length}</small></div>
-    </div>
+  body.innerHTML = chips + missGraphics(aggOf(sts)) + `
     <div class="mini">
       <div><strong>${(putts / sts.length).toFixed(1).replace('.', ',')}</strong><small>Putts / Loch</small></div>
       <div><strong>${sts.reduce((a,s) => a + s.bunker, 0)}</strong><small>Bunker</small></div>
       <div><strong>${sts.reduce((a,s) => a + s.pen, 0)}</strong><small>Strafschläge</small></div>
     </div>
-    ${firH.length ? `<span class="lbl">Fairway verfehlt: ${missL}× links · ${missR}× rechts</span>` : ''}
     ${drives.length ? `<div class="mini" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><strong>${Math.round(drives.reduce((a, b) => a + b, 0) / drives.length)} m</strong><small>Ø Abschlag (Par 4/5)</small></div><div><strong>${Math.max(...drives)} m</strong><small>Längster Abschlag</small></div></div>` : ''}
     ${ca.length ? `<span class="lbl">Deine Schlägerweiten · alle Runden</span><div style="display:flex;flex-direction:column;gap:6px">${ca.map(x => `<div style="display:grid;grid-template-columns:72px minmax(0,1fr) 64px;align-items:center;gap:8px;font-size:.8rem"><b>${esc(x.c)}</b><div style="height:10px;border-radius:5px;background:#334155;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(x.avg / cmax * 100)}%;background:#4ade80"></i></div><span style="text-align:right;white-space:nowrap"><b>${x.avg} m</b> <small style="color:var(--mute)">×${x.n}</small></span></div>`).join('')}</div>` : ''}
     <span class="lbl">Ergebnisse</span>
