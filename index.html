@@ -97,7 +97,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="funBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21L4 4h16z"/></svg></span><span><b>Trichter für Hindernisse</b><small id="funSub"></small></span><span class="km" id="funVal"></span></button>
       <button class="crow tpl" id="ghBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4 4 0 0 1 0 9z"/><path d="M12 12v6M9.5 14.5L12 12l2.5 2.5"/></svg></span><span><b>Sicherung in GitHub</b><small id="ghSub">Nicht eingerichtet</small></span><span class="sw" id="ghSw"></span></button>
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v17</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v18</p>
     </div>
   </section>
 
@@ -132,6 +132,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
     <div class="chips" id="loop2"></div>
     <div class="summary" id="loopSum"></div>
     <p class="note" id="loopNote"></p>
+    <button class="linkbtn" id="reloadCourse" style="align-self:center">Kartendaten neu laden</button>
     <div class="row" style="margin-top:auto"><button class="btn go" id="startRound">Runde starten</button></div>
   </section>
 
@@ -550,6 +551,7 @@ function doPick(id){
   const c = COURSES[id]; if (!c) return;
   pickId = id; sel1 = 0; sel2 = c.loops.length > 1 ? 1 : -1;
   $('loopTitle').textContent = c.name;
+  $('reloadCourse').style.display = c.builtin ? 'none' : '';
   renderLoops(); show('loops');
 }
 function renderLoops(){
@@ -562,9 +564,11 @@ function renderLoops(){
   const est = seq.some(id => c.holes[id].parEst), miss = seq.filter(id => c.holes[id].missing);
   $('loopSum').innerHTML = `<div><b>${seq.length} Loch</b><small>${sel2 >= 0 ? esc(c.loops[sel1].label) + ' + ' + esc(c.loops[sel2].label) : esc(c.loops[sel1].label)}</small></div><div style="text-align:right"><b>Par ${par}</b><small>${est ? 'teils geschätzt' : 'laut Kartendaten'}</small></div>`;
   $('loopNote').textContent = (miss.length ? `Loch ${miss.map(id => c.holes[id].label).join(', ')} fehlt in den Kartendaten und wird mit einer Vorlage gespielt. ` : '') + (est ? 'Wo das Par fehlt, ist es geschätzt. Auf der Bahn kannst du es durch Tippen auf die Lochanzeige korrigieren.' : '');
+  if (!c.builtin && (c.v || 1) < 4) $('loopNote').textContent = 'Dieser Platz wurde mit einer älteren Version geladen. Tippe auf „Kartendaten neu laden“ für die verbesserte Darstellung. ' + $('loopNote').textContent;
   $('loopSub').textContent = c.loops.length > 1 ? 'Welche Schleifen spielst du?' : 'Wie viele Löcher spielst du?';
 }
 const loopSeq = () => { const c = COURSES[pickId]; return c.loops[sel1].holes.concat(sel2 >= 0 ? c.loops[sel2].holes : []); };
+$('reloadCourse').addEventListener('click', () => { const c = COURSES[pickId]; if (!c || c.builtin) return; const t = {r: 'relation', w: 'way', n: 'node'}[c.id[0]]; loadCourse({type: t, id: +c.id.slice(1), name: c.name, place: c.place}); });
 $('loop1').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b){ sel1 = +b.dataset.i; renderLoops(); } });
 $('loop2').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b){ sel2 = +b.dataset.i; renderLoops(); } });
 $('startRound').addEventListener('click', () => {
@@ -707,7 +711,7 @@ function processOSM(meta, rings, els){
   }
   if (!holesRaw.length) throw new Error('Für diesen Platz sind in OpenStreetMap keine einzelnen Löcher erfasst. Spiel ihn mit „Eigene Bahnen“.');
   const greens = feats.filter(f => f[0] === 'green').map(f => f[1]);
-  const course = rings.map(r => r.map(P)).sort((a, b) => b.length - a.length)[0];
+  const courseR = rings.map(r => r.map(P)).filter(r => r.length > 2);
   // Bezeichnungen und Schleifen
   const used = {};
   const hs = holesRaw.map(h => {
@@ -748,8 +752,14 @@ function processOSM(meta, rings, els){
     const us = line.map(p => (p[0] - tee[0]) * rx + (p[1] - tee[1]) * ry);
     const cx = 200 - (Math.min(...us) + Math.max(...us)) / 2 * s;
     const T = p => { const dx = p[0] - tee[0], dy = p[1] - tee[1]; return [cx + (dx*rx + dy*ry) * s, teeY - (dx*fx + dy*fy) * s]; };
-    const ownGreen = greens.length ? greens.reduce((m, g) => dist(cen(g), end) < dist(cen(m), end) ? g : m) : null;
+    let ownGreen = greens.length ? greens.reduce((m, g) => dist(cen(g), end) < dist(cen(m), end) ? g : m) : null, greenEst = false;
+    if (!ownGreen || dist(cen(ownGreen), end) > 30){
+      const el = []; for (let k = 0; k < 28; k++){ const a = k / 28 * Math.PI * 2, u = Math.cos(a) * 12, w = Math.sin(a) * 15 * (1 + 0.08 * Math.cos(3 * a)); el.push([end[0] + rx * u + fx * w, end[1] + ry * u + fy * w]); }
+      ownGreen = el; greenEst = true;
+    }
     const items = [];
+    if (greenEst) items.push({c: 'green', z: 'Grün', p: ownGreen.map(T)});
+    if (!feats.some(f => f[0] === 'tee' && dist(cen(f[1]), tee) < 20)){ const tb = [[-5, -3], [5, -3], [5, 3], [-5, 3]].map(([u, w]) => [tee[0] + rx * u + fx * w, tee[1] + ry * u + fy * w]); items.push({c: 'tee', z: null, p: tb.map(T)}); }
     for (const [k, gm] of feats){
       const pts = gm.map(T), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
       if (Math.max(...xs) < -40 || Math.min(...xs) > 440 || Math.max(...ys) < -20 || Math.min(...ys) > 760) continue;
@@ -762,7 +772,7 @@ function processOSM(meta, rings, els){
       items.push({c: k, z: zone, p: pts});
     }
     let est = false;
-    if (h.par > 3 && !items.some(i => i.z === 'Fairway')){
+    if (h.par > 3 && !items.some(i => i.z === 'Fairway' && i.c === 'fairway')){
       const acc = plen(line), segs = []; let a0 = 0;
       for (let i = 0; i < line.length - 1; i++){ const d = dist(line[i], line[i+1]); segs.push([line[i], line[i+1], a0, d]); a0 += d; }
       const at = dd => { for (const [a, b, s0, d] of segs){ if (dd <= s0 + d || b === line[line.length-1]){ const t = d ? Math.max(0, Math.min(1, (dd - s0) / d)) : 0; return [a[0] + (b[0]-a[0])*t, a[1] + (b[1]-a[1])*t, (b[0]-a[0])/(d||1), (b[1]-a[1])/(d||1)]; } } };
@@ -784,10 +794,10 @@ function processOSM(meta, rings, els){
     z += items.filter(i => i.c === 'bunker' && poly(i)).map(i => P2(i.z, i)).join('');
     const ri = it => ({c: it.c, z: it.z, p: it.c === 'tree' ? [it.p[0].map(Math.round)] : rnd(it.p)});
     const tp = T(tee), pp = T(end);
-    holes[h.id] = {id: h.id, label: h.label, par: h.par, parEst: h.parEst, est, scale: s, geo: {la: lat0, lo: lon0, tx: tee[0], ty: tee[1], fx, fy, s, cx, ty0: teeY}, tee: [Math.round(tp[0]), Math.round(tp[1])], pin: [Math.round(pp[0]), Math.round(pp[1])], b: pathD(course.map(T)), z, items: items.map(ri), bnd: rnd(course.map(T))};
+    holes[h.id] = {id: h.id, label: h.label, par: h.par, parEst: h.parEst, est, greenEst, scale: s, geo: {la: lat0, lo: lon0, tx: tee[0], ty: tee[1], fx, fy, s, cx, ty0: teeY}, tee: [Math.round(tp[0]), Math.round(tp[1])], pin: [Math.round(pp[0]), Math.round(pp[1])], b: courseR.map(r => pathD(r.map(T))).join(''), z, items: items.map(ri), bnd: courseR.map(r => rnd(r.map(T)))};
   }
   missing.forEach(m => { if (!holes[m.id]) holes[m.id] = {id: m.id, label: m.label, par: m.par, parEst: true, missing: true}; });
-  return {id: meta.id, name: meta.name, place: meta.place, lat: lat0, lon: lon0, loops, holes, v: 3};
+  return {id: meta.id, name: meta.name, place: meta.place, lat: lat0, lon: lon0, loops, holes, v: 4};
 }
 
 /* ---------- Bahn zeichnen (für neu geladene Plätze) ---------- */
@@ -795,24 +805,31 @@ const TEX = {};
 function noiseTile(size, cell, seed){
   const k = size + '-' + cell + '-' + seed; if (TEX[k]) return TEX[k];
   let x = seed * 9301 + 49297; const rand = () => (x = (x * 9301 + 49297) % 233280) / 233280;
-  const sm = document.createElement('canvas'), n = Math.ceil(size / cell); sm.width = sm.height = n;
-  const sc = sm.getContext('2d'), id = sc.createImageData(n, n);
-  for (let i = 0; i < n * n; i++){ const v = rand() * 255; id.data[i*4] = id.data[i*4+1] = id.data[i*4+2] = v; id.data[i*4+3] = 255; }
-  sc.putImageData(id, 0, 0);
-  const c = document.createElement('canvas'); c.width = c.height = size; const cc = c.getContext('2d');
-  cc.imageSmoothingEnabled = true; cc.imageSmoothingQuality = 'high'; cc.drawImage(sm, 0, 0, size, size);
+  const fade = t => t * t * t * (t * (t * 6 - 15) + 10);
+  const acc = new Float32Array(size * size); let wsum = 0;
+  [[1, 0.5], [2, 0.3], [4, 0.2]].forEach(([mul, w]) => {
+    const n = Math.max(2, Math.round(size / Math.max(1, cell) * mul)), grid = new Float32Array(n * n); for (let i = 0; i < n * n; i++) grid[i] = rand();
+    const sc = n / size;
+    for (let py = 0; py < size; py++){ const gy = py * sc, y0 = Math.floor(gy), ty = fade(gy - y0), r0 = (y0 % n) * n, r1 = ((y0 + 1) % n) * n;
+      for (let px = 0; px < size; px++){ const gx = px * sc, x0 = Math.floor(gx), tx = fade(gx - x0), c0 = x0 % n, c1 = (x0 + 1) % n;
+        acc[py * size + px] += w * ((grid[r0 + c0] * (1 - tx) + grid[r0 + c1] * tx) * (1 - ty) + (grid[r1 + c0] * (1 - tx) + grid[r1 + c1] * tx) * ty); } }
+    wsum += w; });
+  const c = document.createElement('canvas'); c.width = c.height = size; const cc = c.getContext('2d'), id = cc.createImageData(size, size);
+  for (let i = 0; i < size * size; i++){ const v = Math.max(0, Math.min(255, (acc[i] / wsum - 0.5) * 1.6 * 255 + 128)); id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = v; id.data[i * 4 + 3] = 255; }
+  cc.putImageData(id, 0, 0);
   return (TEX[k] = c);
 }
 function renderHole(h){
   const W = 800, Hh = 1440, K = 2, s = h.scale * K;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = Hh; const g = cv.getContext('2d');
   const path = (pts, close = true) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0]*K, p[1]*K) : g.moveTo(p[0]*K, p[1]*K)); if (close) g.closePath(); };
-  const tex = (cell, seed, alpha, op) => { g.save(); g.globalAlpha = alpha; g.globalCompositeOperation = op || 'overlay'; g.fillStyle = g.createPattern(noiseTile(256, cell, seed), 'repeat'); g.fillRect(0, 0, W, Hh); g.restore(); };
+  const tex = (cell, seed, alpha, op) => { g.save(); g.globalAlpha = alpha; g.globalCompositeOperation = op || 'overlay'; g.fillStyle = g.createPattern(noiseTile(cell >= 20 ? 512 : 256, cell, seed), 'repeat'); g.fillRect(0, 0, W, Hh); g.restore(); };
   const I = c => h.items.filter(i => i.c === c && (c === 'tree' || i.p.length > 2));
   const innerShadow = (pts, color, blur, ox, oy) => { g.save(); path(pts); g.clip(); g.beginPath(); g.rect(-200, -200, W + 400, Hh + 400); pts.slice().reverse().forEach((p, i) => i ? g.lineTo(p[0]*K, p[1]*K) : g.moveTo(p[0]*K, p[1]*K)); g.closePath(); g.shadowColor = color; g.shadowBlur = blur; g.shadowOffsetX = ox; g.shadowOffsetY = oy; g.fillStyle = '#000'; g.fill('evenodd'); g.restore(); };
   // Grund: außerhalb Felder, innen Rough
-  g.fillStyle = '#56683a'; g.fillRect(0, 0, W, Hh); tex(40, 3, .35);
-  g.save(); path(h.bnd); g.clip(); g.fillStyle = '#365c23'; g.fillRect(0, 0, W, Hh); tex(60, 5, .5); tex(10, 6, .25); g.restore();
+  g.fillStyle = '#56683a'; g.fillRect(0, 0, W, Hh); tex(40, 3, .28);
+  const bnds = h.bnd && h.bnd.length && Array.isArray(h.bnd[0][0]) ? h.bnd : [h.bnd];
+  g.save(); g.beginPath(); bnds.forEach(r => { r.forEach((p, i) => i ? g.lineTo(p[0]*K, p[1]*K) : g.moveTo(p[0]*K, p[1]*K)); g.closePath(); }); g.clip(); g.fillStyle = '#365c23'; g.fillRect(0, 0, W, Hh); tex(60, 5, .38); tex(8, 6, .2); g.restore();
   // Semi-Rough-Ring und Rough-Flächen
   g.save(); g.lineJoin = 'round'; g.strokeStyle = '#4a7f2d'; g.fillStyle = '#4a7f2d'; g.lineWidth = 10 * s;
   I('fairway').forEach(i => { path(i.p); g.stroke(); }); I('rough').forEach(i => { path(i.p); g.fill(); }); g.restore();
@@ -857,7 +874,7 @@ function renderHole(h){
 const URLS = {};
 async function holeImage(c, h){
   if (h.img) return h.img;
-  const key = c.id + '/' + h.id; if (URLS[key]) return URLS[key];
+  const key = c.id + '/' + (c.v || 1) + '/' + h.id; if (URLS[key]) return URLS[key];
   let blob = await DB.get('imgs', key);
   if (!blob){ blob = await renderHole(h); if (blob) DB.put('imgs', key, blob); }
   return (URLS[key] = blob ? URL.createObjectURL(blob) : '');
@@ -960,7 +977,7 @@ async function enterPlay(flash){
   $('gpsBtn').classList.toggle('off', !(h && h.geo));
 }
 async function loadImg(h, my){
-  const img = $('holeImg'), c = curCourse(), quick = h.img || URLS[c.id + '/' + h.id];
+  const img = $('holeImg'), c = curCourse(), quick = h.img || URLS[c.id + '/' + (c.v || 1) + '/' + h.id];
   if (!quick) $('loading').classList.add('on');
   const url = await holeImage(c, h); $('loading').classList.remove('on');
   if (my === idx && img && img.isConnected) img.setAttribute('href', url);
