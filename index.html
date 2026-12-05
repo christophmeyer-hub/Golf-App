@@ -97,7 +97,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="funBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21L4 4h16z"/></svg></span><span><b>Trichter für Hindernisse</b><small id="funSub"></small></span><span class="km" id="funVal"></span></button>
       <button class="crow tpl" id="ghBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4 4 0 0 1 0 9z"/><path d="M12 12v6M9.5 14.5L12 12l2.5 2.5"/></svg></span><span><b>Sicherung in GitHub</b><small id="ghSub">Nicht eingerichtet</small></span><span class="sw" id="ghSw"></span></button>
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v23</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v24</p>
     </div>
   </section>
 
@@ -521,7 +521,7 @@ if (S.useLoc === undefined) S.useLoc = true;
 $('locBtn').addEventListener('click', () => { S.useLoc = !S.useLoc; save(); if (S.useLoc) locate(); else here = null; renderStart(); });
 if (!S.funnel) S.funnel = 'normal';
 const FUNOPT = [['schmal', 'Schmal', 'HCP 0–12', 'Geringe Streuung, enger Trichter'], ['normal', 'Normal', 'HCP 13–28', 'Mittlere Streuung'], ['breit', 'Breit', 'HCP 29–54', 'Große Streuung, weiter Trichter']];
-$('funBtn').addEventListener('click', () => openSheet('fun', `<h2>Trichter für Hindernisse</h2><p>Je besser dein Handicap, desto enger streuen deine Schläge und desto kleiner kann der Trichter sein.</p>
+$('funBtn').addEventListener('click', () => openSheet('fun', `<h2>Trichter für Hindernisse</h2><p>Je besser dein Handicap, desto enger streuen deine Schläge und desto kleiner kann der Trichter sein. Nach dieser Gruppe richten sich auch die Caddie-Tipps, bis von einem Schläger genug eigene Schläge gespeichert sind.</p>
   ${FUNOPT.map(o => `<button class="crow ${S.funnel === o[0] ? 'resume' : ''}" data-fun="${o[0]}"><span><b>${o[1]} · empfohlen für ${o[2]}</b><small>${o[3]}</small></span></button>`).join('')}
   <button class="btn" data-a="close">Schließen</button>`));
 $('sheet').addEventListener('click', e => { const b = e.target.closest('[data-fun]'); if (!b) return; S.funnel = b.dataset.fun; save(); closeSheet(); renderStart(); });
@@ -1161,9 +1161,9 @@ function fairwayPts(){
     for (let x = bb.x; x <= bb.x + bb.width; x += 5) for (let y = bb.y; y <= bb.y + bb.height; y += 5){ pt.x = x; pt.y = y; try { if (el.isPointInFill(pt)) pts.push([x, y]); } catch(e){} } });
   FW.key = key; FW.pts = pts; return pts;
 }
-const clubM = c => { const x = clubAvg().find(z => z.c === c && z.n >= 3); return x ? x.avg : null; };
+const clubM = c => { const v = S.bag.includes(c) && clubVal(c); return v ? v.d : null; };
 function aimPoint(O, P, sc, tee){
-  const Rm = tee ? (clubM('Driver') || 230) : (clubM('Holz 3') || clubM('Hybrid 4') || 190), R = Rm * sc, dOP = Math.hypot(P.x - O.x, P.y - O.y);
+  const Rm = tee ? (clubM('Driver') || clubM('Holz 3') || 210) : (clubM('Holz 3') || clubM('Hybrid 4') || clubM('Holz 5') || clubM('Hybrid 3') || 170), R = Rm * sc, dOP = Math.hypot(P.x - O.x, P.y - O.y);
   if (dOP <= R * 1.08) return null;
   const cand = []; let bd = Infinity;
   fairwayPts().forEach(p => { const d = Math.hypot(p[0] - O.x, p[1] - O.y); if (d < 0.55 * R || d > R) return; const dp = Math.hypot(P.x - p[0], P.y - p[1]); cand.push([p, dp]); if (dp < bd) bd = dp; });
@@ -1257,7 +1257,7 @@ function drawDistances(){
     html += `<div class="dl gr"><span>Grün Ende</span><b>${bk ?? '–'}<em>m</em></b></div><div class="dl mid"><span>Grün Mitte</span><b>${pin}<em>m</em></b><small>Target</small></div><div class="dl gr"><span>Grün Anfang</span><b>${fr ?? '–'}<em>m</em></b></div>`;
     const hzs = show.slice().sort((x, y) => y.a - x.a); html += hzs.length ? hzs.map(hzTile).join('') : `<div class="dh-t">Frei bis zum Grün</div>`;
   }
-  const tip = clubFor(T ? m(Math.hypot(T.x - O.x, T.y - O.y)) : pin); if (tip && pin > 30) html += `<div class="dl tp"><span>Caddie-Tipp</span><b>${esc(tip.c)}</b></div>`;
+  const tip = clubFor(T ? m(Math.hypot(T.x - O.x, T.y - O.y)) : pin); if (tip && pin > 30) html += `<div class="dl tp"><span>Caddie-Tipp</span><b>${esc(tip.c)}</b><small>${tip.own ? 'nach deinen Weiten' : 'Richtwert ' + esc((FUNOPT.find(o => o[0] === (S.funnel || 'normal')) || FUNOPT[1])[2])}</small></div>`;
   strip.innerHTML = html; setSide(true);
 }
 function tagText(x, y, text, bg, fg){ const w = text.length * 6.4 + 10; return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${ZK.toFixed(3)})" pointer-events="none"><rect x="${-w/2}" y="-9" width="${w}" height="18" rx="9" fill="${bg}" stroke="rgba(15,23,42,.55)"/><text y="4" text-anchor="middle" font-size="11" font-weight="800" fill="${fg}">${text}</text></g>`; }
@@ -1411,9 +1411,23 @@ function clubAvg(){
   return Object.keys(by).map(c => { const a = by[c].slice().sort((x, y) => x - y), n = a.length; const trim = n >= 5 ? a.slice(Math.floor(n * .1), n - Math.floor(n * .1)) : a;
     return {c, n, avg: Math.round(trim.reduce((x, y) => x + y, 0) / trim.length), max: a[n - 1]}; });
 }
+// Richtweiten (Meter, Carry plus Rollen) je Handicap-Gruppe, passend zur Trichterbreite
+const CLUB_REF = {
+  schmal: {'Driver':240,'Holz 3':215,'Holz 5':200,'Holz 7':190,'Hybrid 3':195,'Hybrid 4':185,'Hybrid 5':175,'Eisen 3':190,'Eisen 4':180,'Eisen 5':170,'Eisen 6':160,'Eisen 7':150,'Eisen 8':140,'Eisen 9':130,'PW':118,'GW':105,'SW':90,'LW':75},
+  normal: {'Driver':210,'Holz 3':190,'Holz 5':175,'Holz 7':165,'Hybrid 3':170,'Hybrid 4':160,'Hybrid 5':150,'Eisen 3':165,'Eisen 4':155,'Eisen 5':145,'Eisen 6':137,'Eisen 7':128,'Eisen 8':118,'Eisen 9':108,'PW':97,'GW':85,'SW':72,'LW':60},
+  breit:  {'Driver':175,'Holz 3':160,'Holz 5':148,'Holz 7':140,'Hybrid 3':145,'Hybrid 4':137,'Hybrid 5':128,'Eisen 3':140,'Eisen 4':132,'Eisen 5':125,'Eisen 6':117,'Eisen 7':108,'Eisen 8':100,'Eisen 9':90,'PW':80,'GW':70,'SW':60,'LW':50}};
+// Weite eines Schlägers: ab 5 eigenen Schlägen deine Weite, ab 2 gemischt, sonst Richtwert deiner Handicap-Gruppe
+function clubVal(c){
+  const ref = (CLUB_REF[S.funnel] || CLUB_REF.normal)[c], x = clubAvg().find(z => z.c === c);
+  if (x && x.n >= 5) return {d: x.avg, own: true};
+  if (x && x.n >= 2 && ref) return {d: Math.round((x.avg + ref) / 2), own: true};
+  return ref ? {d: ref, own: false} : null;
+}
 function clubFor(dist){
-  const av = clubAvg().filter(x => x.n >= 2 && x.c !== 'Driver'); if (!av.length || !dist) return null;
-  return av.reduce((b, x) => Math.abs(x.avg - dist) < Math.abs(b.avg - dist) ? x : b);
+  if (!dist) return null;
+  const av = S.bag.filter(c => c !== 'Driver').map(c => { const v = clubVal(c); return v ? {c, avg: v.d, own: v.own} : null; }).filter(Boolean);
+  if (!av.length) return null;
+  return av.reduce((b, x) => { const d1 = Math.abs(x.avg - dist), d0 = Math.abs(b.avg - dist); return d1 < d0 || (d1 === d0 && x.avg > b.avg) ? x : b; });
 }
 const ICON = {
   ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>',
