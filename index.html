@@ -97,7 +97,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="funBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21L4 4h16z"/></svg></span><span><b>Trichter für Hindernisse</b><small id="funSub"></small></span><span class="km" id="funVal"></span></button>
       <button class="crow tpl" id="ghBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4 4 0 0 1 0 9z"/><path d="M12 12v6M9.5 14.5L12 12l2.5 2.5"/></svg></span><span><b>Sicherung in GitHub</b><small id="ghSub">Nicht eingerichtet</small></span><span class="sw" id="ghSw"></span></button>
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v20</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v21</p>
     </div>
   </section>
 
@@ -494,6 +494,7 @@ const parFor = (cid, id, base) => (S.parOv[cid] && S.parOv[cid][id]) || base;
 function show(id){ view = id; document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
 
 /* ---------- Startbildschirm ---------- */
+const playedN = c => (S.history || []).filter(h => h.course ? h.course === c.id : h.name && (h.name === c.name || h.name.startsWith(c.name + ' '))).length;
 function renderStart(){
   const r = S.round;
   const open = r && r.holes.some(h => h) && !r.holes.every(h => h && h.done);
@@ -509,7 +510,7 @@ function renderStart(){
   $('funSub').textContent = 'Empfohlen für ' + ({schmal: 'HCP 0–12', normal: 'HCP 13–28', breit: 'HCP 29–54'}[S.funnel] || 'HCP 13–28'); $('locSw').classList.toggle('on', !!S.useLoc);
   $('locSub').textContent = S.useLoc ? (here ? 'Standort gefunden' : 'Warte auf Standort …') : 'Aus · alphabetische Liste';
   const pin = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20V4l9 4-9 4"/></svg>';
-  $('courseList').innerHTML = list.map(({c, d}) => `<button class="crow" data-course="${esc(c.id)}"><span class="ico">${pin}</span><span><b>${esc(c.name)}</b><small>${holeCount(c)} Loch${c.loops.length > 1 ? ' · ' + c.loops.length + ' Schleifen' : ''}${c.place ? ' · ' + esc(c.place) : ''}</small></span>${d != null ? `<span class="km">${fmtKm(d)}</span>` : ''}</button>`).join('') +
+  $('courseList').innerHTML = list.map(({c, d}) => `<button class="crow" data-course="${esc(c.id)}"><span class="ico">${pin}</span><span><b>${esc(c.name)}</b><small>${holeCount(c)} Loch${c.loops.length > 1 ? ' · ' + c.loops.length + ' × ' + c.loops[0].holes.length : ''}${playedN(c) ? ' · ' + playedN(c) + (playedN(c) === 1 ? ' Runde' : ' Runden') + ' gespielt' : ''}${c.place ? ' · ' + esc(c.place) : ''}</small></span>${d != null ? `<span class="km">${fmtKm(d)}</span>` : ''}</button>`).join('') +
     `<button class="crow tpl" data-course="tpl"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 4v16M15 4v16"/></svg></span><span><b>Eigene Bahnen</b><small>Vorlagen für Par 3, 4 und 5</small></span></button>`;
 }
 function locate(){
@@ -541,7 +542,7 @@ function pickCourse(id){
 function archive(){
   const r = S.round; if (!r) return;
   const done = r.holes.filter(x => x && x.done);
-  if (done.length){ const sts = done.map(stats); S.history.push({name: r.name, date: r.date, holes: done.length, strokes: sts.reduce((a,s) => a + s.strokes, 0), diff: sts.reduce((a,s) => a + s.diff, 0)}); }
+  if (done.length){ const sts = done.map(stats); S.history.push({course: r.course, name: r.name, date: r.date, holes: done.length, strokes: sts.reduce((a,s) => a + s.strokes, 0), diff: sts.reduce((a,s) => a + s.diff, 0)}); }
   S.round = null; save();
 }
 let pickId = null, sel1 = 0, sel2 = 1;
