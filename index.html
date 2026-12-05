@@ -117,7 +117,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="ghBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4 4 0 0 1 0 9z"/><path d="M12 12v6M9.5 14.5L12 12l2.5 2.5"/></svg></span><span><b>Sicherung in GitHub</b><small id="ghSub">Nicht eingerichtet</small></span><span class="sw" id="ghSw"></span></button>
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
       </div>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v34</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v35</p>
     </div>
   </section>
 
@@ -1398,6 +1398,11 @@ function drawDist0(){
   path.forEach((q, i) => { if (i % 2 && i !== path.length - 1) return; const w = wM(q.s / sc) * sc; fl.push(`${(q.x + q.nx * w).toFixed(1)} ${(q.y + q.ny * w).toFixed(1)}`); fr2.push(`${(q.x - q.nx * w).toFixed(1)} ${(q.y - q.ny * w).toFixed(1)}`); });
   let out = `<path d="M${fl.join(' L')} L${fr2.reverse().join(' L')} Z" fill="#fff" fill-opacity=".07" stroke="#fff" stroke-opacity=".35" stroke-width="${(1 * ZK).toFixed(2)}" stroke-dasharray="${4 * ZK} ${4 * ZK}" stroke-linejoin="round" pointer-events="none"/>`;
   out += `<path d="M${path.filter((_, i) => i % 2 === 0 || i === path.length - 1).map(q => q.x.toFixed(1) + ' ' + q.y.toFixed(1)).join(' L')}" fill="none" stroke="#facc15" stroke-width="${(1.6 * ZK).toFixed(2)}" stroke-dasharray="${2 * ZK} ${5 * ZK}" opacity=".9" stroke-linecap="round" pointer-events="none"/>`;
+  // Landezone: Fairway ±15 m um den Targetpunkt, so breit wie der Trichter
+  if (T){ const tq = path.reduce((b, q) => Math.hypot(q.x - T.x, q.y - T.y) < Math.hypot(b.x - T.x, b.y - T.y) ? q : b), seg = path.filter(q => q.s >= tq.s - 15 * sc && q.s <= tq.s + 15 * sc);
+    if (seg.length > 2){ const lf = seg.map(q => { const w = wM(q.s / sc) * sc; return `${(q.x + q.nx * w).toFixed(1)} ${(q.y + q.ny * w).toFixed(1)}`; }), rt = seg.map(q => { const w = wM(q.s / sc) * sc; return `${(q.x - q.nx * w).toFixed(1)} ${(q.y - q.ny * w).toFixed(1)}`; }).reverse();
+      const fw = [...$('art').querySelectorAll('[data-main]')].map(e => e.getAttribute('d')).join('');
+      out += (fw ? `<clipPath id="lzc"><path d="${fw}"/></clipPath>` : '') + `<path d="M${lf.join(' L')} L${rt.join(' L')} Z" fill="#facc15" fill-opacity=".28" stroke="#fde047" stroke-opacity=".9" stroke-width="${(1.4 * ZK).toFixed(2)}" stroke-linejoin="round" pointer-events="none"${fw ? ' clip-path="url(#lzc)"' : ''}/>`; } }
   const LBL = [];
   if (T){ out += `<g transform="translate(${T.x.toFixed(1)},${T.y.toFixed(1)}) scale(${ZK.toFixed(3)})" pointer-events="none"><circle r="9" fill="none" stroke="#facc15" stroke-width="2"/><circle r="2.5" fill="#facc15"/><path d="M-14 0h4M10 0h4M0 -14v4M0 10v4" stroke="#facc15" stroke-width="2"/></g>`;
     LBL.push([T.x, T.y + 28 * ZK, `Target ${m(Math.hypot(T.x - O.x, T.y - O.y))}`, '#713f12', '#fde68a']); }
