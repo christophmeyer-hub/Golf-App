@@ -115,13 +115,14 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="bagBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21l5-18M10 21l4-14M15 21l3-10"/></svg></span><span><b>Meine Schläger</b><small id="bagSub"></small></span></button>
       <button class="crow tpl" id="askBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9a3 3 0 1 1 4 2.8c-.6.3-1 .9-1 1.6V14M12 18h.01"/></svg></span><span><b>Schläger abfragen</b><small>Nach jedem Schlag fragen</small></span><span class="sw" id="askSw"></span></button>
       <button class="crow tpl" id="tipBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span><b>Caddie-Tipp anzeigen</b><small id="tipSub">Schlägerempfehlung unten in der Leiste</small></span><span class="sw" id="tipSw"></span></button>
+      <button class="crow tpl" id="airBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="10" r="2.5"/><path d="M14 15c1.5-2 4-2 7 0"/></svg></span><span><b>Luftbild-Abgleich beim Laden</b><small id="airSub"></small></span><span class="sw" id="airSw"></span></button>
       <button class="crow tpl" id="locBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg></span><span><b>Plätze nach Entfernung</b><small id="locSub">Braucht deinen Standort</small></span><span class="sw" id="locSw"></span></button>
       <button class="crow tpl" id="funBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21L4 4h16z"/></svg></span><span><b>Trichter für Hindernisse</b><small id="funSub"></small></span><span class="km" id="funVal"></span></button>
       <button class="crow tpl" id="ghBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4 4 0 0 1 0 9z"/><path d="M12 12v6M9.5 14.5L12 12l2.5 2.5"/></svg></span><span><b>Sicherung in GitHub</b><small id="ghSub">Nicht eingerichtet</small></span><span class="sw" id="ghSw"></span></button>
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
       </div>
-      <p class="note" style="text-align:center;opacity:.6;font-size:.68rem;margin:0">Kartendaten © OpenStreetMap-Mitwirkende (ODbL) · Gut Kaden: zusätzliche Bunker aus Luftbildern © GeoBasis-DE/LVermGeo SH/CC BY 4.0</p>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v44</p>
+      <p class="note" id="attrLine" style="text-align:center;opacity:.6;font-size:.68rem;margin:0">Kartendaten © OpenStreetMap-Mitwirkende (ODbL) · Gut Kaden: zusätzliche Bunker aus Luftbildern © GeoBasis-DE/LVermGeo SH/CC BY 4.0</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v45</p>
     </div>
   </section>
 
@@ -321,6 +322,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
         <g id="art"></g>
         <g id="dist"></g>
         <g id="shots"></g>
+        <g id="me" pointer-events="none"></g>
         <g id="pulse"><circle r="14" fill="none" stroke="#facc15" stroke-width="2.5"><animate attributeName="r" values="7;22;7" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;.15;1" dur="1.6s" repeatCount="indefinite"/></circle><circle r="5" fill="#fff" stroke="#0f172a" stroke-width="1.5"/></g>
       </svg>
       <div class="loading" id="loading">Bahn wird gezeichnet …</div>
@@ -525,7 +527,8 @@ function show(id){ view = id; document.querySelectorAll('.screen').forEach(s => 
 
 /* ---------- Startbildschirm ---------- */
 const playedN = c => (S.history || []).filter(h => h.course ? h.course === c.id : h.name && (h.name === c.name || h.name.startsWith(c.name + ' '))).length;
-function renderStart(){
+function renderAttr(){ const el = $('attrLine'); if (!el) return; const src = new Set(['© GeoBasis-DE/LVermGeo SH/CC BY 4.0']); Object.values(COURSES).forEach(c => { if (c && c.aerial && c.aerial.n && c.aerial.attr) src.add(c.aerial.attr); }); el.textContent = 'Kartendaten © OpenStreetMap-Mitwirkende (ODbL) · Bunker-Ergänzung aus Luftbildern: ' + [...src].join(' · '); }
+function renderStart(){ renderAttr();
   const hr = new Date().getHours(); const gw = hr >= 5 && hr < 11 ? 'Guten Morgen' : hr >= 11 && hr < 18 ? 'Guten Tag' : 'Guten Abend'; $('greet').textContent = S.name ? `${gw}, ${S.name}.` : `${gw}.`; $('nameSub').textContent = S.name || 'Für die Begrüßung – tippen zum Eintragen';
   const r = S.round;
   const open = r && r.holes.some(h => h) && !r.holes.every(h => h && h.done);
@@ -534,7 +537,7 @@ function renderStart(){
   list.sort((a, b) => a.d != null && b.d != null ? a.d - b.d : a.c.name.localeCompare(b.c.name, 'de'));
   $('bagSub').textContent = `${S.bag.length} im Bag` + (clubAvg().length ? ' · Weiten aus ' + S.clubLog.length + ' Schlägen' : '');
   $('courseLbl').textContent = here ? 'Deine Plätze · nach Entfernung' : 'Deine Plätze · alphabetisch';
-  $('askSw').classList.toggle('on', !!S.askClub); $('tipSw').classList.toggle('on', S.tipOn !== false); $('tipSub').textContent = S.tipOn !== false ? 'Schlägerempfehlung unten in der Leiste' : 'Aus · z. B. für Turnierrunden';
+  $('askSw').classList.toggle('on', !!S.askClub); $('tipSw').classList.toggle('on', S.tipOn !== false); $('airSw').classList.toggle('on', S.aerial !== false); $('airSub').textContent = S.aerial !== false ? 'Ergänzt fehlende Bunker (Schleswig-Holstein, USA)' : 'Aus · nur OpenStreetMap'; $('tipSub').textContent = S.tipOn !== false ? 'Schlägerempfehlung unten in der Leiste' : 'Aus · z. B. für Turnierrunden';
   $('ghSw').classList.toggle('on', !!(S.gh && S.gh.token));
   $('ghSub').textContent = S.gh && S.gh.token ? (S.gh.err ? 'Fehler: ' + S.gh.err : S.gh.last ? 'Gesichert ' + new Date(S.gh.last).toLocaleString('de-DE', {day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit'}) : 'Verbunden, noch nicht gesichert') : 'Nicht eingerichtet';
   $('funVal').textContent = {schmal: 'Schmal', normal: 'Normal', breit: 'Breit'}[S.funnel] || 'Normal';
@@ -566,6 +569,7 @@ $('nameBtn').addEventListener('click', () => { openSheet('name', `<h2>Wie heißt
   setTimeout(() => { const i = $('nameIn'); if (i){ i.focus(); i.addEventListener('keydown', e => { if (e.key === 'Enter') $('nameOk').click(); }); } }, 50);
   $('nameOk').addEventListener('click', () => { S.name = $('nameIn').value.trim().slice(0, 30); save(); closeSheet(); renderStart(); }); });
 $('tipBtn').addEventListener('click', () => { S.tipOn = S.tipOn === false; save(); renderStart(); });
+$('airBtn').addEventListener('click', () => { S.aerial = S.aerial === false; save(); renderStart(); });
 $('bagBtn').addEventListener('click', () => { sheetReturn = null; bagSheet(); });
 
 $('courseList').addEventListener('click', e => {
@@ -629,6 +633,7 @@ function renderLoops(){
   $('loopSum').innerHTML = `<div><b>${seq.length} Loch</b><small>${sel2 >= 0 ? esc(c.loops[sel1].label) + ' + ' + esc(c.loops[sel2].label) : esc(c.loops[sel1].label)}</small></div><div style="text-align:right"><b>Par ${par}</b><small>${est ? 'teils geschätzt' : 'laut Kartendaten'}</small></div>`;
   const inf = seq.filter(id => c.holes[id].inferred);
   $('loopNote').textContent = (inf.length ? `Loch ${inf.map(id => c.holes[id].label).join(', ')} fehlt in OpenStreetMap und wurde aus Grüns und Fairways abgeleitet. ` : '') + (miss.length ? (c.raw ? `Loch ${miss.map(id => c.holes[id].label).join(', ')} fehlt in den Kartendaten. Auf der Bahn tippst du einmal aufs Grün und einmal auf den Abschlag, dann gibt es Grafik und Entfernungen. ` : `Loch ${miss.map(id => c.holes[id].label).join(', ')} fehlt in den Kartendaten und wird mit einer Vorlage gespielt. `) : '') + (est ? 'Wo das Par fehlt, ist es geschätzt. Auf der Bahn kannst du es durch Tippen auf die Lochanzeige korrigieren.' : '');
+  if (c.aerial) $('loopNote').textContent += c.aerial.err ? ` Abgleich mit dem Luftbild (${c.aerial.src || 'Luftbild'}) war nicht möglich.` : c.aerial.n ? ` ${c.aerial.n} Bunker aus dem ${c.aerial.src} ergänzt (automatisch erkannt).` : ` Luftbild-Abgleich (${c.aerial.src}): keine fehlenden Bunker gefunden.`;
   if (!c.builtin && (c.v || 1) < 6) $('loopNote').textContent = 'Dieser Platz wurde mit einer älteren Version geladen. Tippe auf „Kartendaten neu laden“: fehlende Bahnen bekommen Grafik, Entfernungen und die Länge laut Scorekarte. ' + $('loopNote').textContent;
   const col = S.teeCol || 'yellow', known = k => seq.filter(id => { const h = c.holes[id], sv = S.teeSaved && S.teeSaved[pickId] && S.teeSaved[pickId][id]; return !h.missing && ((h.tc && h.tc[k]) || cardLen(pickId, k, id) || (sv && sv[k])); }).length;
   $('teeChips').innerHTML = TEECOL.map(([k, n, hex]) => `<button class="chip ${k === col ? 'on' : ''}" data-tee="${k}"><span style="display:flex;align-items:center;gap:6px"><i style="width:12px;height:12px;border-radius:50%;background:${hex};border:1px solid rgba(0,0,0,.4)"></i>${n}</span><small>${known(k)} von ${seq.length} bekannt</small></button>`).join('');
@@ -753,7 +758,7 @@ async function loadCourse(r){
       const pts = rings.flat(), d = 0.0015;
       const bb = [Math.min(...pts.map(p => p.lat)) - d, Math.min(...pts.map(p => p.lon)) - d, Math.max(...pts.map(p => p.lat)) + d, Math.max(...pts.map(p => p.lon)) + d].map(v => v.toFixed(6)).join(',');
       step('Lade Bahnen, Grüns, Bunker und Wasser …', 30);
-      const b = await overpass(`[out:json][timeout:90];(nwr["golf"](${bb});nwr["natural"~"^(water|wood|scrub|tree|tree_row)$"](${bb});nwr["landuse"="forest"](${bb}););out geom;`, 60000);
+      const b = await overpass(`[out:json][timeout:90];(nwr["golf"](${bb});nwr["natural"~"^(water|wood|scrub|tree|tree_row)$"](${bb});nwr["landuse"="forest"](${bb});way["highway"](${bb});way["building"](${bb}););out geom;`, 60000);
       els = b.elements;
     } catch(e1){
       if (r.type === 'node') throw new Error('Für diesen Platz ist in OpenStreetMap keine Fläche eingezeichnet.');
@@ -765,15 +770,152 @@ async function loadCourse(r){
       step('Lade Bahnen, Grüns, Bunker und Wasser …', 45);
       els = xmlToElements(await osmXml(`https://api.openstreetmap.org/api/0.6/map?bbox=${w0.toFixed(6)},${s0.toFixed(6)},${e0.toFixed(6)},${n0.toFixed(6)}`));
     }
-    step('Verarbeite die Löcher …', 80);
+    let air = null;
+    if (S.aerial !== false){ step('Suche passendes Luftbild …', 80); try { air = await aerialBunkers(els, rings, step); } catch(e){ air = {err: e.message || String(e)}; } if (air && air.els) els = els.concat(air.els); }
+    step('Verarbeite die Löcher …', 97);
     await pause(30);
     const c = processOSM({id: r.type[0] + r.id, name: r.name, place: r.place}, rings, els);
+    c.aerial = air ? (air.err ? {err: air.err, src: air.prov && air.prov.name} : {n: air.els.length, src: air.prov.name, attr: air.prov.attr}) : null;
     COURSES[c.id] = c; await DB.put('courses', c.id, c); scheduleBackup(); if (S.hidden) S.hidden = S.hidden.filter(x => x !== c.id); save();
     step('Fertig', 100);
     setTimeout(() => { $('searchOut').innerHTML = ''; $('searchIn').value = ''; renderStart(); doPick(c.id); }, 400);
   } catch(err){
     $('sheet').innerHTML = `<h2>Das hat nicht geklappt</h2><p>${esc(err.message || err)}</p><button class="btn" data-a="close">Schließen</button>`;
   }
+}
+
+/* ---------- Abgleich mit freien Luftbildern: fehlende Bunker ergänzen ---------- */
+const AERIAL = [
+  {id: 'sh', name: 'Luftbild Schleswig-Holstein', attr: '© GeoBasis-DE/LVermGeo SH/CC BY 4.0', box: [53.35, 7.8, 55.1, 11.35], mpp: 0.35,
+   url: (a0, b0, a1, b1, W, H) => `https://dienste.gdi-sh.de/WMS_SH_DOP20col_OpenGBD?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=sh_dop20_rgb&STYLES=&CRS=EPSG:4326&BBOX=${a0},${b0},${a1},${b1}&WIDTH=${W}&HEIGHT=${H}&FORMAT=image/jpeg`},
+  {id: 'naip', name: 'USDA NAIP', attr: 'Luftbild USGS/USDA NAIP (gemeinfrei)', box: [24.3, -125, 49.5, -66.8], mpp: 0.45,
+   url: (a0, b0, a1, b1, W, H) => `https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage?bbox=${b0},${a0},${b1},${a1}&bboxSR=4326&imageSR=4326&size=${W},${H}&format=jpg&f=image`}];
+const aerialFor = (lat, lon) => AERIAL.find(a => lat >= a.box[0] && lat <= a.box[2] && lon >= a.box[1] && lon <= a.box[3]) || null;
+// sRGB -> Lab (D65), mit Tabelle für die Linearisierung
+const LIN = new Float32Array(256).map((_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+const fLab = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+function toLab(px, n){ // Lab-Werte aller Pixel
+  const L = new Float32Array(n), A = new Float32Array(n), B = new Float32Array(n);
+  for (let i = 0, j = 0; i < n; i++, j += 4){ const r = LIN[px[j]], g = LIN[px[j + 1]], b = LIN[px[j + 2]];
+    const fx = fLab((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047), fy = fLab(0.2126 * r + 0.7152 * g + 0.0722 * b), fz = fLab((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+    L[i] = 116 * fy - 16; A[i] = 500 * (fx - fy); B[i] = 200 * (fy - fz); }
+  return {L, A, B};
+}
+const AIR_DEF = {L: 78, a0: -6, a1: 9, b0: 4, b1: 32};
+// Farbbereich für Sand aus den bereits bekannten Bunkern lernen (jede Befliegung sieht anders aus)
+const inCal = (c, L, a, b) => L > c.L && a > c.a0 && a < c.a1 && b > c.b0 && b < c.b1;
+function calibrate(lab, idx){ // idx: Pixel rund um bekannte Bunker; Sand ist dort das Hellste
+  if (idx.length < 1500) return null; const q = (arr, p) => arr[Math.min(arr.length - 1, Math.max(0, Math.floor(p * arr.length)))];
+  const Ls = idx.map(i => lab.L[i]).sort((a, b) => a - b), cut = q(Ls, 0.93), keep = idx.filter(i => lab.L[i] >= cut);
+  if (keep.length < 120 || cut < 60) return null;
+  // Erfassen die Standardwerte den Sand schon? Dann bleiben sie (sie sind auf vielen Plätzen erprobt).
+  if (keep.filter(i => inCal(AIR_DEF, lab.L[i], lab.A[i], lab.B[i])).length >= keep.length * 0.4) return AIR_DEF;
+  const L = keep.map(i => lab.L[i]).sort((a, b) => a - b), A = keep.map(i => lab.A[i]).sort((a, b) => a - b), B = keep.map(i => lab.B[i]).sort((a, b) => a - b);
+  const c = {L: Math.max(62, q(L, 0.05) - 5), a0: q(A, 0.03) - 4, a1: q(A, 0.97) + 4, b0: q(B, 0.03) - 5, b1: q(B, 0.97) + 6};
+  return c.a0 > -12 && c.a1 - c.a0 < 30 && c.b1 - c.b0 < 40 ? c : null; // unplausibel -> Standardwerte
+}
+function sandMask(lab, n, c){
+  const m = new Uint8Array(n); for (let i = 0; i < n; i++) if (inCal(c, lab.L[i], lab.A[i], lab.B[i])) m[i] = 1; return m;
+}
+// Erosion/Dilatation mit quadratischem Fenster (getrennt nach Zeilen und Spalten)
+function morph(m, W, H, r, dil){
+  const t = new Uint8Array(m.length), o = new Uint8Array(m.length);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ let v = dil ? 0 : 1; for (let k = -r; k <= r && (dil ? !v : v); k++){ const xx = x + k; const p = xx < 0 || xx >= W ? (dil ? 0 : 1) : m[y * W + xx]; v = dil ? (v | p) : (v & p); } t[y * W + x] = v; }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ let v = dil ? 0 : 1; for (let k = -r; k <= r && (dil ? !v : v); k++){ const yy = y + k; const p = yy < 0 || yy >= H ? (dil ? 0 : 1) : t[yy * W + x]; v = dil ? (v | p) : (v & p); } o[y * W + x] = v; }
+  return o;
+}
+// Zusammenhängende Flächen finden, Kennzahlen und Umriss berechnen
+function blobs(m, W, H){
+  const lab = new Int32Array(m.length), out = [], q = new Int32Array(m.length); let n = 0;
+  for (let s = 0; s < m.length; s++){ if (!m[s] || lab[s]) continue; n++; let qh = 0, qt = 0; q[qt++] = s; lab[s] = n;
+    let A = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, bx0 = W, bx1 = 0, by0 = H, by1 = 0;
+    while (qh < qt){ const p = q[qh++], x = p % W, y = (p - x) / W; A++; sx += x; sy += y; if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; sxx += x * x; syy += y * y; sxy += x * y;
+      if (x > 0 && m[p - 1] && !lab[p - 1]){ lab[p - 1] = n; q[qt++] = p - 1; } if (x < W - 1 && m[p + 1] && !lab[p + 1]){ lab[p + 1] = n; q[qt++] = p + 1; }
+      if (y > 0 && m[p - W] && !lab[p - W]){ lab[p - W] = n; q[qt++] = p - W; } if (y < H - 1 && m[p + W] && !lab[p + W]){ lab[p + W] = n; q[qt++] = p + W; } }
+    const cx = sx / A, cy = sy / A, vxx = sxx / A - cx * cx, vyy = syy / A - cy * cy, vxy = sxy / A - cx * cy, tr = vxx + vyy, dt = Math.sqrt(Math.max(0, (vxx - vyy) ** 2 / 4 + vxy * vxy));
+    out.push({id: n, start: s, A, cx, cy, l1: tr / 2 + dt, l2: Math.max(1e-6, tr / 2 - dt), bx0, bx1, by0, by1}); }
+  return {lab, out};
+}
+function trace(lab, W, H, id, start){ // Umriss im Uhrzeigersinn (Moore-Nachbarschaft)
+  const dx = [1, 1, 0, -1, -1, -1, 0, 1], dy = [0, 1, 1, 1, 0, -1, -1, -1], at = (x, y) => x >= 0 && y >= 0 && x < W && y < H && lab[y * W + x] === id;
+  let x = start % W, y = (start - x) / W; const x0 = x, y0 = y, pts = [[x, y]]; let d = 7;
+  for (let guard = 0; guard < 20000; guard++){ let found = false;
+    for (let k = 0; k < 8; k++){ const nd = (d + 6 + k) % 8, nx = x + dx[nd], ny = y + dy[nd]; if (at(nx, ny)){ x = nx; y = ny; d = nd; found = true; break; } }
+    if (!found || (x === x0 && y === y0)) break; pts.push([x, y]); }
+  return pts;
+}
+const simplify = (pts, eps) => { if (pts.length < 4) return pts; const a = pts[0], b = pts[pts.length - 1]; let dm = 0, ix = 0; for (let i = 1; i < pts.length - 1; i++){ const p = pts[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = Math.abs((b[1] - a[1]) * p[0] - (b[0] - a[0]) * p[1] + b[0] * a[1] - b[1] * a[0]) / L; if (d > dm){ dm = d; ix = i; } } return dm > eps ? simplify(pts.slice(0, ix + 1), eps).slice(0, -1).concat(simplify(pts.slice(ix), eps)) : [a, b]; };
+async function loadPixels(url, W, H){
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 25000);
+  try { const r = await fetch(url, {mode: 'cors', signal: ac.signal}); if (!r.ok || !/image/.test(r.headers.get('content-type') || '')) throw new Error('Luftbild ' + r.status);
+    const bm = await createImageBitmap(await r.blob()); const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', {willReadFrequently: true}); g.drawImage(bm, 0, 0, W, H); return g.getImageData(0, 0, W, H).data;
+  } finally { clearTimeout(t); }
+}
+// Hauptablauf: je Bahn ein Luftbild-Ausschnitt entlang der Spiellinie, Sand erkennen, plausible neue Bunker zurückgeben
+async function aerialBunkers(els, rings, step){
+  const all = rings.flat(); if (!all.length) return null;
+  const la0 = all.reduce((a, p) => a + p.lat, 0) / all.length, lo0 = all.reduce((a, p) => a + p.lon, 0) / all.length, prov = aerialFor(la0, lo0); if (!prov) return null;
+  const CL = Math.cos(la0 * Math.PI / 180), P = (la, lo) => [(lo - lo0) * CL * 111320, (la - la0) * 110540], LL = (x, y) => [la0 + y / 110540, lo0 + x / (CL * 111320)];
+  const geomOf = e => e.type === 'way' && e.geometry ? [e.geometry] : e.type === 'relation' ? outerRings(e) : [];
+  const holes = [], play = [], bunk = [], ways = [], blds = [];
+  els.forEach(e => { const t = e.tags || {}; if (e.type !== 'way' || !e.geometry) return; const pts = e.geometry.map(p => P(p.lat, p.lon)); if (t.building && pts.length > 2) blds.push(pts); else if ((t.highway && t.area !== 'yes') || t.golf === 'cartpath' || t.golf === 'path') ways.push(pts); }); els.forEach(e => { const g = (e.tags || {}).golf; if (!g) return; geomOf(e).forEach(gm => { const pts = gm.map(p => P(p.lat, p.lon)); if (g === 'hole' && pts.length > 1) holes.push(pts); else if (['fairway', 'green', 'tee'].includes(g) && pts.length > 2) play.push(pts); else if (g === 'bunker' && pts.length > 2) bunk.push(pts); }); });
+  const course = rings.map(r => r.map(p => P(p.lat, p.lon)));
+  const inP = (x, y, pts) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++){ const a = pts[i], b = pts[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  const dPoly = (p, pts) => inP(p[0], p[1], pts) ? 0 : GM.lined(p, pts.concat([pts[0]]));
+  const found = [], t0 = Date.now(), SHIFTS = [], ALL = [], bcen = bunk.map(p => GM.cen(p)); let CAL = null, SH = [0, 0];
+  for (let k = 0; k < holes.length; k++){
+    if (Date.now() - t0 > 45000) break;
+    step && step(`Gleiche Bahn ${k + 1}/${holes.length} mit dem Luftbild ab …`, 82 + Math.round(k / holes.length * 14));
+    const h = holes[k], xs = h.map(p => p[0]), ys = h.map(p => p[1]), pad = 70, x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad, y1 = Math.max(...ys) + pad;
+    let mpp = prov.mpp; while ((x1 - x0) / mpp > 1800 || (y1 - y0) / mpp > 1800) mpp *= 1.25;
+    const W = Math.round((x1 - x0) / mpp), Hh = Math.round((y1 - y0) / mpp), [a0, b0] = LL(x0, y0), [a1, b1] = LL(x1, y1);
+    let px; try { px = await loadPixels(prov.url(a0, b0, a1, b1, W, Hh), W, Hh); } catch(e){ if (!found.length && k === 0) return {err: e.message || String(e), prov}; continue; }
+    const lb = toLab(px, W * Hh), smp = [], toPx = (x, y) => [Math.round((x - x0) / mpp), Math.round((y1 - y) / mpp)];
+    bunk.forEach(pts => { const xs_ = pts.map(p => p[0]), ys_ = pts.map(p => p[1]), bx0 = Math.min(...xs_) - 12, bx1 = Math.max(...xs_) + 12, by0 = Math.min(...ys_) - 12, by1 = Math.max(...ys_) + 12; if (bx1 < x0 || bx0 > x1 || by1 < y0 || by0 > y1) return;
+      const [px0, py1] = toPx(bx0, by0), [px1, py0] = toPx(bx1, by1);
+      for (let yy = Math.max(0, py0); yy <= Math.min(Hh - 1, py1); yy++) for (let xx = Math.max(0, px0); xx <= Math.min(W - 1, px1); xx++) smp.push(yy * W + xx); });
+    const cal = calibrate(lb, smp) || CAL || AIR_DEF; if (cal !== AIR_DEF && cal !== CAL) CAL = cal;
+    let m = sandMask(lb, W * Hh, cal); const ro = Math.max(1, Math.round(1.3 / mpp)), rc = Math.max(1, Math.round(1.0 / mpp));
+    m = morph(morph(m, W, Hh, ro, false), W, Hh, ro, true); m = morph(morph(m, W, Hh, rc, true), W, Hh, rc, false);
+    const {lab, out} = blobs(m, W, Hh), toM = (px_, py_) => [x0 + px_ * mpp, y1 - py_ * mpp];
+    const cands = [];
+    for (const b of out){
+      const area = b.A * mpp * mpp; if (area < 25 || area > 2500) continue;
+      if (Math.sqrt(b.l1 / b.l2) > 4.5 || Math.sqrt(12 * b.l2) * mpp < 2.0) continue;
+      if (b.A / (Math.PI * 4 * Math.sqrt(b.l1 * b.l2)) < 0.45) continue;
+      { // Bunker heben sich deutlich ab: Umgebung (bis 5 m) dunkler/grüner und kaum weiterer Sand
+        const r5 = Math.round(5 / mpp); let iL = 0, iN = 0, oL = 0, oA = 0, oN = 0, oS = 0;
+        for (let yy = Math.max(0, b.by0 - r5); yy <= Math.min(Hh - 1, b.by1 + r5); yy++) for (let xx = Math.max(0, b.bx0 - r5); xx <= Math.min(W - 1, b.bx1 + r5); xx++){ const p = yy * W + xx;
+          if (lab[p] === b.id){ iL += lb.L[p]; iN++; } else { oL += lb.L[p]; oA += lb.A[p]; oN++; if (m[p]) oS++; } }
+        if (!oN || iL / iN - oL / oN < 14 || oS / oN > 0.2) continue; }
+      const c = toM(b.cx, b.cy);
+      if (course.length && !course.some(r => inP(c[0], c[1], r))) continue;
+      if (!(play.some(p => dPoly(c, p) < 30) || holes.some(l => GM.lined(c, l) < 55))) continue;
+      let sL = 0, sA = 0, sB = 0; for (let yy = b.by0; yy <= b.by1; yy++) for (let xx = b.bx0; xx <= b.bx1; xx++){ const p = yy * W + xx; if (lab[p] === b.id){ sL += lb.L[p]; sA += lb.A[p]; sB += lb.B[p]; } }
+      const mL = sL / b.A, mA = sA / b.A, mB = sB / b.A, r6 = Math.round(6 / mpp); let pN = 0, pP = 0; // Umgebung ähnlich hell? (Wege, trockenes Rough)
+      for (let yy = Math.max(0, b.by0 - r6); yy <= Math.min(Hh - 1, b.by1 + r6); yy++) for (let xx = Math.max(0, b.bx0 - r6); xx <= Math.min(W - 1, b.bx1 + r6); xx++){ const p = yy * W + xx; if (lab[p] === b.id) continue; pN++; if (lb.L[p] > mL - 10 && Math.abs(lb.A[p] - mA) < 6 && Math.abs(lb.B[p] - mB) < 8) pP++; }
+      const per = trace(lab, W, Hh, b.id, b.start).length * mpp;
+      cands.push({b, c, col: [mL, mA, mB], pale: pN ? pP / pN : 1, area, cmp: per * per / (4 * Math.PI * area)}); }
+    // Versatz zwischen OSM und Luftbild schätzen (OSM wurde oft auf älteren, verschobenen Bildern gezeichnet)
+    cands.forEach(o => { let best = null, bd = 15; bcen.forEach(bc => { const d = GM.dist(bc, o.c); if (d < bd){ bd = d; best = bc; } }); if (best) SHIFTS.push([o.c[0] - best[0], o.c[1] - best[1]]); });
+    if (SHIFTS.length >= 4){ const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1]; SH = [med(SHIFTS.map(v => v[0])), med(SHIFTS.map(v => v[1]))]; }
+    for (const o of cands){ o.kn = bunk.some(p => dPoly([o.c[0] - SH[0], o.c[1] - SH[1]], p) < 4);
+      if (!o.kn) o.ring = simplify(trace(lab, W, Hh, o.b.id, o.b.start), 1.1).map(([x, y]) => toM(x, y)); delete o.b; ALL.push(o); }
+  }
+  // Farbe der bestätigten Bunker (in OSM vorhanden und im Luftbild gefunden) ist der Maßstab für neue Funde
+  const K = ALL.filter(o => o.kn), q = (a, p) => { const v = a.slice().sort((x, y) => x - y); return v[Math.min(v.length - 1, Math.floor(p * v.length))]; };
+  const ref = K.length >= 8 ? [0, 1, 2].map(i => [q(K.map(o => o.col[i]), 0.04), q(K.map(o => o.col[i]), 0.96)]) : null;
+  const maxA = K.length >= 8 ? Math.max(350, 1.6 * q(K.map(o => o.area), 0.95)) : 2500, maxC = K.length >= 8 ? Math.max(2.6, q(K.map(o => o.cmp), 0.95) + 0.4) : 9;
+  const maxP = K.length >= 8 ? Math.max(0.12, q(K.map(o => o.pale), 0.9) + 0.03) : 0.25;
+  for (const o of ALL){ if (o.kn || !o.ring || o.ring.length < 4) continue;
+    if (o.area > maxA || o.cmp > maxC) continue;
+    if (o.pale > maxP) continue;
+    const cs = [o.c[0] - SH[0], o.c[1] - SH[1]]; if (ways.some(w => GM.lined(cs, w) < 4) || blds.some(b => dPoly(cs, b) < 4)) continue;
+    if (ref && (o.col[0] < ref[0][0] - 2 || o.col[1] < ref[1][0] - 2 || o.col[1] > ref[1][1] + 2 || o.col[2] < ref[2][0] - 2 || o.col[2] > ref[2][1] + 2)) continue;
+    if (found.some(f => GM.dist(f.c, o.c) < 5)) continue; found.push(o); }
+  // Neue Bunker in das Koordinatensystem der OSM-Daten verschieben, damit sie zu Grüns und Fairways passen
+  found.forEach(f => { f.ring = f.ring.map(([x, y]) => [x - SH[0], y - SH[1]]); });
+  return {prov, shift: SH, cal: CAL, ref, els: found.map((f, i) => ({type: 'way', id: -(i + 1), tags: {golf: 'bunker', source: prov.id}, geometry: f.ring.concat([f.ring[0]]).map(([x, y]) => { const [lat, lon] = LL(x, y); return {lat, lon}; })}))};
 }
 
 /* ---------- Verarbeitung der Kartendaten ---------- */
@@ -1138,7 +1280,8 @@ function stats(h){
   const kind = l => l === 'Wasser' ? 'Wasser' : /bunker/i.test(l) ? 'Bunker' : l === 'Aus (OB)' ? 'OB' : 'Rough';
   const firLie = fir === false ? kind(h.shots[0].lie) : null, gir = toGreen !== null && toGreen <= h.par - 2;
   let girMiss = null; if (!gir){ const a = h.shots[Math.max(0, h.par - 3)]; if (a) girMiss = {dir: a.lie === 'Aus (OB)' ? null : (a.gd || null), lie: kind(a.lie)}; }
-  return {strokes, pen, putts, fir, miss, firLie, girMiss, diff: strokes - h.par, gir, bunker: h.shots.filter(s => /bunker/i.test(s.lie)).length};
+  const fOff = fir !== null && h.shots[0].lie !== 'Aus (OB)' && typeof h.shots[0].off === 'number' ? {o: h.shots[0].off, lie: fir ? 'Fairway' : firLie} : null;
+  return {strokes, pen, putts, fir, miss, firLie, girMiss, fOff, diff: strokes - h.par, gir, bunker: h.shots.filter(s => /bunker/i.test(s.lie)).length};
 }
 const NAMES = {'-3':'Albatros','-2':'Eagle','-1':'Birdie','0':'Par','1':'Bogey','2':'Doppelbogey','3':'Triple-Bogey'};
 const scoreName = st => st.strokes === 1 ? 'Hole-in-One' : (NAMES[st.diff] || ('+' + st.diff));
@@ -1247,13 +1390,27 @@ async function finishSetup(tee){
   RESET_ID = null; SETUP = null; FW.key = null; save();
   await enterPlay(true);
 }
+// Live-Position: blauer Punkt auf der Karte, solange die Bahn offen ist (spart Akku: nur im Vordergrund)
+let WATCH = null, ME = null;
+function liveStart(){ if (WATCH !== null || !navigator.geolocation || document.hidden) return;
+  try { WATCH = navigator.geolocation.watchPosition(p => { if (view !== 'play'){ liveStop(); return; }
+    ME = lastFix = {lat: p.coords.latitude, lon: p.coords.longitude, acc: Math.round(p.coords.accuracy), t: Date.now()}; drawMe(); }, () => {}, {enableHighAccuracy: true, maximumAge: 3000, timeout: 20000}); } catch(e){ WATCH = null; } }
+function liveStop(){ if (WATCH !== null) try { navigator.geolocation.clearWatch(WATCH); } catch(e){} WATCH = null; const g = $('me'); if (g) g.innerHTML = ''; }
+function drawMe(){ const g = $('me'), d = hdef(idx); if (!g) return;
+  if (!ME || view !== 'play' || !d || !d.geo || SETUP || Date.now() - ME.t > 60000){ g.innerHTML = ''; return; }
+  const v = geoView(d.geo, ME.lat, ME.lon); if (v.x < -40 || v.x > 440 || v.y < -40 || v.y > 760){ g.innerHTML = ''; return; }
+  const k = Math.max(0.45, Math.min(1.4, VB.w / 400)), acc = Math.min(ME.acc, 40) * d.geo.s, toPin = CUR && CUR.pin ? Math.round(Math.hypot(CUR.pin.x - v.x, CUR.pin.y - v.y) / d.geo.s) : null;
+  g.innerHTML = (acc > 7 * k ? `<circle cx="${v.x}" cy="${v.y}" r="${acc}" fill="#3b82f6" fill-opacity=".14" stroke="#3b82f6" stroke-opacity=".5" stroke-width="${k}"/>` : '') +
+    `<circle cx="${v.x}" cy="${v.y}" r="${7.5 * k}" fill="#fff"/><circle cx="${v.x}" cy="${v.y}" r="${5.5 * k}" fill="#2563eb"/>` +
+    (toPin !== null && toPin > 3 ? `<text x="${v.x + 11 * k}" y="${v.y + 4 * k}" font-size="${12 * k}" font-weight="800" fill="#fff" stroke="#1e3a8a" stroke-width="${3 * k}" paint-order="stroke">${toPin} m</text>` : ''); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) liveStop(); else if (view === 'play') liveStart(); });
 async function enterPlay(flash){
   TEEMODE = false; AUTOKEY = '';
   await buildDef();
   BASE = {x: 0, y: 36, w: 400, h: 590}; VB = Object.assign({}, BASE); ZK = 1; $('courseSvg').setAttribute('viewBox', '0 36 400 590'); $('zreset').classList.remove('on');
   $('art').innerHTML = CUR.art;
   $('holeTag').innerHTML = `Loch ${esc(label(idx))}<em>Par ${H().par}</em>`;
-  show('play'); drawShots(); banner(true); fitBase();
+  show('play'); drawShots(); banner(true); fitBase(); liveStart(); drawMe();
   const zh = $('zhint'); if ((S.zHints = (S.zHints || 0)) < 4){ S.zHints++; zh.style.opacity = 1; setTimeout(() => { zh.style.opacity = 0; }, 3500); } else zh.style.opacity = 0;
   if (flash) camFlash();
   if (flash && !H().shots.length) S.teeHints = (S.teeHints || 0) + 1;
@@ -1498,6 +1655,15 @@ function detect(x, y){
   for (const el of zones){ try { if (el.hasAttribute('data-stroke') ? el.isPointInStroke(pt) : el.isPointInFill(pt)) return el.dataset.zone; } catch(e){} }
   return 'Rough';
 }
+// Fairway-Mitte auf Höhe des Balls (Ansicht) und seitliche Abweichung in Metern (links negativ)
+function fwMid(y){
+  const fws = $('art').querySelectorAll('[data-main]'); let lo = Infinity, hi = -Infinity;
+  fws.forEach(fw => { const L = fw.getTotalLength(); for (let i = 0; i <= 300; i++){ const p = fw.getPointAtLength(L * i / 300); if (Math.abs(p.y - y) < 9){ lo = Math.min(lo, p.x); hi = Math.max(hi, p.x); } } });
+  if (lo !== Infinity) return (lo + hi) / 2;
+  const m = (hdef(idx) || {}).m; if (m && m.length > 1){ for (let i = 0; i < m.length - 1; i++){ const a = m[i], b = m[i + 1]; if ((a[1] - y) * (b[1] - y) <= 0 && a[1] !== b[1]) return a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]); } }
+  return def().tee.x;
+}
+function fwOff(x, y){ const sc = holeScale(idx); return sc ? Math.round((x - fwMid(y)) / sc * 10) / 10 : null; }
 function sideOf(x, y){
   const fws = $('art').querySelectorAll('[data-main]');
   if (!fws.length) return x < def().tee.x ? 'links' : 'rechts';
@@ -1523,6 +1689,7 @@ function addShotAt(x, y, gps){
   const lie = detect(x, y), h = H(), my = idx;
   if (lie === 'Aus'){ const o = origin(); h.shots.push({x:o.x, y:o.y, lie:'Aus (OB)', pen:1}); save(); drawShots(); banner(true); camFlash(); return; }
   const shot = {x, y, lie, pen: lie === 'Wasser' ? 1 : 0, side: lie === 'Fairway' ? null : sideOf(x, y)};
+  if (!h.shots.length && h.par > 3){ const o = fwOff(x, y); if (o !== null) shot.off = o; }
   if (lie !== 'Grün') shot.gd = greenDir(x, y, origin());
   if (!gps && PENDING_GPS && Date.now() - PENDING_GPS.t < 180000) gps = PENDING_GPS; PENDING_GPS = null;
   if (gps) shot.gps = gps;
@@ -1553,6 +1720,7 @@ function applyVB(){
   if (VB.w >= BASE.w - 0.5){ VB.w = BASE.w; VB.h = BASE.h; VB.y = BASE.y; } else VB.y = Math.max(-20 - VB.h * 0.1, Math.min(740 - VB.h + VB.h * 0.1, VB.y));
   $('courseSvg').setAttribute('viewBox', `${VB.x.toFixed(2)} ${VB.y.toFixed(2)} ${VB.w.toFixed(2)} ${VB.h.toFixed(2)}`);
   ZK = Math.pow(VB.w / BASE.w, 0.75);
+  if (ME && !applyVB.t) applyVB.t = requestAnimationFrame(() => { applyVB.t = 0; drawMe(); });
   $('zreset').classList.toggle('on', VB.w < BASE.w - 1);
   if (!zRaf) zRaf = requestAnimationFrame(() => { zRaf = 0; if (view === 'play' && S.round && H()){ drawShots(false); drawDistances(); } });
 }
@@ -1660,6 +1828,7 @@ function commitShot(k){
   const h = H(), s = h.shots[k]; if (!s) return; const back = shotBack; shotBack = null;
   const lie = detect(s.x, s.y);
   if (lie === 'Aus'){ if (back){ s.x = back.x; s.y = back.y; } drawShots(); banner(false); flashMsg('Dort ist Aus – Schlag bleibt, wo er war'); return; }
+  if (k === 0 && h.par > 3){ const o = fwOff(s.x, s.y); if (o !== null) s.off = o; }
   if (s.lie !== 'Loch'){ s.lie = lie; s.pen = lie === 'Wasser' ? 1 : 0; s.side = lie === 'Fairway' ? null : sideOf(s.x, s.y); if (lie !== 'Grün') s.gd = greenDir(s.x, s.y, prevPt(h, k)); else delete s.gd; }
   delete s.gps; save(); if (h.done) logClubs(idx); drawShots(); banner(false); flashMsg(`Schlag ${k + 1} verschoben · ${s.lie}${shotDist(idx, k) ? ' · ' + shotDist(idx, k) + ' m' : ''}`);
 }
@@ -1822,14 +1991,15 @@ function ringSvg(p, color){
 }
 // Verfehlte Fairways und Grüns zählen (für eine Runde oder als Summe aller Runden)
 function aggOf(sts){
-  const a = {fN: 0, fHit: 0, fL: 0, fR: 0, fOB: 0, fLW: 0, fLB: 0, fRW: 0, fRB: 0, gN: 0, gHit: 0, gL: 0, gR: 0, gK: 0, gG: 0, gB: 0, gW: 0, gO: 0};
+  const a = {fOffs: [], fN: 0, fHit: 0, fL: 0, fR: 0, fOB: 0, fLW: 0, fLB: 0, fRW: 0, fRB: 0, gN: 0, gHit: 0, gL: 0, gR: 0, gK: 0, gG: 0, gB: 0, gW: 0, gO: 0};
   sts.forEach(st => {
+    if (st.fOff) a.fOffs.push(st.fOff);
     if (st.fir !== null){ a.fN++; if (st.fir) a.fHit++; else if (st.miss === 'OB') a.fOB++; else if (st.miss === 'links'){ a.fL++; if (st.firLie === 'Wasser') a.fLW++; if (st.firLie === 'Bunker') a.fLB++; } else { a.fR++; if (st.firLie === 'Wasser') a.fRW++; if (st.firLie === 'Bunker') a.fRB++; } }
     a.gN++; if (st.gir) a.gHit++; else if (st.girMiss){ const d = st.girMiss.dir; if (d === 'links') a.gL++; else if (d === 'rechts') a.gR++; else if (d === 'kurz') a.gK++; else if (d === 'lang') a.gG++; else a.gO++;
       if (st.girMiss.lie === 'Bunker') a.gB++; if (st.girMiss.lie === 'Wasser') a.gW++; if (d){ const k = 'g_' + d + '_' + st.girMiss.lie; a[k] = (a[k] || 0) + 1; } } else a.gO++; });
   return a;
 }
-const addAgg = (x, y) => { const o = Object.assign({}, x); Object.keys(y || {}).forEach(k => o[k] = (o[k] || 0) + y[k]); return o; };
+const addAgg = (x, y) => { const o = Object.assign({}, x); Object.keys(y || {}).forEach(k => o[k] = Array.isArray(y[k]) ? (o[k] || []).concat(y[k]) : (o[k] || 0) + y[k]); return o; };
 let STAT_AGG = null;
 // Natürliche Formen: Punkte mit unregelmäßigem Radius, als weiche Kurve verbunden
 const rng = seed => { let x = seed * 9301 + 49297; return () => (x = (x * 9301 + 49297) % 233280) / 233280; };
@@ -1844,7 +2014,19 @@ function topoSvg(kind, a){
   const T = (x, y, t, sz, c, w, anc) => `<text x="${x}" y="${y}" text-anchor="${anc || 'middle'}" font-size="${sz}" font-weight="${w || 900}" fill="${c}" paint-order="stroke" stroke="#0b1220" stroke-width="3">${t}</text>`;
   const sand = (p, i) => `<path d="${smoothD(p)}" fill="#e3d2a1" stroke="#b49a5c" stroke-width="1.2"/>`, water = p => `<path d="${smoothD(p)}" fill="#1d5e7a" stroke="#5aa6b8" stroke-width="1.2"/>`;
   let out = `<rect x="0" y="0" width="340" height="300" rx="16" fill="#2c4f22"/>`;
-  if (kind === 'fw'){
+  if (kind === 'fw' && a.fOffs && a.fOffs.length){ // Abstand zur Mittellinie: je 10 m ein Streifen
+    const PX = 3.2, cx = 170, M = 50, shade = ['#6fbf45', '#5aa63a', '#4a8f31', '#3d7a29', '#326622'], X = o => cx + Math.max(-M, Math.min(M, o)) * PX;
+    out = `<rect x="0" y="0" width="340" height="300" rx="16" fill="${shade[4]}"/>`;
+    for (let k = 4; k >= 0; k--){ const w = (k + 1) * 10 * PX; out += `<rect x="${cx - w}" y="22" width="${2 * w}" height="246" rx="${k === 4 ? 0 : 4}" fill="${shade[k]}"/>`; }
+    out += `<line x1="${cx}" y1="22" x2="${cx}" y2="268" stroke="#fff" stroke-width="1.6" stroke-dasharray="6 6" opacity=".8"/>`;
+    const cnt = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; a.fOffs.forEach(f => { const b = Math.min(4, Math.floor(Math.abs(f.o) / 10)); cnt[f.o < 0 ? 4 - b : 5 + b]++; });
+    for (let k = 1; k <= 4; k++){ out += T(cx - k * 10 * PX, 284, `${k * 10}`, 11, '#d9f99d', 800) + T(cx + k * 10 * PX, 284, `${k * 10}`, 11, '#d9f99d', 800); }
+    cnt.forEach((n, i) => { if (!n) return; const k = i < 5 ? 4 - i : i - 5, xm = cx + (i < 5 ? -1 : 1) * (k * 10 + (k === 4 ? 4 : 5)) * PX; out += T(xm, 40, n, 13, '#fff'); });
+    const r = rng(77); a.fOffs.forEach(f => { const x = X(f.o), y = 58 + r() * 196, miss = f.lie !== 'Fairway', fill = f.lie === 'Wasser' ? '#38bdf8' : f.lie === 'Bunker' ? '#fde68a' : '#fff';
+      out += `<circle cx="${(x + 1.2).toFixed(1)}" cy="${(y + 1.6).toFixed(1)}" r="5.2" fill="#000" fill-opacity=".35"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="${fill}" stroke="${miss ? '#ef4444' : '#0f172a'}" stroke-width="1.6"/>`; });
+    const L = a.fOffs.filter(f => f.o < 0).length, Rr = a.fOffs.length - L, avg = a.fOffs.reduce((t, f) => t + Math.abs(f.o), 0) / a.fOffs.length;
+    out += T(14, 16, `◀ ${L}`, 13, '#fff', 900, 'start') + T(cx, 16, `Ø ${avg.toFixed(0)} m neben der Mitte`, 12, '#fff') + T(326, 16, `${Rr} ▶`, 13, '#fff', 900, 'end') + T(cx, 298, 'Meter von der Mittellinie', 9, '#bbf7d0', 700);
+  } else if (kind === 'fw'){
     const L = [], R = []; const r = rng(7); for (let k = 0; k <= 10; k++){ const y = 20 + k * 26, wob = Math.sin(k * 0.9) * 8; L.push([128 + wob + (r() - .5) * 10, y]); R.push([212 + wob + (r() - .5) * 10, y]); }
     const fw = L.concat([[(L[10][0] + R[10][0]) / 2, 292]], R.reverse(), [[(L[0][0] + R[R.length - 1][0]) / 2, 8]]), lb = wild(78, 95, 20, 32, 3), lw = wild(66, 205, 30, 46, 4), rw = wild(274, 98, 30, 46, 5), rb = wild(262, 205, 20, 32, 6);
     out += `<path d="${smoothD(fw)}" fill="#5fa53a" stroke="#86c45c" stroke-width="2"/>` + sand(lb) + water(lw) + water(rw) + sand(rb);
@@ -1875,9 +2057,10 @@ function topoSvg(kind, a){
 }
 function topoSheet(kind, a){
   const pc = (n, d) => d ? Math.round(n / d * 100) + ' %' : '–';
-  const info = kind === 'fw' ? `Getroffen ${a.fHit || 0} von ${a.fN || 0} (${pc(a.fHit, a.fN)}) · links ${a.fL || 0}${a.fLW || a.fLB ? ` (Wasser ${a.fLW || 0}, Bunker ${a.fLB || 0})` : ''} · rechts ${a.fR || 0}${a.fRW || a.fRB ? ` (Wasser ${a.fRW || 0}, Bunker ${a.fRB || 0})` : ''}${a.fOB ? ` · Aus ${a.fOB}` : ''}`
+  const nOff = (a.fOffs || []).length, med = nOff ? (() => { const v = a.fOffs.map(f => Math.abs(f.o)).sort((x, y) => x - y); return v[nOff >> 1]; })() : 0;
+  const info = kind === 'fw' ? `Getroffen ${a.fHit || 0} von ${a.fN || 0} (${pc(a.fHit, a.fN)}) · links ${a.fL || 0}${a.fLW || a.fLB ? ` (Wasser ${a.fLW || 0}, Bunker ${a.fLB || 0})` : ''} · rechts ${a.fR || 0}${a.fRW || a.fRB ? ` (Wasser ${a.fRW || 0}, Bunker ${a.fRB || 0})` : ''}${a.fOB ? ` · Aus ${a.fOB}` : ''}${nOff ? ` · Median ${Math.round(med)} m neben der Mitte${nOff < (a.fN || 0) - (a.fOB || 0) ? ` (${nOff} Abschläge mit Messung, ältere Einträge ohne)` : ''}` : ''}`
     : `Getroffen ${a.gHit || 0} von ${a.gN || 0} (${pc(a.gHit, a.gN)}) · links ${a.gL || 0} · rechts ${a.gR || 0} · kurz ${a.gK || 0} · lang ${a.gG || 0}${a.gB ? ` · ${a.gB}× Bunker` : ''}${a.gW ? ` · ${a.gW}× Wasser` : ''}${a.gO ? ` · ${a.gO}× ohne Richtung` : ''}`;
-  openSheet('topo', `<h2>${kind === 'fw' ? 'Fairways: wo die Abschläge landen' : 'Grüns: wo die Schläge aufs Grün landen'}</h2>${topoSvg(kind, a)}<p style="font-size:.85rem">${info}</p><p style="font-size:.75rem;color:var(--mute)">Jeder Punkt ist ein Ball, rot umrandet = verfehlt. Die Lage innerhalb einer Zone ist schematisch.</p><button class="btn" data-a="close">Schließen</button>`);
+  openSheet('topo', `<h2>${kind === 'fw' ? 'Fairways: wo die Abschläge landen' : 'Grüns: wo die Schläge aufs Grün landen'}</h2>${topoSvg(kind, a)}<p style="font-size:.85rem">${info}</p><p style="font-size:.75rem;color:var(--mute)">Jeder Punkt ist ein Ball, rot umrandet = verfehlt${kind === 'fw' && nOff ? '; hellblau = Wasser, gelb = Bunker. Der seitliche Abstand zur Fairway-Mitte ist gemessen, die Höhe im Bild nur verteilt.' : '. Die Lage innerhalb einer Zone ist schematisch.'}</p><button class="btn" data-a="close">Schließen</button>`);
 }
 function missGraphics(a){
   const pc = (n, d) => d ? Math.round(n / d * 100) + ' %' : '–', sub = (w, b) => [w ? `${w}× Wasser` : '', b ? `${b}× Bunker` : ''].filter(Boolean).join(' · ');
