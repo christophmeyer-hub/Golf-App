@@ -112,7 +112,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="ghBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4 4 0 0 1 0 9z"/><path d="M12 12v6M9.5 14.5L12 12l2.5 2.5"/></svg></span><span><b>Sicherung in GitHub</b><small id="ghSub">Nicht eingerichtet</small></span><span class="sw" id="ghSw"></span></button>
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
       </div>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v26</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v27</p>
     </div>
   </section>
 
@@ -1099,7 +1099,7 @@ async function buildDef(){
   if (!h || h.missing){ const t = HOLES[H().par] || HOLES[4]; CUR = {tee: t.tee, pin: t.pin, art: t.art}; return; }
   const tp0 = teePos(idx), tee = {x: tp0.x, y: tp0.y}, pin = {x: h.pin[0], y: h.pin[1]};
   CUR = {tee, pin, art: `<image id="holeImg" x="0" y="0" width="400" height="720" preserveAspectRatio="none"/>` +
-    `<path data-course d="${h.b}" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 4" opacity=".5" pointer-events="none"/>` + h.z + teeBox(tee.x, tee.y) + flag(pin.x, pin.y)};
+    `<path data-course d="${h.b}" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 4" opacity=".5" pointer-events="none"/>` + h.z + `<g id="teeMk">${teeBox(tee.x, tee.y)}</g>` + flag(pin.x, pin.y)};
 }
 const def = () => CUR;
 /* ---------- Fehlende Bahn mit zwei Tipps festlegen ---------- */
@@ -1159,6 +1159,7 @@ async function enterPlay(flash){
   show('play'); drawShots(); banner(true); fitBase();
   const zh = $('zhint'); if ((S.zHints = (S.zHints || 0)) < 4){ S.zHints++; zh.style.opacity = 1; setTimeout(() => { zh.style.opacity = 0; }, 3500); } else zh.style.opacity = 0;
   if (flash) camFlash();
+  if (flash && !H().shots.length) S.teeHints = (S.teeHints || 0) + 1;
   const h = hdef(idx);
   if (SETUP){ setupBanner(); loadOv(); }
   else if (h && !h.missing) loadImg(h, idx);
@@ -1183,7 +1184,7 @@ function banner(pop){
   const h = H(), last = h.shots[h.shots.length-1];
   $('bannerBig').textContent = `Schlag ${strokeNo()}`;
   let sub = '';
-  if (!last) sub = `<i style="background:#facc15"></i>Vom Abschlag – tippe, wo der Ball liegt`;
+  if (!last) sub = (S.teeHints || 0) < 3 && !H().teePt ? `<i style="background:#facc15"></i>Abschlag-Marker lässt sich verschieben` : `<i style="background:#facc15"></i>Vom Abschlag – tippe, wo der Ball liegt`;
   else if (last.lie === 'Wasser') sub = `<i style="background:#38bdf8"></i>Wasser · +1 Strafschlag`;
   else if (last.lie === 'Aus (OB)') sub = `<i style="background:#ef4444"></i>Aus · +1, nochmal von dort`;
   else { const d = shotDist(idx, h.shots.length - 1); sub = `<i style="background:${LIE_COLOR[last.lie]}"></i>${last.club ? esc(last.club) + ' · ' : ''}${last.lie}${d ? ' · <strong>' + d + ' m</strong>' : ''}`; }
@@ -1388,7 +1389,9 @@ $('zreset').addEventListener('click', e => { e.stopPropagation(); resetZoom(); }
     if (e.target.closest('.zreset')) return;
     try { el.setPointerCapture(e.pointerId); } catch(_){}
     pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
-    if (pts.size === 1) g = {mode: 'tap', sx: e.clientX, sy: e.clientY, vb: Object.assign({}, VB), multi: false};
+    if (pts.size === 1){ g = {mode: 'tap', sx: e.clientX, sy: e.clientY, vb: Object.assign({}, VB), multi: false};
+      // Abschlag-Marker anfassen: in der Nähe gedrückt und dann gezogen = verschieben
+      if (view === 'play' && !SETUP && CUR && CUR.tee && hdef(idx) && hdef(idx).geo){ const p = toSvg(e.clientX, e.clientY), k = toSvg(1, 0).x - toSvg(0, 0).x; g.onTee = Math.hypot(p.x - CUR.tee.x, p.y - CUR.tee.y) / k < 28; } }
     else if (pts.size === 2){ const [a, b] = [...pts.values()]; g = {mode: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y), w0: VB.w, p0: toSvg((a.x + b.x) / 2, (a.y + b.y) / 2), multi: true}; $('zhint').style.opacity = 0; }
   });
   el.addEventListener('pointermove', e => {
@@ -1396,11 +1399,14 @@ $('zreset').addEventListener('click', e => { e.stopPropagation(); resetZoom(); }
     if (g.mode === 'pinch' && pts.size >= 2){ const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
       VB.w = g.w0 * g.d0 / Math.max(10, d); applyVB(); const p1 = toSvg(mx, my); VB.x += g.p0.x - p1.x; VB.y += g.p0.y - p1.y; applyVB(); }
     else if (g.mode !== 'pinch' && pts.size === 1){ const dx = e.clientX - g.sx, dy = e.clientY - g.sy;
+      if (g.mode === 'tap' && g.onTee && Math.hypot(dx, dy) > 6) g.mode = 'tee';
+      if (g.mode === 'tee'){ const p = toSvg(e.clientX, e.clientY); moveTee(Math.round(Math.max(6, Math.min(394, p.x))), Math.round(Math.max(6, Math.min(714, p.y)))); return; }
       if (g.mode === 'tap' && Math.hypot(dx, dy) > 9 && VB.w < 399) g.mode = 'pan';
       if (g.mode === 'pan'){ const k = toSvg(1, 0).x - toSvg(0, 0).x; VB.x = g.vb.x - dx * k; VB.y = g.vb.y - dy * k; applyVB(); } }
   });
   const end = e => {
     if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId);
+    if (g && g.mode === 'tee'){ commitTee(); g = null; return; }
     if (g && g.mode === 'tap' && !g.multi && pts.size === 0 && e.type === 'pointerup' && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) <= 9) tapAt(e.clientX, e.clientY);
     if (pts.size === 1 && g && g.mode === 'pinch'){ const [a] = [...pts.values()]; g = {mode: 'pan', sx: a.x, sy: a.y, vb: Object.assign({}, VB), multi: true}; }
     if (pts.size === 0) g = null;
@@ -1435,6 +1441,20 @@ $('gpsBtn').addEventListener('click', async () => {
   if (v.x < -30 || v.x > 430 || v.y < -30 || v.y > 750){ flashMsg('Du bist nicht auf dieser Bahn'); return; }
   addShotAt(Math.round(Math.max(6, Math.min(394, v.x))), Math.round(Math.max(6, Math.min(714, v.y))), f);
 });
+// Abschlag auf der Karte verschieben (live), danach für Farbe und Loch merken
+let teeRaf = 0;
+function moveTee(x, y){
+  CUR.tee = {x, y}; const mk = $('teeMk'); if (mk) mk.innerHTML = teeBox(x, y);
+  if (!teeRaf) teeRaf = requestAnimationFrame(() => { teeRaf = 0; drawShots(); drawDistances(); });
+}
+function commitTee(){
+  const h = H(), d = hdef(idx); if (!h || !d || !d.geo) return;
+  h.teePt = {x: CUR.tee.x, y: CUR.tee.y}; delete h.teeGps;
+  const m = viewM(d.geo, CUR.tee.x, CUR.tee.y), lat = d.geo.la + m[1] / 110540, lon = d.geo.lo + m[0] / (Math.cos(d.geo.la * Math.PI / 180) * 111320);
+  const c = S.round.course, col = teeColOf(), cn = (TEECOL.find(t => t[0] === col) || TEECOL[0])[1];
+  S.teeSaved = S.teeSaved || {}; S.teeSaved[c] = S.teeSaved[c] || {}; S.teeSaved[c][d.id] = S.teeSaved[c][d.id] || {}; S.teeSaved[c][d.id][col] = {lat, lon, acc: 0, manual: true};
+  save(); drawShots(); banner(false); flashMsg(`Abschlag ${cn} verschoben und gemerkt`);
+}
 function gpsLabel(){ const h = S.round && S.round.holes[idx]; $('gpsLbl').textContent = h && !h.shots.length && !SETUP ? 'Ich bin am Abschlag' : 'Ich bin am Ball'; }
 function flashMsg(t){ $('bannerSub').innerHTML = `<i style="background:#fca5a5"></i>${esc(t)}`; }
 $('undo').addEventListener('click', () => {
