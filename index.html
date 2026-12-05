@@ -112,7 +112,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="ghBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4 4 0 0 1 0 9z"/><path d="M12 12v6M9.5 14.5L12 12l2.5 2.5"/></svg></span><span><b>Sicherung in GitHub</b><small id="ghSub">Nicht eingerichtet</small></span><span class="sw" id="ghSw"></span></button>
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
       </div>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v25</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v26</p>
     </div>
   </section>
 
@@ -145,6 +145,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
     <div class="chips" id="loop1"></div>
     <span class="lbl">Zweite 9</span>
     <div class="chips" id="loop2"></div>
+    <span class="lbl">Abschlag</span>
+    <div class="chips" id="teeChips"></div>
     <div class="summary" id="loopSum"></div>
     <p class="note" id="loopNote"></p>
     <button class="linkbtn" id="reloadCourse" style="align-self:center">Kartendaten neu laden</button>
@@ -610,16 +612,19 @@ function renderLoops(){
   const inf = seq.filter(id => c.holes[id].inferred);
   $('loopNote').textContent = (inf.length ? `Loch ${inf.map(id => c.holes[id].label).join(', ')} fehlt in OpenStreetMap und wurde aus Grüns und Fairways abgeleitet. ` : '') + (miss.length ? (c.raw ? `Loch ${miss.map(id => c.holes[id].label).join(', ')} fehlt in den Kartendaten. Auf der Bahn tippst du einmal aufs Grün und einmal auf den Abschlag, dann gibt es Grafik und Entfernungen. ` : `Loch ${miss.map(id => c.holes[id].label).join(', ')} fehlt in den Kartendaten und wird mit einer Vorlage gespielt. `) : '') + (est ? 'Wo das Par fehlt, ist es geschätzt. Auf der Bahn kannst du es durch Tippen auf die Lochanzeige korrigieren.' : '');
   if (!c.builtin && (c.v || 1) < 5) $('loopNote').textContent = 'Dieser Platz wurde mit einer älteren Version geladen. Tippe auf „Kartendaten neu laden“: fehlende Bahnen bekommen dann Grafik und Entfernungen. ' + $('loopNote').textContent;
+  const col = S.teeCol || 'yellow', known = k => seq.filter(id => { const h = c.holes[id], sv = S.teeSaved && S.teeSaved[pickId] && S.teeSaved[pickId][id]; return (h.tc && h.tc[k]) || (sv && sv[k]); }).length;
+  $('teeChips').innerHTML = TEECOL.map(([k, n, hex]) => `<button class="chip ${k === col ? 'on' : ''}" data-tee="${k}"><span style="display:flex;align-items:center;gap:6px"><i style="width:12px;height:12px;border-radius:50%;background:${hex};border:1px solid rgba(0,0,0,.4)"></i>${n}</span><small>${known(k)} von ${seq.length} bekannt</small></button>`).join('');
   $('loopSub').textContent = c.loops.length > 1 ? 'Welche Schleifen spielst du?' : 'Wie viele Löcher spielst du?';
 }
 const loopSeq = () => { const c = COURSES[pickId]; return c.loops[sel1].holes.concat(sel2 >= 0 ? c.loops[sel2].holes : []); };
 $('reloadCourse').addEventListener('click', () => { const c = COURSES[pickId]; if (!c || c.builtin) return; const t = {r: 'relation', w: 'way', n: 'node'}[c.id[0]]; loadCourse({type: t, id: +c.id.slice(1), name: c.name, place: c.place}); });
 $('loop1').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b){ sel1 = +b.dataset.i; renderLoops(); } });
+$('teeChips').addEventListener('click', e => { const b = e.target.closest('[data-tee]'); if (b){ S.teeCol = b.dataset.tee; save(); renderLoops(); } });
 $('loop2').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b){ sel2 = +b.dataset.i; renderLoops(); } });
 $('startRound').addEventListener('click', () => {
   const c = COURSES[pickId], seq = loopSeq();
   archive();
-  S.round = newRound(pickId, seq, c.name + (c.loops.length > 1 ? ' ' + c.loops[sel1].label + (sel2 >= 0 ? '+' + c.loops[sel2].label : '') : ''));
+  S.round = newRound(pickId, seq, c.name + (c.loops.length > 1 ? ' ' + c.loops[sel1].label + (sel2 >= 0 ? '+' + c.loops[sel2].label : '') : '')); S.round.teeCol = S.teeCol || 'yellow';
   save(); startCourseHole(0);
 });
 
@@ -741,6 +746,9 @@ const GM = (() => {
   const pathD = (pts, close = true) => 'M' + rnd(pts).map(p => p.join(' ')).join(' ') + (close ? 'Z' : '');
   return {dist, cen, segd, lined, plen, rnd, pathD};
 })();
+const TEE_ALIAS = {yellow:'yellow', gelb:'yellow', white:'white', 'weiß':'white', weiss:'white', blue:'blue', blau:'blue', red:'red', rot:'red', black:'black', schwarz:'black'};
+const teeCols = t => String(t.tee || t.colour || '').split(';').map(c => TEE_ALIAS[c.trim().toLowerCase()]).filter(Boolean);
+const TEECOL = [['yellow', 'Gelb', '#facc15'], ['white', 'Weiß', '#f8fafc'], ['blue', 'Blau', '#3b82f6'], ['red', 'Rot', '#ef4444']];
 const parByLen = L => L <= 230 ? 3 : L <= 440 ? 4 : 5;
 function processOSM(meta, rings, els){
   const all = rings.flat();
@@ -756,7 +764,8 @@ function processOSM(meta, rings, els){
     else if (e.type === 'relation') geoms = outerRings(e).map(r => r.map(P));
     for (const gm of geoms){
       if (g === 'hole' && gm.length > 1) holesRaw.push({t, line: gm});
-      else if (['fairway','green','bunker','tee','rough'].includes(g)) feats.push([g, gm]);
+      else if (g === 'tee') feats.push(['tee', gm, teeCols(t)]);
+      else if (['fairway','green','bunker','rough'].includes(g)) feats.push([g, gm]);
       else if (g === 'water_hazard' || g === 'lateral_water_hazard' || n === 'water') feats.push(['water', gm]);
       else if (n === 'tree') feats.push(['tree', gm]);
       else if (n === 'tree_row') feats.push(['treerow', gm]);
@@ -765,7 +774,7 @@ function processOSM(meta, rings, els){
   }
   if (!holesRaw.length) throw new Error('Für diesen Platz sind in OpenStreetMap keine einzelnen Löcher erfasst. Spiel ihn mit „Eigene Bahnen“.');
   const h2 = v => Math.round(v * 2) / 2;
-  const ctx = {lat0, lon0, feats: feats.map(([k, g]) => [k, g.map(p => [h2(p[0]), h2(p[1])])]), courseR: rings.map(r => r.map(P).map(p => [h2(p[0]), h2(p[1])])).filter(r => r.length > 2)};
+  const ctx = {lat0, lon0, feats: feats.map(([k, g, x]) => x && x.length ? [k, g.map(p => [h2(p[0]), h2(p[1])]), x] : [k, g.map(p => [h2(p[0]), h2(p[1])])]), courseR: rings.map(r => r.map(P).map(p => [h2(p[0]), h2(p[1])])).filter(r => r.length > 2)};
   // Bezeichnungen und Schleifen
   const used = {};
   const hs = holesRaw.map(h => {
@@ -852,8 +861,10 @@ function buildHole(ctx, h, ov){
   z += items.filter(i => i.c === 'green' && i.z === 'Grün' && poly(i)).map(i => P2('Grün', i)).join('');
   z += items.filter(i => i.c === 'bunker' && poly(i)).map(i => P2(i.z, i)).join('');
   const ri = it => ({c: it.c, z: it.z, p: it.c === 'tree' ? [it.p[0].map(Math.round)] : rnd(it.p)});
-  const tp = T(tee), pp = T(end);
-  return {id: h.id, label: h.label, par: h.par, parEst: h.parEst, est, greenEst, scale: s, geo: {la: ctx.lat0, lo: ctx.lon0, tx: tee[0], ty: tee[1], fx, fy, s, cx, ty0: teeY}, tee: [Math.round(tp[0]), Math.round(tp[1])], pin: [Math.round(pp[0]), Math.round(pp[1])], b: courseR.map(r => pathD(r.map(T))).join(''), z, items: items.map(ri), bnd: courseR.map(r => rnd(r.map(T))), m: line.map(p => [Math.round(p[0]), Math.round(p[1])])};
+  const tp = T(tee), pp = T(end), tc = {}, tcd = {};
+  if (!ov) for (const f of feats){ if (f[0] !== 'tee' || !f[2] || f[1].length < 1) continue; const c = cen(f[1]), dx = c[0] - tee[0], dy = c[1] - tee[1], al = dx * fx + dy * fy, la = Math.abs(dx * fy - dy * fx), dd = Math.hypot(dx, dy);
+    if (dd > 110 || la > 35 || al < -90 || al > 70) continue; const v = T(c); f[2].forEach(k => { if (tcd[k] == null || dd < tcd[k]){ tcd[k] = dd; tc[k] = [Math.round(v[0]), Math.round(v[1])]; } }); }
+  return {tc, id: h.id, label: h.label, par: h.par, parEst: h.parEst, est, greenEst, scale: s, geo: {la: ctx.lat0, lo: ctx.lon0, tx: tee[0], ty: tee[1], fx, fy, s, cx, ty0: teeY}, tee: [Math.round(tp[0]), Math.round(tp[1])], pin: [Math.round(pp[0]), Math.round(pp[1])], b: courseR.map(r => pathD(r.map(T))).join(''), z, items: items.map(ri), bnd: courseR.map(r => rnd(r.map(T))), m: line.map(p => [Math.round(p[0]), Math.round(p[1])])};
 }
 const ctxOf = c => c && c.raw ? {lat0: c.raw.la, lon0: c.raw.lo, feats: c.raw.f, courseR: c.raw.b} : null;
 // Nachbarn einer Bahn: Ende der vorigen (A) und Abschlag der nächsten (B); fehlt einer, gilt der erste Abschlag als Clubhaus
@@ -996,7 +1007,18 @@ function getFix(fresh){
   }));
 }
 const holeScale = i => { const d = hdef(i); return d && !d.missing ? (d.geo ? d.geo.s : d.scale) : null; };
-const teeOf = i => { const d = hdef(i); if (d && !d.missing) return {x: d.tee[0], y: d.tee[1]}; const h = S.round.holes[i]; return HOLES[h ? h.par : 4].tee; };
+// Abschlagpunkt: per GPS in dieser Runde gesetzt > für diese Farbe gemerkt > Farbe aus OpenStreetMap > Bahnanfang
+const teeColOf = () => (S.round && S.round.teeCol) || S.teeCol || 'yellow';
+function teePos(i){
+  const d = hdef(i), h = S.round && S.round.holes[i];
+  if (h && h.teePt) return {x: h.teePt.x, y: h.teePt.y, src: 'gps'};
+  if (!d || d.missing){ const t = HOLES[h ? h.par : 4].tee; return {x: t.x, y: t.y, src: 'tpl'}; }
+  const col = teeColOf(), sv = S.teeSaved && S.teeSaved[S.round.course] && S.teeSaved[S.round.course][d.id] && S.teeSaved[S.round.course][d.id][col];
+  if (sv && d.geo){ const v = geoView(d.geo, sv.lat, sv.lon); return {x: Math.round(v.x), y: Math.round(v.y), src: 'saved'}; }
+  if (d.tc && d.tc[col]) return {x: d.tc[col][0], y: d.tc[col][1], src: 'osm'};
+  return {x: d.tee[0], y: d.tee[1], src: 'map'};
+}
+const teeOf = i => teePos(i);
 function shotDist(i, k){
   const h = S.round.holes[i], s = h && h.shots[k]; if (!s || s.lie === 'Aus (OB)') return null;
   let o = null; for (let j = k - 1; j >= 0; j--) if (h.shots[j].lie !== 'Aus (OB)'){ o = h.shots[j]; break; }
@@ -1005,6 +1027,7 @@ function shotDist(i, k){
   const sc = holeScale(i); return sc ? Math.round(Math.hypot(s.x - o.x, s.y - o.y) / sc) : null;
 }
 function teeFix(i){
+  return; // Abschlag wird nur noch bewusst per „Ich bin am Abschlag“ gesetzt
   getFix().then(f => { const h = S.round && S.round.holes[i]; if (!f || !h || h.shots.length) return;
     const d = hdef(i); if (d && d.geo){ const v = geoView(d.geo, f.lat, f.lon); if (Math.hypot(v.x - d.tee[0], v.y - d.tee[1]) / d.geo.s > 90) return; }
     h.teeGps = f; save(); });
@@ -1074,7 +1097,7 @@ async function buildDef(){
     }
   }
   if (!h || h.missing){ const t = HOLES[H().par] || HOLES[4]; CUR = {tee: t.tee, pin: t.pin, art: t.art}; return; }
-  const tee = {x: h.tee[0], y: h.tee[1]}, pin = {x: h.pin[0], y: h.pin[1]};
+  const tp0 = teePos(idx), tee = {x: tp0.x, y: tp0.y}, pin = {x: h.pin[0], y: h.pin[1]};
   CUR = {tee, pin, art: `<image id="holeImg" x="0" y="0" width="400" height="720" preserveAspectRatio="none"/>` +
     `<path data-course d="${h.b}" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 4" opacity=".5" pointer-events="none"/>` + h.z + teeBox(tee.x, tee.y) + flag(pin.x, pin.y)};
 }
@@ -1096,6 +1119,7 @@ function overview(c, id){
   return Object.assign(ov, {A: nb.A, B: nb.B, pl: nb.pl, nl: nb.nl, key: c.id + '/ov/' + id + '/' + Math.round(M[0]) + ',' + Math.round(M[1])});
 }
 function setupBanner(){
+  $('gpsLbl').textContent = 'Ich bin hier';
   $('bannerBig').textContent = 'Bahn festlegen';
   $('bannerSub').innerHTML = SETUP.step === 'green' ? `<i style="background:#4ade80"></i>Tippe aufs Grün von Loch ${esc(label(idx))}` : `<i style="background:#facc15"></i>Jetzt auf den Abschlag tippen`;
   $('dist').innerHTML = ''; $('dstrip').innerHTML = ''; setSide(false);
@@ -1163,7 +1187,7 @@ function banner(pop){
   else if (last.lie === 'Wasser') sub = `<i style="background:#38bdf8"></i>Wasser · +1 Strafschlag`;
   else if (last.lie === 'Aus (OB)') sub = `<i style="background:#ef4444"></i>Aus · +1, nochmal von dort`;
   else { const d = shotDist(idx, h.shots.length - 1); sub = `<i style="background:${LIE_COLOR[last.lie]}"></i>${last.club ? esc(last.club) + ' · ' : ''}${last.lie}${d ? ' · <strong>' + d + ' m</strong>' : ''}`; }
-  $('bannerSub').innerHTML = sub;
+  $('bannerSub').innerHTML = sub; gpsLabel();
   drawDistances();
   const b = $('banner'); if (pop){ b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
 }
@@ -1392,20 +1416,32 @@ $('gpsBtn').addEventListener('click', async () => {
     if (!f){ flashMsg('Kein GPS-Signal – tippe auf die Karte'); return; }
     const mp = [(f.lon - c.raw.lo) * Math.cos(c.raw.la * Math.PI / 180) * 111320, (f.lat - c.raw.la) * 110540], v = mView(SETUP.ov.geo, mp);
     if (v.x < -60 || v.x > 460 || v.y < -60 || v.y > 780){ flashMsg('Du bist nicht in der Nähe – tippe auf die Karte'); return; }
-    setupTap(null, null, mp); return; }
+    gpsLabel(); setupTap(null, null, mp); return; }
   if (!d || !d.geo){ flashMsg('Bei Vorlagen bitte auf die Karte tippen'); return; }
   lbl.textContent = 'Suche GPS …';
-  const f = await getFix(true); lbl.textContent = 'Ich bin am Ball';
+  const f = await getFix(true); gpsLabel();
+  if (f && !H().shots.length){
+    const v = geoView(d.geo, f.lat, f.lon);
+    if (Math.hypot(v.x - d.tee[0], v.y - d.tee[1]) / d.geo.s > 150){ flashMsg('Du bist nicht am Abschlag dieser Bahn'); return; }
+    const h = H(), col = teeColOf(), cn = (TEECOL.find(t => t[0] === col) || TEECOL[0])[1];
+    h.teePt = {x: Math.round(v.x), y: Math.round(v.y)}; h.teeGps = f;
+    const keep = f.acc <= 25;
+    if (keep){ const c = S.round.course; S.teeSaved = S.teeSaved || {}; S.teeSaved[c] = S.teeSaved[c] || {}; S.teeSaved[c][d.id] = S.teeSaved[c][d.id] || {}; S.teeSaved[c][d.id][col] = {lat: f.lat, lon: f.lon, acc: f.acc}; }
+    save(); FW.key = null; await enterPlay(false);
+    flashMsg(keep ? `Abschlag ${cn} gesetzt · ±${f.acc} m · gemerkt` : `Abschlag gesetzt · GPS ungenau (±${f.acc} m), nicht gemerkt`); return;
+  }
   if (!f){ flashMsg('Kein GPS-Signal – tippe auf die Karte'); return; }
   const v = geoView(d.geo, f.lat, f.lon);
   if (v.x < -30 || v.x > 430 || v.y < -30 || v.y > 750){ flashMsg('Du bist nicht auf dieser Bahn'); return; }
   addShotAt(Math.round(Math.max(6, Math.min(394, v.x))), Math.round(Math.max(6, Math.min(714, v.y))), f);
 });
+function gpsLabel(){ const h = S.round && S.round.holes[idx]; $('gpsLbl').textContent = h && !h.shots.length && !SETUP ? 'Ich bin am Abschlag' : 'Ich bin am Ball'; }
 function flashMsg(t){ $('bannerSub').innerHTML = `<i style="background:#fca5a5"></i>${esc(t)}`; }
 $('undo').addEventListener('click', () => {
   if (SETUP && SETUP.step === 'tee'){ SETUP.step = 'green'; SETUP.g = null; $('setupMk').innerHTML = ''; setupBanner(); return; }
   if (SETUP && RESET_ID){ RESET_ID = null; enterPlay(false); return; }
   const h = H();
+  if (!h.shots.length && h.teePt){ delete h.teePt; delete h.teeGps; save(); enterPlay(false); flashMsg('Abschlag zurückgesetzt'); return; }
   if (h.shots.length){ h.shots.pop(); save(); drawShots(); banner(true); camFlash(); }
   else { S.round.holes[idx] = null; save(); if (S.round.seq) goHome(); else openPar(idx); }
 });
