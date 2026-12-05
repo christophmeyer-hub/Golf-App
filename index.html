@@ -95,7 +95,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="askBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9a3 3 0 1 1 4 2.8c-.6.3-1 .9-1 1.6V14M12 18h.01"/></svg></span><span><b>Schläger abfragen</b><small>Nach jedem Schlag fragen</small></span><span class="sw" id="askSw"></span></button>
       <button class="crow tpl" id="locBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg></span><span><b>Plätze nach Entfernung</b><small id="locSub">Braucht deinen Standort</small></span><span class="sw" id="locSw"></span></button>
       <button class="crow tpl" id="funBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21L4 4h16z"/></svg></span><span><b>Trichter für Hindernisse</b><small id="funSub"></small></span><span class="km" id="funVal"></span></button>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v14</p>
+      <button class="crow tpl" id="ghBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4 4 0 0 1 0 9z"/><path d="M12 12v6M9.5 14.5L12 12l2.5 2.5"/></svg></span><span><b>Sicherung in GitHub</b><small id="ghSub">Nicht eingerichtet</small></span><span class="sw" id="ghSw"></span></button>
+      <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v16</p>
     </div>
   </section>
 
@@ -237,7 +239,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
   .dh span i{font-style:normal;font-size:.6rem;font-weight:800;opacity:.8}
   .dh .n{font-size:1.05rem;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap;display:block;text-align:right}
   .dh .n small{font-size:.62rem;font-weight:800;opacity:.75;margin-left:1px}
-  .dh.zi{background:rgba(250,204,21,.14);border-color:rgba(250,204,21,.4);color:#fde68a}
+  .dl.sm{padding:4px 4px 5px}.dl.sm b{font-size:1.15rem}.dl.sm span{font-size:.6rem}
+  .dl.mid2{background:rgba(34,197,94,.2)}
+  .dl.mid small{color:#bbf7d0;font-size:.6rem}
+  .dl.tg{background:rgba(250,204,21,.2);border:2px solid #facc15;padding:10px 4px}
+  .dl.tg span{color:#fde68a;font-size:.72rem;letter-spacing:.04em}
+  .dl.tg b{font-size:2.3rem;color:#fff}
+  .dl.tg small{color:#fde68a;font-size:.6rem}
   .dh.wa{background:rgba(14,116,144,.3);border-color:rgba(56,189,248,.45);color:#e0f2fe}
   .dh.bu{background:rgba(161,131,74,.3);border-color:rgba(243,229,171,.4);color:#fff7e0}
   .dl.tp{background:rgba(250,204,21,.12);border-color:rgba(250,204,21,.35);margin-top:auto}.dl.tp b{font-size:.95rem;color:#fde68a}
@@ -459,7 +467,7 @@ if (S.round && !('seq' in S.round)){
   if (C){ S.round.seq = C.flatMap(l => Array.from({length:9}, (_, k) => l + (k + 1))); S.round.name = 'Gut Kaden ' + C.join('+'); S.round.course = 'gk'; }
   else { S.round.seq = null; S.round.course = 'tpl'; S.round.name = 'Eigene Bahnen'; }
 }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} if (typeof scheduleBackup === 'function') scheduleBackup(); };
 
 /* ---------- Plätze ---------- */
 const COURSES = {};
@@ -494,6 +502,8 @@ function renderStart(){
   $('bagSub').textContent = `${S.bag.length} im Bag` + (clubAvg().length ? ' · Weiten aus ' + S.clubLog.length + ' Schlägen' : '');
   $('courseLbl').textContent = here ? 'Deine Plätze · nach Entfernung' : 'Deine Plätze · alphabetisch';
   $('askSw').classList.toggle('on', !!S.askClub);
+  $('ghSw').classList.toggle('on', !!(S.gh && S.gh.token));
+  $('ghSub').textContent = S.gh && S.gh.token ? (S.gh.err ? 'Fehler: ' + S.gh.err : S.gh.last ? 'Gesichert ' + new Date(S.gh.last).toLocaleString('de-DE', {day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit'}) : 'Verbunden, noch nicht gesichert') : 'Nicht eingerichtet';
   $('funVal').textContent = {schmal: 'Schmal', normal: 'Normal', breit: 'Breit'}[S.funnel] || 'Normal';
   $('funSub').textContent = {schmal: 'enger Trichter (−30 %)', normal: 'anfangs ±13°, dann flacher', breit: 'weiter Trichter (+40 %)'}[S.funnel] || ''; $('locSw').classList.toggle('on', !!S.useLoc);
   $('locSub').textContent = S.useLoc ? (here ? 'Standort gefunden' : 'Warte auf Standort …') : 'Aus · alphabetische Liste';
@@ -656,7 +666,7 @@ async function loadCourse(r){
     step('Verarbeite die Löcher …', 80);
     await pause(30);
     const c = processOSM({id: r.type[0] + r.id, name: r.name, place: r.place}, rings, els);
-    COURSES[c.id] = c; await DB.put('courses', c.id, c);
+    COURSES[c.id] = c; await DB.put('courses', c.id, c); scheduleBackup();
     step('Fertig', 100);
     setTimeout(() => { $('searchOut').innerHTML = ''; $('searchIn').value = ''; renderStart(); doPick(c.id); }, 400);
   } catch(err){
@@ -1078,21 +1088,29 @@ function drawDistances(){
   let out = `<path d="M${fl.join(' L')} L${fr2.reverse().join(' L')} Z" fill="#fff" fill-opacity=".07" stroke="#fff" stroke-opacity=".35" stroke-width="${(1 * ZK).toFixed(2)}" stroke-dasharray="${4 * ZK} ${4 * ZK}" stroke-linejoin="round" pointer-events="none"/>`;
   out += `<path d="M${path.filter((_, i) => i % 2 === 0 || i === path.length - 1).map(q => q.x.toFixed(1) + ' ' + q.y.toFixed(1)).join(' L')}" fill="none" stroke="#facc15" stroke-width="${(1.6 * ZK).toFixed(2)}" stroke-dasharray="${2 * ZK} ${5 * ZK}" opacity=".9" stroke-linecap="round" pointer-events="none"/>`;
   if (T){ out += `<g transform="translate(${T.x.toFixed(1)},${T.y.toFixed(1)}) scale(${ZK.toFixed(3)})" pointer-events="none"><circle r="9" fill="none" stroke="#facc15" stroke-width="2"/><circle r="2.5" fill="#facc15"/><path d="M-14 0h4M10 0h4M0 -14v4M0 10v4" stroke="#facc15" stroke-width="2"/></g>`;
-    out += tagText(T.x + 30 * ZK, T.y, `Ziel ${m(Math.hypot(T.x - O.x, T.y - O.y))}`, '#713f12', '#fde68a'); }
+    out += tagText(T.x, T.y + 24 * ZK, `Target ${m(Math.hypot(T.x - O.x, T.y - O.y))}`, '#713f12', '#fde68a'); }
   const nx = -dy, ny = dx;
-  show.forEach(z => { const bg = z.type === 'Wasser' ? '#0c4a6e' : '#a1834a', fg = z.type === 'Wasser' ? '#e0f2fe' : '#fff7e0';
+  if (T) show.forEach(z => { const bg = z.type === 'Wasser' ? '#0c4a6e' : '#a1834a', fg = z.type === 'Wasser' ? '#e0f2fe' : '#fff7e0';
     const ox = z.near[0] - O.x, oy = z.near[1] - O.y, ol = Math.hypot(ox, oy) || 1;
     out += tagText(z.near[0] - oy / ol * 14 * ZK * (z.side === 'rechts' ? -1 : 1), z.near[1] + ox / ol * 14 * ZK * (z.side === 'rechts' ? -1 : 1), m(z.a) === m(z.b) ? String(m(z.a)) : `${m(z.a)}–${m(z.b)}`, bg, fg); });
   if (front != null && front > 0){ const F = at(front), B = at(back);
     out += tagText(F.x - nx * 22 * ZK, F.y - ny * 22 * ZK, String(m(front)), '#14532d', '#dcfce7') + tagText(B.x - nx * 22 * ZK, B.y - ny * 22 * ZK, String(m(back)), '#14532d', '#dcfce7'); }
   g.innerHTML = out;
-  // Seitenleiste
+  // Seitenleiste als Leiter: oben das Grün, dann was hinter dem Target liegt, Target dick, darunter der Weg bis zum Target
   const pin = m(L), fr = front != null && front > 0 ? m(front) : null, bk = back != null && back > 0 ? m(back) : null;
   const where = z => z.cross ? 'Linie' : z.side;
-  let html = `<div class="dl gr"><span>Grün Ende</span><b>${bk ?? '–'}<em>m</em></b></div><div class="dl mid"><span>Mitte</span><b>${pin}<em>m</em></b></div><div class="dl gr"><span>Grün Anfang</span><b>${fr ?? '–'}<em>m</em></b></div>`;
-  if (T) html += `<div class="dh zi"><span><b>Zielpunkt</b><i>auf dem Fairway</i></span><span class="n">${m(Math.hypot(T.x - O.x, T.y - O.y))}</span></div>`;
-  if (show.length) html += `<div class="dh-t">Hindernisse</div>` + show.map(z => `<div class="dh ${z.type === 'Wasser' ? 'wa' : 'bu'}"><span><b>${z.type}</b><i>${where(z)}</i></span><span class="n">${m(z.a)}${m(z.b) > m(z.a) ? `<small>/${m(z.b)}</small>` : ''}</span></div>`).join('');
-  else html += `<div class="dh-t">Keine Hindernisse im Weg</div>`;
+  const hzTile = z => `<div class="dh ${z.type === 'Wasser' ? 'wa' : 'bu'}"><span><b>${z.type}</b><i>${where(z)}</i></span><span class="n">${m(z.a)}${m(z.b) > m(z.a) ? `<small>/${m(z.b)}</small>` : ''}</span></div>`;
+  let html = '';
+  if (T){
+    const tD = Math.hypot(T.x - O.x, T.y - O.y), tm = m(tD);
+    const beyond = show.filter(z => z.a > tD).sort((x, y) => y.a - x.a), before = show.filter(z => z.a <= tD).sort((x, y) => y.a - x.a);
+    html += `<div class="dl gr sm"><span>Grün Ende</span><b>${bk ?? '–'}<em>m</em></b></div><div class="dl gr sm mid2"><span>Grün Mitte</span><b>${pin}<em>m</em></b></div><div class="dl gr sm"><span>Grün Anfang</span><b>${fr ?? '–'}<em>m</em></b></div>`;
+    html += beyond.map(hzTile).join('');
+    html += `<div class="dl tg"><span>Target</span><b>${tm}<em>m</em></b><small>nächster Schlag</small></div>`;
+    html += before.length ? before.map(hzTile).join('') : `<div class="dh-t">Frei bis zum Target</div>`;
+  } else {
+    html += `<div class="dl gr"><span>Grün Ende</span><b>${bk ?? '–'}<em>m</em></b></div><div class="dl mid"><span>Grün Mitte</span><b>${pin}<em>m</em></b><small>Target</small></div><div class="dl gr"><span>Grün Anfang</span><b>${fr ?? '–'}<em>m</em></b></div>`;
+  }
   const tip = clubFor(T ? m(Math.hypot(T.x - O.x, T.y - O.y)) : pin); if (tip && pin > 30) html += `<div class="dl tp"><span>Caddie-Tipp</span><b>${esc(tip.c)}</b></div>`;
   strip.innerHTML = html; setSide(true);
 }
@@ -1349,10 +1367,118 @@ function renderStats(){
     ${S.history.length ? `<span class="lbl">Frühere Runden</span>${S.history.slice(-3).reverse().map(h => `<div class="empty" style="padding:12px 14px;display:flex;justify-content:space-between;gap:8px"><span>${esc(h.name || '')} · ${esc(h.date)}</span><b style="white-space:nowrap">${h.strokes} (${fmtDiff(h.diff)})</b></div>`).join('')}` : ''}`;
 }
 
+/* ---------- Sicherung ---------- */
+const GH = 'https://api.github.com', GH_DESC = 'Golf Stats Sicherung';
+const ghFetch = async (path, opt = {}) => {
+  const r = await fetch(path.startsWith('http') ? path : GH + path, Object.assign({}, opt, {headers: Object.assign({'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + S.gh.token}, opt.body ? {'Content-Type': 'application/json'} : {})}));
+  if (r.status === 401) throw new Error('Schlüssel ungültig oder abgelaufen');
+  if (r.status === 403 || r.status === 404) throw new Error('Schlüssel darf keine Gists anlegen');
+  if (!r.ok) throw new Error('GitHub meldet ' + r.status);
+  return r.status === 204 ? null : r.json();
+};
+function stateForBackup(){ const c = JSON.parse(JSON.stringify(S)); delete c.gh; return c; }
+const loadedCourses = () => Object.values(COURSES).filter(c => !c.builtin);
+async function buildBackup(){ return {app: 'golfstats', v: 1, ts: Date.now(), state: stateForBackup(), courses: loadedCourses()}; }
+async function applyBackup(b){
+  if (!b || b.app !== 'golfstats' || !b.state) throw new Error('Das ist keine Golf-Stats-Sicherung.');
+  const gh = S.gh; S = Object.assign({history: [], parOv: {}, clubLog: []}, b.state); if (gh) S.gh = gh;
+  for (const c of b.courses || []){ if (c && c.id){ COURSES[c.id] = c; await DB.put('courses', c.id, c); } }
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){}
+}
+let bkTimer = null, bkBusy = false;
+function scheduleBackup(){ if (!S.gh || !S.gh.token) return; clearTimeout(bkTimer); bkTimer = setTimeout(() => ghBackup().catch(() => {}), 15000); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && bkTimer){ clearTimeout(bkTimer); ghBackup().catch(() => {}); } });
+async function ghFindGist(){
+  const list = await ghFetch('/gists?per_page=100');
+  const g = list.find(x => x.description === GH_DESC && x.files && x.files['golfstats.json']); return g ? g.id : null;
+}
+async function ghBackup(){
+  if (!S.gh || !S.gh.token || bkBusy) return; bkBusy = true; bkTimer = null;
+  try {
+    const st = {app: 'golfstats', v: 1, ts: Date.now(), state: stateForBackup(), courses: loadedCourses().map(c => c.id)};
+    const files = {'golfstats.json': {content: JSON.stringify(st)}};
+    const synced = S.gh.synced || [];
+    loadedCourses().forEach(c => { if (!synced.includes(c.id + ':' + (c.v || 1))) files['course-' + c.id + '.json'] = {content: JSON.stringify(c)}; });
+    if (!S.gh.gist) S.gh.gist = await ghFindGist();
+    if (S.gh.gist) await ghFetch('/gists/' + S.gh.gist, {method: 'PATCH', body: JSON.stringify({files})});
+    else { const g = await ghFetch('/gists', {method: 'POST', body: JSON.stringify({description: GH_DESC, public: false, files})}); S.gh.gist = g.id; }
+    S.gh.synced = loadedCourses().map(c => c.id + ':' + (c.v || 1)); S.gh.last = Date.now(); delete S.gh.err;
+  } catch(e){ S.gh.err = e.message || String(e); throw e; }
+  finally { bkBusy = false; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} if (view === 'start') renderStart(); }
+}
+async function ghRead(){
+  const id = S.gh.gist || await ghFindGist(); if (!id) return null; S.gh.gist = id;
+  const g = await ghFetch('/gists/' + id), file = async f => JSON.parse(f.truncated ? await (await fetch(f.raw_url)).text() : f.content);
+  const st = await file(g.files['golfstats.json']), courses = [];
+  for (const cid of st.courses || []){ const f = g.files['course-' + cid + '.json']; if (f) courses.push(await file(f)); }
+  return {app: st.app, v: st.v, ts: st.ts, state: st.state, courses};
+}
+function ghSheet(msg){
+  const on = S.gh && S.gh.token;
+  openSheet('gh', on ? `<h2>Sicherung in GitHub</h2>
+    <p>${S.gh.last ? 'Zuletzt gesichert: ' + new Date(S.gh.last).toLocaleString('de-DE') : 'Noch keine Sicherung.'}${S.gh.err ? '<br><span style="color:#fca5a5">' + esc(S.gh.err) + '</span>' : ''}</p>
+    <p style="font-size:.8rem;color:var(--mute)">Die App sichert automatisch nach jeder Änderung in einen privaten Gist „${GH_DESC}“ in deinem GitHub-Konto.</p>
+    ${msg ? `<p>${msg}</p>` : ''}
+    <button class="btn go" data-a="ghsync">Jetzt sichern</button>
+    <button class="btn" data-a="ghrestore">Aus GitHub wiederherstellen</button>
+    <div class="row"><button class="btn" data-a="ghoff">Trennen</button><button class="btn" data-a="close">Schließen</button></div>`
+  : `<h2>Sicherung in GitHub</h2>
+    <p style="text-align:left">Einmal einrichten, dann sichert die App automatisch:</p>
+    <p style="text-align:left;font-size:.85rem">1. Öffne <a href="https://github.com/settings/tokens/new?scopes=gist&description=Golf%20Stats" target="_blank" rel="noopener" style="color:var(--go2)">diesen Link zu GitHub</a> und melde dich an.<br>2. Bei „Expiration“ „No expiration“ wählen, das Häkchen „gist“ ist schon gesetzt.<br>3. Unten „Generate token“ tippen und den Schlüssel (beginnt mit ghp_) kopieren.<br>4. Hier einfügen und „Verbinden“ tippen.</p>
+    <input class="field" id="ghTok" placeholder="ghp_…" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:none" />
+    ${msg ? `<p style="color:#fca5a5">${msg}</p>` : ''}
+    <button class="btn go" data-a="ghon">Verbinden</button>
+    <button class="btn" data-a="close">Abbrechen</button>`);
+}
+function fileSheet(msg){
+  openSheet('file', `<h2>Sicherungsdatei</h2><p>Speichert Runden, Statistik, Schläger und geladene Plätze als Datei, z. B. in iCloud Drive.</p>
+    ${msg ? `<p>${msg}</p>` : ''}
+    <button class="btn go" data-a="fexport">Sicherungsdatei speichern</button>
+    <button class="btn" data-a="fimport">Aus Datei wiederherstellen</button>
+    <input type="file" id="fIn" accept="application/json,.json" style="display:none" />
+    <button class="btn" data-a="close">Schließen</button>`);
+  $('fIn').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return;
+    try { const b = JSON.parse(await f.text()); confirmRestore(b, 'Datei'); } catch(err){ fileSheet('<span style="color:#fca5a5">Die Datei konnte nicht gelesen werden.</span>'); } });
+}
+let pendingRestore = null;
+function confirmRestore(b, src){
+  if (!b || b.app !== 'golfstats'){ openSheet('confirm', `<h2>Keine Sicherung gefunden</h2><p>${src === 'GitHub' ? 'In deinem GitHub-Konto liegt noch keine Golf-Stats-Sicherung.' : 'Das ist keine Golf-Stats-Sicherung.'}</p><button class="btn" data-a="close">Schließen</button>`); return; }
+  pendingRestore = b;
+  const rounds = (b.state.history || []).length + (b.state.round ? 1 : 0);
+  openSheet('confirm', `<h2>Wiederherstellen?</h2><p>Sicherung vom ${new Date(b.ts).toLocaleString('de-DE')} aus ${src}: ${rounds} Runde${rounds === 1 ? '' : 'n'}, ${(b.state.clubLog || []).length} gemessene Schläge, ${(b.courses || []).length} geladene Plätze.</p><p>Deine aktuellen Daten auf diesem iPhone werden ersetzt.</p>
+    <button class="btn go" data-a="dorestore">Ja, wiederherstellen</button><button class="btn" data-a="close">Abbrechen</button>`);
+}
+$('ghBtn').addEventListener('click', () => ghSheet());
+$('fileBtn').addEventListener('click', () => fileSheet());
+$('sheet').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const a = b.dataset.a;
+  if (a === 'ghon'){ const t = ($('ghTok').value || '').trim(); if (t.length < 20){ ghSheet('Bitte den kompletten Schlüssel einfügen.'); return; }
+    S.gh = {token: t}; b.textContent = 'Prüfe …';
+    try { await ghFetch('/user'); const id = await ghFindGist(); S.gh.gist = id; save();
+      if (id){ const data = await ghRead(); if (data && data.state){ confirmRestore(data, 'GitHub'); pendingRestore.keepGh = true; return; } }
+      await ghBackup(); ghSheet('Verbunden. Deine Daten sind jetzt in GitHub gesichert.');
+    } catch(err){ S.gh = null; save(); ghSheet(esc(err.message || err)); } }
+  if (a === 'ghsync'){ b.textContent = 'Sichere …'; try { await ghBackup(); ghSheet('Gesichert.'); } catch(err){ ghSheet(''); } }
+  if (a === 'ghrestore'){ b.textContent = 'Lade …'; try { confirmRestore(await ghRead(), 'GitHub'); } catch(err){ ghSheet('<span style="color:#fca5a5">' + esc(err.message || err) + '</span>'); } }
+  if (a === 'ghoff'){ S.gh = null; save(); closeSheet(); renderStart(); }
+  if (a === 'fexport'){
+    const data = JSON.stringify(await buildBackup()), name = 'Golf-Stats-Sicherung-' + new Date().toLocaleDateString('de-DE').replace(/\./g, '-') + '.json';
+    const file = new File([data], name, {type: 'application/json'});
+    try { if (navigator.canShare && navigator.canShare({files: [file]})){ await navigator.share({files: [file], title: 'Golf Stats Sicherung'}); fileSheet('Sicherung erstellt.'); return; } } catch(err){ if (err && err.name === 'AbortError') return; }
+    try { const u = URL.createObjectURL(file), l = document.createElement('a'); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); fileSheet('Sicherung wurde heruntergeladen.'); }
+    catch(err){ fileSheet('<span style="color:#fca5a5">Speichern ist hier nicht möglich.</span>'); } }
+  if (a === 'fimport'){ $('fIn').click(); }
+  if (a === 'dorestore' && pendingRestore){ try { await applyBackup(pendingRestore); pendingRestore = null; if (S.gh && S.gh.token){ S.gh.synced = loadedCourses().map(c => c.id + ':' + (c.v || 1)); save(); }
+      closeSheet(); renderStart(); show('start'); openSheet('confirm', '<h2>Wiederhergestellt</h2><p>Deine Runden, Statistik und Plätze sind wieder da.</p><button class="btn go" data-a="close">Fertig</button>'); }
+    catch(err){ openSheet('confirm', `<h2>Fehler</h2><p>${esc(err.message || err)}</p><button class="btn" data-a="close">Schließen</button>`); } }
+});
+
 /* ---------- Start ---------- */
 (async () => {
   try { (await DB.all('courses')).forEach(c => { if (c && c.id) COURSES[c.id] = c; }); } catch(e){}
   renderStart(); show('start'); if (S.useLoc) locate();
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch(e){}
   window.__test = {processOSM, renderHole, COURSES, DB, xmlToElements, outerRings};
 })();
 }
