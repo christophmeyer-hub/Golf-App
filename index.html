@@ -97,7 +97,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="funBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21L4 4h16z"/></svg></span><span><b>Trichter für Hindernisse</b><small id="funSub"></small></span><span class="km" id="funVal"></span></button>
       <button class="crow tpl" id="ghBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4 4 0 0 1 0 9z"/><path d="M12 12v6M9.5 14.5L12 12l2.5 2.5"/></svg></span><span><b>Sicherung in GitHub</b><small id="ghSub">Nicht eingerichtet</small></span><span class="sw" id="ghSw"></span></button>
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v16</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v17</p>
     </div>
   </section>
 
@@ -505,7 +505,7 @@ function renderStart(){
   $('ghSw').classList.toggle('on', !!(S.gh && S.gh.token));
   $('ghSub').textContent = S.gh && S.gh.token ? (S.gh.err ? 'Fehler: ' + S.gh.err : S.gh.last ? 'Gesichert ' + new Date(S.gh.last).toLocaleString('de-DE', {day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit'}) : 'Verbunden, noch nicht gesichert') : 'Nicht eingerichtet';
   $('funVal').textContent = {schmal: 'Schmal', normal: 'Normal', breit: 'Breit'}[S.funnel] || 'Normal';
-  $('funSub').textContent = {schmal: 'enger Trichter (−30 %)', normal: 'anfangs ±13°, dann flacher', breit: 'weiter Trichter (+40 %)'}[S.funnel] || ''; $('locSw').classList.toggle('on', !!S.useLoc);
+  $('funSub').textContent = 'Empfohlen für ' + ({schmal: 'HCP 0–12', normal: 'HCP 13–28', breit: 'HCP 29–54'}[S.funnel] || 'HCP 13–28'); $('locSw').classList.toggle('on', !!S.useLoc);
   $('locSub').textContent = S.useLoc ? (here ? 'Standort gefunden' : 'Warte auf Standort …') : 'Aus · alphabetische Liste';
   const pin = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20V4l9 4-9 4"/></svg>';
   $('courseList').innerHTML = list.map(({c, d}) => `<button class="crow" data-course="${esc(c.id)}"><span class="ico">${pin}</span><span><b>${esc(c.name)}</b><small>${holeCount(c)} Loch${c.loops.length > 1 ? ' · ' + c.loops.length + ' Schleifen' : ''}${c.place ? ' · ' + esc(c.place) : ''}</small></span>${d != null ? `<span class="km">${fmtKm(d)}</span>` : ''}</button>`).join('') +
@@ -518,7 +518,11 @@ function locate(){
 if (S.useLoc === undefined) S.useLoc = true;
 $('locBtn').addEventListener('click', () => { S.useLoc = !S.useLoc; save(); if (S.useLoc) locate(); else here = null; renderStart(); });
 if (!S.funnel) S.funnel = 'normal';
-$('funBtn').addEventListener('click', () => { S.funnel = {schmal: 'normal', normal: 'breit', breit: 'schmal'}[S.funnel] || 'normal'; save(); renderStart(); });
+const FUNOPT = [['schmal', 'Schmal', 'HCP 0–12', 'Geringe Streuung, enger Trichter'], ['normal', 'Normal', 'HCP 13–28', 'Mittlere Streuung'], ['breit', 'Breit', 'HCP 29–54', 'Große Streuung, weiter Trichter']];
+$('funBtn').addEventListener('click', () => openSheet('fun', `<h2>Trichter für Hindernisse</h2><p>Je besser dein Handicap, desto enger streuen deine Schläge und desto kleiner kann der Trichter sein.</p>
+  ${FUNOPT.map(o => `<button class="crow ${S.funnel === o[0] ? 'resume' : ''}" data-fun="${o[0]}"><span><b>${o[1]} · empfohlen für ${o[2]}</b><small>${o[3]}</small></span></button>`).join('')}
+  <button class="btn" data-a="close">Schließen</button>`));
+$('sheet').addEventListener('click', e => { const b = e.target.closest('[data-fun]'); if (!b) return; S.funnel = b.dataset.fun; save(); closeSheet(); renderStart(); });
 $('askBtn').addEventListener('click', () => { S.askClub = !S.askClub; save(); renderStart(); });
 $('bagBtn').addEventListener('click', () => { sheetReturn = null; bagSheet(); });
 
