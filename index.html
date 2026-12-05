@@ -97,7 +97,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="funBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21L4 4h16z"/></svg></span><span><b>Trichter für Hindernisse</b><small id="funSub"></small></span><span class="km" id="funVal"></span></button>
       <button class="crow tpl" id="ghBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4 4 0 0 1 0 9z"/><path d="M12 12v6M9.5 14.5L12 12l2.5 2.5"/></svg></span><span><b>Sicherung in GitHub</b><small id="ghSub">Nicht eingerichtet</small></span><span class="sw" id="ghSw"></span></button>
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v21</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v22</p>
     </div>
   </section>
 
@@ -1217,7 +1217,7 @@ function drawDistances(){
     let a = Infinity, b = -Infinity, pos = 0, neg = 0, near = null, nd = Infinity, minLat = Infinity;
     pts.forEach(p => { const q = nearest(p[0], p[1]); if (!q || q.s < 15 * sc || q.s > reach) return;
       if (Math.abs((p[0] - q.x) * q.ny - (p[1] - q.y) * q.nx) > Math.max(6 * sc, step * 3 + 2)) return;
-      const lat = (p[0] - q.x) * q.nx + (p[1] - q.y) * q.ny; if (Math.abs(lat) > wM(q.s / sc) * sc) return;
+      const lat = (p[0] - q.x) * q.nx + (p[1] - q.y) * q.ny; if (Math.abs(lat) > (wM(q.s / sc) + 2) * sc) return;
       const dO = Math.hypot(p[0] - O.x, p[1] - O.y); a = Math.min(a, dO); b = Math.max(b, dO); if (lat > 0) pos++; else neg++; minLat = Math.min(minLat, Math.abs(lat));
       if (dO < nd){ nd = dO; near = p; } });
     if (near) hz.push({type, a, b, cross: (pos && neg) || minLat < 2 * sc, side: pos >= neg ? 'rechts' : 'links', near});
@@ -1234,7 +1234,7 @@ function drawDistances(){
   if (T){ out += `<g transform="translate(${T.x.toFixed(1)},${T.y.toFixed(1)}) scale(${ZK.toFixed(3)})" pointer-events="none"><circle r="9" fill="none" stroke="#facc15" stroke-width="2"/><circle r="2.5" fill="#facc15"/><path d="M-14 0h4M10 0h4M0 -14v4M0 10v4" stroke="#facc15" stroke-width="2"/></g>`;
     out += tagText(T.x, T.y + 24 * ZK, `Target ${m(Math.hypot(T.x - O.x, T.y - O.y))}`, '#713f12', '#fde68a'); }
   const nx = -dy, ny = dx;
-  if (T) show.forEach(z => { const bg = z.type === 'Wasser' ? '#0c4a6e' : '#a1834a', fg = z.type === 'Wasser' ? '#e0f2fe' : '#fff7e0';
+  show.forEach(z => { const bg = z.type === 'Wasser' ? '#0c4a6e' : '#a1834a', fg = z.type === 'Wasser' ? '#e0f2fe' : '#fff7e0';
     const ox = z.near[0] - O.x, oy = z.near[1] - O.y, ol = Math.hypot(ox, oy) || 1;
     out += tagText(z.near[0] - oy / ol * 14 * ZK * (z.side === 'rechts' ? -1 : 1), z.near[1] + ox / ol * 14 * ZK * (z.side === 'rechts' ? -1 : 1), m(z.a) === m(z.b) ? String(m(z.a)) : `${m(z.a)}–${m(z.b)}`, bg, fg); });
   if (front != null && front > 0){ const F = at(front), B = at(back);
@@ -1254,6 +1254,7 @@ function drawDistances(){
     html += before.length ? before.map(hzTile).join('') : `<div class="dh-t">Frei bis zum Target</div>`;
   } else {
     html += `<div class="dl gr"><span>Grün Ende</span><b>${bk ?? '–'}<em>m</em></b></div><div class="dl mid"><span>Grün Mitte</span><b>${pin}<em>m</em></b><small>Target</small></div><div class="dl gr"><span>Grün Anfang</span><b>${fr ?? '–'}<em>m</em></b></div>`;
+    const hzs = show.slice().sort((x, y) => y.a - x.a); html += hzs.length ? hzs.map(hzTile).join('') : `<div class="dh-t">Frei bis zum Grün</div>`;
   }
   const tip = clubFor(T ? m(Math.hypot(T.x - O.x, T.y - O.y)) : pin); if (tip && pin > 30) html += `<div class="dl tp"><span>Caddie-Tipp</span><b>${esc(tip.c)}</b></div>`;
   strip.innerHTML = html; setSide(true);
