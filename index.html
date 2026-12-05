@@ -39,7 +39,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
   #start{background:#0b1220 url(bg.jpg) center top/cover no-repeat;overflow-y:auto}
   #start::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,12,28,.05) 0%,rgba(8,12,28,.18) 38%,rgba(8,14,24,.8) 62%,rgba(8,14,24,.95) 100%);pointer-events:none}
   #start>*{position:relative}
-  .hero{padding-top:6px;margin-bottom:auto}
+  .hero{padding-top:6px;margin-bottom:auto;min-height:28vh}
   .hero h1{font-size:2.3rem;font-weight:900;letter-spacing:-.03em;line-height:1.02;text-shadow:0 4px 20px rgba(0,0,0,.5)}
   .hero p{font-size:1rem;color:#e2e8f0;margin-top:6px;text-shadow:0 2px 10px rgba(0,0,0,.6)}
   .sect{display:flex;flex-direction:column;gap:10px;margin-top:18px}
@@ -61,27 +61,37 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
   .note{font-size:.78rem;color:var(--mute);line-height:1.45}
   .note.err{color:#fca5a5}
   .linkbtn{font-size:.75rem;font-weight:800;color:var(--go2);padding:4px 0}
+  .block{margin-top:16px;padding:14px;border-radius:22px;background:rgba(8,14,24,.62);border:1px solid var(--line);display:flex;flex-direction:column;gap:9px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+  .block h3{font-size:1.05rem;font-weight:900;letter-spacing:-.01em}
+  .sect0{display:flex;flex-direction:column;gap:8px}.sect0:empty{display:none}
+  .sw{margin-left:auto;width:46px;height:28px;border-radius:999px;background:#334155;position:relative;flex:none;transition:background .2s}
+  .sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#e2e8f0;transition:transform .2s}
+  .sw.on{background:var(--go)}.sw.on::after{transform:translateX(18px)}
   </style>
   <section class="screen on pad" id="start" aria-label="Platzwahl">
     <div class="hero">
       <h1>Guten Morgen.</h1>
       <p>Wo spielst du heute?</p>
     </div>
-    <div class="sect" id="resumeBox"></div>
-    <div class="sect">
-      <div class="lbl-row"><span class="lbl" id="courseLbl">Deine Plätze</span><button class="linkbtn" id="locBtn">Nach Entfernung</button></div>
+    <div class="block">
+      <h3>Runde starten</h3>
+      <div class="sect0" id="resumeBox"></div>
+      <span class="lbl" id="courseLbl">Deine Plätze</span>
       <div id="courseList" style="display:flex;flex-direction:column;gap:8px"></div>
-    </div>
-    <button class="crow tpl" id="bagBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21l5-18M10 21l4-14M15 21l3-10"/></svg></span><span><b>Meine Schläger</b><small id="bagSub"></small></span></button>
-    <div class="sect">
-      <span class="lbl">Neuen Platz laden</span>
+      <span class="lbl" style="margin-top:6px">Neuen Platz laden</span>
       <form class="search" id="searchForm" autocomplete="off">
-        <input class="field" id="searchIn" type="search" enterkeyhint="search" placeholder="Name des Golfplatzes" maxlength="60" />
+        <input class="field" id="searchIn" type="search" enterkeyhint="search" placeholder="Platzname oder Ort" maxlength="60" />
         <button class="sbtn" type="submit">Suchen</button>
       </form>
       <div id="searchOut" style="display:flex;flex-direction:column;gap:8px"></div>
     </div>
-    <p class="note" id="ver" style="text-align:center;margin-top:18px;opacity:.7">Version 5.12.2026 · v7</p>
+    <div class="block">
+      <h3>Einstellungen</h3>
+      <button class="crow tpl" id="bagBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21l5-18M10 21l4-14M15 21l3-10"/></svg></span><span><b>Meine Schläger</b><small id="bagSub"></small></span></button>
+      <button class="crow tpl" id="askBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9a3 3 0 1 1 4 2.8c-.6.3-1 .9-1 1.6V14M12 18h.01"/></svg></span><span><b>Schläger abfragen</b><small>Nach jedem Schlag fragen</small></span><span class="sw" id="askSw"></span></button>
+      <button class="crow tpl" id="locBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg></span><span><b>Plätze nach Entfernung</b><small id="locSub">Braucht deinen Standort</small></span><span class="sw" id="locSw"></span></button>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v10</p>
+    </div>
   </section>
 
   <style>
@@ -185,12 +195,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
   #courseSvg{position:absolute;inset:0;width:100%;height:100%;display:block}
   .banner{height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
   .banner b{display:block;font-size:1.6rem;font-weight:900;letter-spacing:-.03em;line-height:1}
-  .banner span{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:5px 12px;font-size:.82rem;font-weight:700;border-radius:999px;background:var(--card)}
+  .banner span{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:5px 12px;font-size:.8rem;font-weight:700;border-radius:14px;background:var(--card);max-width:100%;line-height:1.3}
   .banner span:empty{display:none}
   .banner span strong{font-weight:900;color:#fff}
   .banner i{width:9px;height:9px;border-radius:50%;display:inline-block}
   .banner.pop b{animation:pop 1.7s cubic-bezier(.2,1,.3,1) forwards}
-  @keyframes pop{0%{font-size:2.8rem;transform:scale(1.5);opacity:0}14%{font-size:2.8rem;transform:scale(1);opacity:1}62%{font-size:2.8rem}100%{font-size:1.6rem}}
+  @keyframes pop{0%{font-size:2.6rem;transform:scale(1.5);opacity:0}14%{font-size:2.6rem;transform:scale(1);opacity:1}62%{font-size:2.6rem}100%{font-size:1.6rem}}
   .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:20}
   .flash.go{animation:flash .6s ease-out}
   @keyframes flash{0%{opacity:0}6%{opacity:1}18%{opacity:1}100%{opacity:0}}
@@ -202,8 +212,20 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
   .tool.ob{color:#fca5a5}.tool.in{color:var(--go2)}
   .landing{animation:land .45s cubic-bezier(.2,1.5,.4,1)}
   @keyframes land{0%{transform:scale(0)}100%{transform:scale(1)}}
-  .dstrip{display:flex;flex-direction:column;gap:6px;padding:2px 10px 10px}
-  .dstrip:empty{display:none}
+  .play-mid{flex:1;display:flex;min-height:0}
+  .play-mid .course{flex:1;min-width:0}
+  .dside{width:118px;flex:none;display:none;flex-direction:column;gap:6px;padding:8px 8px 8px 6px;background:#0f172a;border-left:1px solid var(--line);overflow-y:auto}
+  .dside.on{display:flex}
+  .dl{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 4px 7px;border-radius:14px;background:var(--card);border:1px solid var(--line);text-align:center}
+  .dl span{font-size:.66rem;font-weight:800;color:var(--mute);line-height:1.15}
+  .dl b{font-size:1.55rem;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .dl b em{font-style:normal;font-size:.7rem;color:var(--mute);margin-left:2px}
+  .dl small{font-size:.68rem;font-weight:800;color:var(--mute)}
+  .dl.gr{background:rgba(34,197,94,.12);border-color:rgba(74,222,128,.3)}.dl.gr b{color:#dcfce7}
+  .dl.mid{background:rgba(34,197,94,.3);border-color:var(--go2);padding:9px 4px}.dl.mid b{font-size:2.1rem;color:#fff}.dl.mid span{color:#bbf7d0}
+  .dl.wa{background:rgba(14,116,144,.28);border-color:rgba(56,189,248,.45)}.dl.wa b{color:#e0f2fe;font-size:1.3rem}
+  .dl.bu{background:rgba(161,131,74,.28);border-color:rgba(243,229,171,.4)}.dl.bu b{color:#fff7e0;font-size:1.3rem}
+  .dl.tp{background:rgba(250,204,21,.12);border-color:rgba(250,204,21,.35);margin-top:auto}.dl.tp b{font-size:.95rem;color:#fde68a}
   .drow{display:grid;gap:6px}
   .drow.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
   .drow.h{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
@@ -220,7 +242,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
   .dg b{font-size:1rem;color:var(--ink);font-weight:900}
   .dg.pin{background:rgba(34,197,94,.18)}.dg.pin b{color:#bbf7d0}
   .dg.tip{background:rgba(250,204,21,.16)}.dg.tip b{color:#fde68a;font-size:.85rem}
-  .tool.gps{color:#7dd3fc}
+  .tool.ball{flex:2;background:var(--go);color:#052e16;border-color:var(--go2);font-size:.85rem}
+  .tool.ball.off{display:none}
+  .shotlen{display:flex;align-items:baseline;justify-content:center;gap:6px;line-height:1}
+  .shotlen b{font-size:3.6rem;font-weight:900;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .shotlen span{font-size:1.2rem;font-weight:800;color:var(--mute)}
   .clubs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   .club{min-height:52px;border-radius:14px;background:var(--card);border:2px solid var(--line);font-weight:900;font-size:.95rem}
   .club.sug{border-color:#facc15}
@@ -236,8 +262,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
         <div style="width:44px"></div>
       </div>
       <div class="banner" id="banner"><b id="bannerBig">Schlag 1</b><span id="bannerSub"></span></div>
-      <div class="dstrip" id="dstrip"></div>
     </div>
+    <div class="play-mid">
     <div class="course" id="course">
       <svg id="courseSvg" viewBox="0 36 400 590" preserveAspectRatio="xMidYMid meet" aria-label="Golfbahn: tippe, wo der Ball liegt">
         <g id="art"></g>
@@ -249,10 +275,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="zreset" id="zreset" aria-label="Zoom zurücksetzen">1×</button>
       <div class="zhint" id="zhint">Mit zwei Fingern zoomen</div>
     </div>
+      <aside class="dside" id="dstrip" aria-label="Entfernungen"></aside>
+    </div>
     <div class="flash" id="flash"></div>
     <div class="tools">
       <button class="tool" id="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Zurück</button>
-      <button class="tool gps" id="gpsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg><span id="gpsLbl">Hier (GPS)</span></button>
+      <button class="tool ball" id="gpsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg><span id="gpsLbl">Ich bin am Ball</span></button>
       <button class="tool ob" id="ob"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>Aus (OB)</button>
       <button class="tool in" id="holed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 20V4l9 4-9 4"/><ellipse cx="12" cy="20" rx="7" ry="1.6"/></svg>Eingelocht</button>
     </div>
@@ -449,8 +477,9 @@ function renderStart(){
   const list = Object.values(COURSES).map(c => ({c, d: here && c.lat ? km(here, c) : null}));
   list.sort((a, b) => a.d != null && b.d != null ? a.d - b.d : a.c.name.localeCompare(b.c.name, 'de'));
   $('bagSub').textContent = `${S.bag.length} im Bag` + (clubAvg().length ? ' · Weiten aus ' + S.clubLog.length + ' Schlägen' : '');
-  $('courseLbl').textContent = here ? 'Deine Plätze · nach Entfernung' : 'Deine Plätze';
-  $('locBtn').style.display = here ? 'none' : '';
+  $('courseLbl').textContent = here ? 'Deine Plätze · nach Entfernung' : 'Deine Plätze · alphabetisch';
+  $('askSw').classList.toggle('on', !!S.askClub); $('locSw').classList.toggle('on', !!S.useLoc);
+  $('locSub').textContent = S.useLoc ? (here ? 'Standort gefunden' : 'Warte auf Standort …') : 'Aus · alphabetische Liste';
   const pin = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20V4l9 4-9 4"/></svg>';
   $('courseList').innerHTML = list.map(({c, d}) => `<button class="crow" data-course="${esc(c.id)}"><span class="ico">${pin}</span><span><b>${esc(c.name)}</b><small>${holeCount(c)} Loch${c.loops.length > 1 ? ' · ' + c.loops.length + ' Schleifen' : ''}${c.place ? ' · ' + esc(c.place) : ''}</small></span>${d != null ? `<span class="km">${fmtKm(d)}</span>` : ''}</button>`).join('') +
     `<button class="crow tpl" data-course="tpl"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 4v16M15 4v16"/></svg></span><span><b>Eigene Bahnen</b><small>Vorlagen für Par 3, 4 und 5</small></span></button>`;
@@ -459,7 +488,9 @@ function locate(){
   if (!navigator.geolocation) return;
   try { navigator.geolocation.getCurrentPosition(p => { here = {lat: p.coords.latitude, lon: p.coords.longitude}; if (view === 'start') renderStart(); }, () => {}, {timeout: 8000, maximumAge: 600000}); } catch(e){}
 }
-$('locBtn').addEventListener('click', locate);
+if (S.useLoc === undefined) S.useLoc = true;
+$('locBtn').addEventListener('click', () => { S.useLoc = !S.useLoc; save(); if (S.useLoc) locate(); else here = null; renderStart(); });
+$('askBtn').addEventListener('click', () => { S.askClub = !S.askClub; save(); renderStart(); });
 $('bagBtn').addEventListener('click', () => { sheetReturn = null; bagSheet(); });
 
 $('courseList').addEventListener('click', e => { const b = e.target.closest('[data-course]'); if (b) pickCourse(b.dataset.course); });
@@ -495,9 +526,9 @@ function renderLoops(){
   $('loop2').innerHTML = c.loops.map((l, i) => chip(l, i, sel2)).join('') + `<button class="chip ${sel2 === -1 ? 'on' : ''}" data-i="-1">–<small>nur 9</small></button>`;
   const seq = loopSeq();
   const par = seq.reduce((a, id) => a + parFor(pickId, id, c.holes[id].par), 0);
-  const est = seq.some(id => c.holes[id].parEst);
+  const est = seq.some(id => c.holes[id].parEst), miss = seq.filter(id => c.holes[id].missing);
   $('loopSum').innerHTML = `<div><b>${seq.length} Loch</b><small>${sel2 >= 0 ? esc(c.loops[sel1].label) + ' + ' + esc(c.loops[sel2].label) : esc(c.loops[sel1].label)}</small></div><div style="text-align:right"><b>Par ${par}</b><small>${est ? 'teils geschätzt' : 'laut Kartendaten'}</small></div>`;
-  $('loopNote').textContent = est ? 'Bei manchen Löchern fehlt das Par in den Kartendaten und wurde aus der Länge geschätzt. Auf der Bahn kannst du es durch Tippen auf die Lochanzeige korrigieren.' : '';
+  $('loopNote').textContent = (miss.length ? `Loch ${miss.map(id => c.holes[id].label).join(', ')} fehlt in den Kartendaten und wird mit einer Vorlage gespielt. ` : '') + (est ? 'Wo das Par fehlt, ist es geschätzt. Auf der Bahn kannst du es durch Tippen auf die Lochanzeige korrigieren.' : '');
   $('loopSub').textContent = c.loops.length > 1 ? 'Welche Schleifen spielst du?' : 'Wie viele Löcher spielst du?';
 }
 const loopSeq = () => { const c = COURSES[pickId]; return c.loops[sel1].holes.concat(sel2 >= 0 ? c.loops[sel2].holes : []); };
@@ -511,31 +542,68 @@ $('startRound').addEventListener('click', () => {
 });
 
 /* ---------- Platzsuche OpenStreetMap ---------- */
-const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 async function overpass(q, ms){
   let last;
   for (const url of OVERPASS){
-    const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms || 90000);
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms || 30000);
     try { const r = await fetch(url, {method:'POST', body:'data=' + encodeURIComponent(q), headers:{'Content-Type':'application/x-www-form-urlencoded'}, signal: ac.signal});
-      clearTimeout(t); if (r.ok) return await r.json(); last = new Error('Server antwortet mit ' + r.status);
-    } catch(e){ clearTimeout(t); last = e; }
+      const txt = await r.text(); clearTimeout(t);
+      if (r.ok){ try { const j = JSON.parse(txt); if (j && j.elements) return j; } catch(e){} last = new Error('Kartenserver meldet einen Fehler'); }
+      else last = new Error('Kartenserver ausgelastet (' + r.status + ')');
+    } catch(e){ clearTimeout(t); last = e.name === 'AbortError' ? new Error('Kartenserver antwortet nicht') : e; }
   }
   throw last || new Error('keine Verbindung');
 }
+async function osmXml(url){
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 90000);
+  try { const r = await fetch(url, {signal: ac.signal}); const txt = await r.text(); clearTimeout(t);
+    if (!r.ok) throw new Error(r.status === 400 ? 'Der Platz ist zu groß für den Ersatzweg' : 'OpenStreetMap-Server meldet ' + r.status);
+    return new DOMParser().parseFromString(txt, 'application/xml');
+  } catch(e){ clearTimeout(t); throw e.name === 'AbortError' ? new Error('OpenStreetMap-Server antwortet nicht') : e; }
+}
+function xmlToElements(doc){
+  const nodes = {}, ways = {}, els = [];
+  const tags = el => { const t = {}; for (const x of el.children) if (x.tagName === 'tag') t[x.getAttribute('k')] = x.getAttribute('v'); return t; };
+  for (const n of doc.getElementsByTagName('node')) nodes[n.getAttribute('id')] = {lat: +n.getAttribute('lat'), lon: +n.getAttribute('lon')};
+  for (const w of doc.getElementsByTagName('way')){ const g = []; for (const x of w.children) if (x.tagName === 'nd' && nodes[x.getAttribute('ref')]) g.push(nodes[x.getAttribute('ref')]); ways[w.getAttribute('id')] = g; els.push({type:'way', id: +w.getAttribute('id'), tags: tags(w), geometry: g}); }
+  for (const r of doc.getElementsByTagName('relation')){ const mem = []; for (const x of r.children) if (x.tagName === 'member' && x.getAttribute('type') === 'way' && ways[x.getAttribute('ref')]) mem.push({role: x.getAttribute('role'), geometry: ways[x.getAttribute('ref')]}); els.push({type:'relation', id: +r.getAttribute('id'), tags: tags(r), members: mem}); }
+  for (const n of doc.getElementsByTagName('node')){ const t = tags(n); if (Object.keys(t).length) els.push({type:'node', id: +n.getAttribute('id'), lat: +n.getAttribute('lat'), lon: +n.getAttribute('lon'), tags: t}); }
+  return els;
+}
+function joinRings(segs){
+  const same = (a, b) => Math.abs(a.lat - b.lat) < 1e-7 && Math.abs(a.lon - b.lon) < 1e-7, pool = segs.filter(x => x && x.length > 1).map(x => x.slice()), out = [];
+  while (pool.length){ let cur = pool.shift(), ch = true;
+    while (ch && !same(cur[0], cur[cur.length - 1])){ ch = false;
+      for (let i = 0; i < pool.length; i++){ const g = pool[i], e = cur[cur.length - 1];
+        if (same(e, g[0])) cur = cur.concat(g.slice(1)); else if (same(e, g[g.length - 1])) cur = cur.concat(g.slice(0, -1).reverse());
+        else if (same(cur[0], g[g.length - 1])) cur = g.concat(cur.slice(1)); else if (same(cur[0], g[0])) cur = g.slice().reverse().concat(cur.slice(1)); else continue;
+        pool.splice(i, 1); ch = true; break; } }
+    out.push(cur); }
+  return out;
+}
+const outerRings = e => e.type === 'way' ? [e.geometry] : joinRings((e.members || []).filter(m => m.geometry && m.role !== 'inner').map(m => m.geometry));
 let results = [];
+const pause = ms => new Promise(r => setTimeout(r, ms));
+async function nominatim(q){
+  const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=15&accept-language=de&q=' + encodeURIComponent(q));
+  if (!r.ok) throw new Error('Suchdienst meldet ' + r.status); return r.json();
+}
 $('searchForm').addEventListener('submit', async e => {
   e.preventDefault();
   const q = $('searchIn').value.trim(), out = $('searchOut');
   if (q.length < 3){ out.innerHTML = '<p class="note err">Gib mindestens 3 Buchstaben ein.</p>'; return; }
-  $('searchIn').blur();
-  out.innerHTML = '<p class="note">Suche in OpenStreetMap …</p>';
-  const rx = q.replace(/[.*+?^${}()|[\]\\"]/g, '\\$&');
+  $('searchIn').blur(); out.innerHTML = '<p class="note">Suche in OpenStreetMap …</p>';
+  const found = new Map();
+  const add = list => list.filter(x => x.category === 'leisure' && x.type === 'golf_course').forEach(x => { const k = x.osm_type + x.osm_id; if (!found.has(k)) found.set(k, {type: x.osm_type, id: +x.osm_id, name: x.name || x.display_name.split(',')[0], place: x.display_name.split(',').slice(1, 3).join(',').trim(), lat: +x.lat, lon: +x.lon}); });
   try {
-    const j = await overpass(`[out:json][timeout:25];nwr["leisure"="golf_course"]["name"~"${rx}",i];out center tags 20;`, 40000);
-    results = j.elements.map(e => ({type: e.type, id: e.id, name: e.tags.name, place: e.tags['addr:city'] || e.tags['addr:place'] || '', lat: e.center ? e.center.lat : e.lat, lon: e.center ? e.center.lon : e.lon}));
+    add(await nominatim(q)); await pause(1100);
+    add(await nominatim('Golfplatz in ' + q));
+    if (!found.size){ await pause(1100); add(await nominatim('Golfclub ' + q)); }
+    results = [...found.values()];
     if (here) results.sort((a, b) => km(here, a) - km(here, b));
     out.innerHTML = results.length ? results.map((r, i) => `<button class="crow" data-r="${i}"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 10l6 6 6-6M5 20h14"/></svg></span><span><b>${esc(r.name)}</b><small>${r.place ? esc(r.place) + ' · ' : ''}Tippen zum Laden</small></span>${here && r.lat ? `<span class="km">${fmtKm(km(here, r))}</span>` : ''}</button>`).join('')
-      : '<p class="note">Kein Golfplatz mit diesem Namen gefunden. Versuch einen Teil des Namens, z. B. nur den Ort.</p>';
+      : '<p class="note">Kein Golfplatz gefunden. Versuch den Ort, in dem der Platz liegt, oder einen Teil des Namens.</p>';
   } catch(err){
     out.innerHTML = `<p class="note err">Die Suche hat nicht geklappt (${esc(err.message || err)}). Prüfe die Internetverbindung. In der Vorschau im Chat ist das Laden aus dem Internet gesperrt, es funktioniert nur in der App auf dem iPhone.</p>`;
   }
@@ -543,19 +611,32 @@ $('searchForm').addEventListener('submit', async e => {
 $('searchOut').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) loadCourse(results[+b.dataset.r]); });
 
 async function loadCourse(r){
-  const step = (t, p) => { const s = $('lstep'); if (s){ s.textContent = t; $('lprog').style.width = p + '%'; } };
+  const step = (t, p) => { const s2 = $('lstep'); if (s2){ s2.textContent = t; $('lprog').style.width = p + '%'; } };
   openSheet('load', `<h2>${esc(r.name)}</h2><p id="lstep">Lade Platzgrenze …</p><div class="prog"><i id="lprog"></i></div>`);
   try {
-    const a = await overpass(`[out:json][timeout:60];${r.type}(${r.id});out geom;`, 60000);
-    const rings = [];
-    a.elements.forEach(e => { if (e.geometry) rings.push(e.geometry); (e.members || []).forEach(m => { if (m.geometry && m.role !== 'inner') rings.push(m.geometry); }); });
-    if (!rings.length) throw new Error('Keine Platzgrenze gefunden.');
-    const pts = rings.flat(), d = 0.0015;
-    const bb = [Math.min(...pts.map(p => p.lat)) - d, Math.min(...pts.map(p => p.lon)) - d, Math.max(...pts.map(p => p.lat)) + d, Math.max(...pts.map(p => p.lon)) + d].map(v => v.toFixed(6)).join(',');
-    step('Lade Bahnen, Grüns, Bunker und Wasser …', 30);
-    const b = await overpass(`[out:json][timeout:90];(nwr["golf"](${bb});nwr["natural"~"^(water|wood|scrub|tree|tree_row)$"](${bb});nwr["landuse"="forest"](${bb}););out geom;`, 120000);
-    step('Verarbeite die Löcher …', 75);
-    const c = processOSM({id: r.type[0] + r.id, name: r.name, place: r.place}, rings, b.elements);
+    let rings, els;
+    try {
+      const a = await overpass(`[out:json][timeout:40];${r.type}(${r.id});out geom;`, 30000);
+      const main = a.elements.find(e => e.type === r.type && e.id === r.id) || a.elements[0];
+      rings = main ? outerRings(main) : []; if (!rings.length) throw new Error('Keine Platzgrenze');
+      const pts = rings.flat(), d = 0.0015;
+      const bb = [Math.min(...pts.map(p => p.lat)) - d, Math.min(...pts.map(p => p.lon)) - d, Math.max(...pts.map(p => p.lat)) + d, Math.max(...pts.map(p => p.lon)) + d].map(v => v.toFixed(6)).join(',');
+      step('Lade Bahnen, Grüns, Bunker und Wasser …', 30);
+      const b = await overpass(`[out:json][timeout:90];(nwr["golf"](${bb});nwr["natural"~"^(water|wood|scrub|tree|tree_row)$"](${bb});nwr["landuse"="forest"](${bb}););out geom;`, 60000);
+      els = b.elements;
+    } catch(e1){
+      if (r.type === 'node') throw new Error('Für diesen Platz ist in OpenStreetMap keine Fläche eingezeichnet.');
+      step('Kartenserver ausgelastet – nehme den OpenStreetMap-Hauptserver …', 25);
+      const full = xmlToElements(await osmXml(`https://api.openstreetmap.org/api/0.6/${r.type}/${r.id}/full`));
+      const main = full.find(e => e.type === r.type && e.id === r.id); rings = main ? outerRings(main) : [];
+      if (!rings.length) throw new Error('Keine Platzgrenze gefunden.');
+      const pts = rings.flat(), d = 0.0015, s0 = Math.min(...pts.map(p => p.lat)) - d, w0 = Math.min(...pts.map(p => p.lon)) - d, n0 = Math.max(...pts.map(p => p.lat)) + d, e0 = Math.max(...pts.map(p => p.lon)) + d;
+      step('Lade Bahnen, Grüns, Bunker und Wasser …', 45);
+      els = xmlToElements(await osmXml(`https://api.openstreetmap.org/api/0.6/map?bbox=${w0.toFixed(6)},${s0.toFixed(6)},${e0.toFixed(6)},${n0.toFixed(6)}`));
+    }
+    step('Verarbeite die Löcher …', 80);
+    await pause(30);
+    const c = processOSM({id: r.type[0] + r.id, name: r.name, place: r.place}, rings, els);
     COURSES[c.id] = c; await DB.put('courses', c.id, c);
     step('Fertig', 100);
     setTimeout(() => { $('searchOut').innerHTML = ''; $('searchIn').value = ''; renderStart(); doPick(c.id); }, 400);
@@ -581,7 +662,7 @@ function processOSM(meta, rings, els){
     let geoms = [];
     if (e.type === 'node') geoms = [[P(e)]];
     else if (e.type === 'way' && e.geometry) geoms = [e.geometry.map(P)];
-    else if (e.type === 'relation') geoms = (e.members || []).filter(m => m.geometry && m.role !== 'inner').map(m => m.geometry.map(P));
+    else if (e.type === 'relation') geoms = outerRings(e).map(r => r.map(P));
     for (const gm of geoms){
       if (g === 'hole' && gm.length > 1) holesRaw.push({t, line: gm});
       else if (['fairway','green','bunker','tee','rough'].includes(g)) feats.push([g, gm]);
@@ -606,13 +687,19 @@ function processOSM(meta, rings, els){
   });
   const letter = hs.filter(h => /^[A-Z]\d/.test(h.label)).length >= hs.length * 0.7;
   const num = h => parseInt(h.label.replace(/\D/g, ''), 10) || 0;
+  const missing = [];
+  const fill = (list, mk) => { const have = new Set(list.map(num)); if (list.length >= 5) for (let k = 1; k <= 9; k++) if (!have.has(k)){ const lab = mk(k); missing.push({id: lab, label: lab, par: 4, parEst: true, missing: true}); list.push(missing[missing.length - 1]); } return list.sort((a, b) => num(a) - num(b)); };
   let loops = [];
   if (letter){
     const by = {}; hs.forEach(h => { const k = /^[A-Z]/.test(h.label) ? h.label[0] : '?'; (by[k] = by[k] || []).push(h); });
-    loops = Object.keys(by).sort().map(k => ({key: k, label: k, holes: by[k].sort((a, b) => num(a) - num(b)).map(h => h.id)}));
+    loops = Object.keys(by).sort().map(k => ({key: k, label: k, holes: fill(by[k], n => k + n).map(h => h.id)}));
   } else {
-    const sorted = hs.slice().sort((a, b) => num(a) - num(b));
-    for (let i = 0; i < sorted.length; i += 9){ const ch = sorted.slice(i, i + 9); loops.push({key: 'L' + i, label: `${ch[0].label}–${ch[ch.length-1].label}`, holes: ch.map(h => h.id)}); }
+    const by = {}; hs.forEach(h => { const g = Math.max(1, Math.ceil(num(h) / 9)); (by[g] = by[g] || []).push(h); });
+    loops = Object.keys(by).map(Number).sort((a, b) => a - b).map(g => { const base = (g - 1) * 9;
+      const list = by[g].map(h => Object.assign(h, {_n: num(h) - base})); const have = new Set(list.map(h => h._n));
+      if (list.length >= 5) for (let k = 1; k <= 9; k++) if (!have.has(k)){ const lab = String(base + k); const ph = {id: lab, label: lab, par: 4, parEst: true, missing: true, _n: k}; missing.push(ph); list.push(ph); }
+      list.sort((a, b) => a._n - b._n);
+      return {key: 'L' + g, label: `${base + 1}–${base + 9}`, holes: list.map(h => h.id)}; });
   }
   // Je Loch: drehen, Zonen bilden
   const dp = (pts, eps) => { if (pts.length < 4) return pts; const a = pts[0], b = pts[pts.length - 1]; let dm = 0, ix = 0;
@@ -666,7 +753,8 @@ function processOSM(meta, rings, els){
     const tp = T(tee), pp = T(end);
     holes[h.id] = {id: h.id, label: h.label, par: h.par, parEst: h.parEst, est, scale: s, geo: {la: lat0, lo: lon0, tx: tee[0], ty: tee[1], fx, fy, s, cx, ty0: teeY}, tee: [Math.round(tp[0]), Math.round(tp[1])], pin: [Math.round(pp[0]), Math.round(pp[1])], b: pathD(course.map(T)), z, items: items.map(ri), bnd: rnd(course.map(T))};
   }
-  return {id: meta.id, name: meta.name, place: meta.place, lat: lat0, lon: lon0, loops, holes, v: 2};
+  missing.forEach(m => { if (!holes[m.id]) holes[m.id] = {id: m.id, label: m.label, par: m.par, parEst: true, missing: true}; });
+  return {id: meta.id, name: meta.name, place: meta.place, lat: lat0, lon: lon0, loops, holes, v: 3};
 }
 
 /* ---------- Bahn zeichnen (für neu geladene Plätze) ---------- */
@@ -755,8 +843,8 @@ function getFix(fresh){
       () => { fixBusy = null; res(null); }, {enableHighAccuracy: true, timeout: 12000, maximumAge: fresh ? 0 : 4000}); } catch(e){ fixBusy = null; res(null); }
   }));
 }
-const holeScale = i => { const d = hdef(i); return d ? (d.geo ? d.geo.s : d.scale) : null; };
-const teeOf = i => { const d = hdef(i); if (d) return {x: d.tee[0], y: d.tee[1]}; const h = S.round.holes[i]; return HOLES[h ? h.par : 4].tee; };
+const holeScale = i => { const d = hdef(i); return d && !d.missing ? (d.geo ? d.geo.s : d.scale) : null; };
+const teeOf = i => { const d = hdef(i); if (d && !d.missing) return {x: d.tee[0], y: d.tee[1]}; const h = S.round.holes[i]; return HOLES[h ? h.par : 4].tee; };
 function shotDist(i, k){
   const h = S.round.holes[i], s = h && h.shots[k]; if (!s || s.lie === 'Aus (OB)') return null;
   let o = null; for (let j = k - 1; j >= 0; j--) if (h.shots[j].lie !== 'Aus (OB)'){ o = h.shots[j]; break; }
@@ -820,7 +908,7 @@ function startCourseHole(i){
 let CUR = null;
 async function buildDef(){
   const h = hdef(idx);
-  if (!h){ const t = HOLES[H().par]; CUR = {tee: t.tee, pin: t.pin, art: t.art}; return; }
+  if (!h || h.missing){ const t = HOLES[H().par] || HOLES[4]; CUR = {tee: t.tee, pin: t.pin, art: t.art}; return; }
   const tee = {x: h.tee[0], y: h.tee[1]}, pin = {x: h.pin[0], y: h.pin[1]};
   CUR = {tee, pin, art: `<image id="holeImg" x="0" y="0" width="400" height="720" preserveAspectRatio="none"/>` +
     `<path data-course d="${h.b}" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 4" opacity=".5" pointer-events="none"/>` + h.z + teeBox(tee.x, tee.y) + flag(pin.x, pin.y)};
@@ -828,21 +916,22 @@ async function buildDef(){
 const def = () => CUR;
 async function enterPlay(flash){
   await buildDef();
-  VB = Object.assign({}, BASE); ZK = 1; $('courseSvg').setAttribute('viewBox', '0 36 400 590'); $('zreset').classList.remove('on');
+  BASE = {x: 0, y: 36, w: 400, h: 590}; VB = Object.assign({}, BASE); ZK = 1; $('courseSvg').setAttribute('viewBox', '0 36 400 590'); $('zreset').classList.remove('on');
   $('art').innerHTML = CUR.art;
   $('holeTag').innerHTML = `Loch ${esc(label(idx))}<em>Par ${H().par}</em>`;
-  show('play'); drawShots(); banner(true);
+  show('play'); drawShots(); banner(true); fitBase();
   const zh = $('zhint'); if ((S.zHints = (S.zHints || 0)) < 4){ S.zHints++; zh.style.opacity = 1; setTimeout(() => { zh.style.opacity = 0; }, 3500); } else zh.style.opacity = 0;
   if (flash) camFlash();
   const h = hdef(idx);
-  if (h) loadImg(h, idx);
+  if (h && !h.missing) loadImg(h, idx);
+  $('gpsBtn').classList.toggle('off', !(h && h.geo));
 }
 async function loadImg(h, my){
   const img = $('holeImg'), c = curCourse(), quick = h.img || URLS[c.id + '/' + h.id];
   if (!quick) $('loading').classList.add('on');
   const url = await holeImage(c, h); $('loading').classList.remove('on');
   if (my === idx && img && img.isConnected) img.setAttribute('href', url);
-  const nx = hdef(my + 1); if (nx && !nx.img) setTimeout(() => holeImage(c, nx), 600);
+  const nx = hdef(my + 1); if (nx && !nx.img && !nx.missing) setTimeout(() => holeImage(c, nx), 600);
 }
 function camFlash(){
   const f = $('flash'), s = $('courseSvg');
@@ -867,12 +956,16 @@ function drawShots(animateLast){
   const h = H(), d = def();
   const pts = [d.tee].concat(h.shots.filter(s => s.lie !== 'Aus (OB)'));
   let out = '';
+  const lens = [];
   for (let i = 1; i < pts.length; i++){ const a = pts[i-1], b = pts[i]; const mx = (a.x + b.x)/2 + (b.y - a.y) * 0.1, my = (a.y + b.y)/2;
+    const k = h.shots.indexOf(b), dd = k >= 0 ? shotDist(idx, k) : null;
+    if (dd && Math.hypot(b.x - a.x, b.y - a.y) > 30 * ZK){ const qx = .25 * a.x + .5 * mx + .25 * b.x, qy = .25 * a.y + .5 * my + .25 * b.y, L = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = -(b.y - a.y) / L, ny = (b.x - a.x) / L;
+      lens.push(`<g transform="translate(${(qx + nx * 16 * ZK).toFixed(1)},${(qy + ny * 16 * ZK).toFixed(1)}) scale(${ZK.toFixed(3)})" pointer-events="none"><rect x="-23" y="-10" width="46" height="20" rx="10" fill="#0f172a" fill-opacity=".85" stroke="#fff" stroke-opacity=".7"/><text y="4.5" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">${dd} m</text></g>`); }
     out += `<path d="M${a.x} ${a.y} Q${mx} ${my} ${b.x} ${b.y}" fill="none" stroke="#fff" stroke-width="${(2.2 * ZK).toFixed(2)}" stroke-dasharray="${6 * ZK} ${6 * ZK}" opacity=".9" stroke-linecap="round"/>`; }
   const vis = h.shots.map((s,i) => ({s,i})).filter(o => o.s.lie !== 'Aus (OB)');
   vis.forEach((o, k) => { const isLast = animateLast && k === vis.length - 1;
     out += `<g transform="translate(${o.s.x},${o.s.y}) scale(${ZK.toFixed(3)})"><g class="${isLast ? 'landing' : ''}"><circle r="11" fill="${LIE_COLOR[o.s.lie]}" stroke="#0f172a" stroke-width="2.5"/><text y="4" text-anchor="middle" font-size="11" font-weight="900" fill="#0f172a">${o.i+1}</text></g></g>`; });
-  $('shots').innerHTML = out;
+  $('shots').innerHTML = out + lens.join('');
   const o = origin(); $('pulse').setAttribute('transform', `translate(${o.x},${o.y}) scale(${ZK.toFixed(3)})`);
 }
 /* ---------- Entfernungen vom Ball ---------- */
@@ -889,7 +982,7 @@ function rayHits(O, dx, dy, pts, maxT){
 }
 function drawDistances(){
   const g = $('dist'), strip = $('dstrip'), sc = holeScale(idx), h = H();
-  g.innerHTML = ''; strip.innerHTML = '';
+  g.innerHTML = ''; strip.innerHTML = ''; setSide(false);
   if (!sc || !h || view !== 'play' && view !== 'start') return;
   const last = h.shots[h.shots.length - 1];
   if (last && (last.lie === 'Grün' || last.lie === 'Loch')) return;
@@ -933,17 +1026,14 @@ function drawDistances(){
   if (front != null && front > 0){ const F = at(front), B = at(back);
     out += tag(F.x - nx * 22 * ZK, F.y - ny * 22 * ZK, String(m(front)), '#14532d', '#dcfce7') + tag(B.x - nx * 22 * ZK, B.y - ny * 22 * ZK, String(m(back)), '#14532d', '#dcfce7'); }
   g.innerHTML = out;
-  // Leiste: Grün Anfang/Mitte/Ende, nächstes Wasser, nächster Bunker, Tipp
+  // Kacheln neben der Bahn: Grün Ende, Mitte, Anfang, nächstes Wasser und nächster Bunker, Tipp
   const pin = m(L), fr = front != null && front > 0 ? m(front) : null, bk = back != null && back > 0 ? m(back) : null;
   const nw = merged.filter(z => z.type === 'Wasser' && m(z.a) >= 3)[0], nb = merged.filter(z => z.type === 'Bunker' && m(z.a) >= 3)[0];
   const where = z => z.cross ? 'auf der Linie' : z.side;
-  let html = `<div class="drow g3"><div class="db gr"><small>Grün Anfang</small><b>${fr ?? '–'}<em>m</em></b></div><div class="db mid"><small>Fahne</small><b>${pin}<em>m</em></b></div><div class="db gr"><small>Grün Ende</small><b>${bk ?? '–'}<em>m</em></b></div></div>`;
-  const tip = clubFor(pin), hz2 = [];
-  if (nw) hz2.push(`<div class="db wa"><small>Wasser · ${where(nw)}</small><b>${m(nw.a) === m(nw.b) ? m(nw.a) : m(nw.a) + ' / ' + m(nw.b)}<em>m</em></b></div>`);
-  if (nb) hz2.push(`<div class="db bu"><small>Bunker · ${where(nb)}</small><b>${m(nb.a) === m(nb.b) ? m(nb.a) : m(nb.a) + ' / ' + m(nb.b)}<em>m</em></b></div>`);
-  if (tip && pin > 30) hz2.push(`<div class="db tp"><small>Caddie-Tipp</small><b>${esc(tip.c)}</b></div>`);
-  if (hz2.length) html += `<div class="drow h">${hz2.join('')}</div>`;
-  strip.innerHTML = html;
+  let html = `<div class="dl gr"><span>Grün Ende</span><b>${bk ?? '–'}<em>m</em></b></div><div class="dl mid"><span>Mitte</span><b>${pin}<em>m</em></b></div><div class="dl gr"><span>Grün Anfang</span><b>${fr ?? '–'}<em>m</em></b></div>`;
+  [nw, nb].filter(Boolean).sort((x, y) => x.a - y.a).forEach(z => { html += `<div class="dl ${z.type === 'Wasser' ? 'wa' : 'bu'}"><span>${z.type} · ${where(z)}</span><b>${m(z.a)}<em>m</em></b>${m(z.b) > m(z.a) ? `<small>drüber ${m(z.b)} m</small>` : ''}</div>`; });
+  const tip = clubFor(pin); if (tip && pin > 30) html += `<div class="dl tp"><span>Caddie-Tipp</span><b>${esc(tip.c)}</b></div>`;
+  strip.innerHTML = html; setSide(true);
 }
 function detect(x, y){
   const svg = $('courseSvg'), pt = svg.createSVGPoint(); pt.x = x; pt.y = y;
@@ -969,18 +1059,27 @@ function addShotAt(x, y, gps){
   h.shots.push(shot); save(); drawShots(true); camFlash(); banner(lie !== 'Grün');
   if (!gps) getFix(true).then(f => { if (!f || S.round.holes[my] !== h || !h.shots.includes(shot) || Date.now() - f.t > 30000) return;
     const d = hdef(my); if (d && d.geo){ const v = geoView(d.geo, f.lat, f.lon); if (Math.hypot(v.x - shot.x, v.y - shot.y) / d.geo.s > 40) return; }
-    shot.gps = f; save(); if (idx === my && view === 'play' && !sheetKind) banner(false); });
+    shot.gps = f; save(); if (idx === my && view === 'play'){ drawShots(false); if (!sheetKind) banner(false); } });
   const k = h.shots.length - 1;
   const after = () => { if (lie === 'Grün') puttSheet(); };
   if (S.askClub) setTimeout(() => clubSheet(k, after), 320); else if (lie === 'Grün') setTimeout(puttSheet, 380);
 }
-const BASE = {x: 0, y: 36, w: 400, h: 590};
+let BASE = {x: 0, y: 36, w: 400, h: 590};
 let VB = Object.assign({}, BASE), ZK = 1, zRaf = 0;
+function setSide(on){ const el = $('dstrip'); if (el.classList.contains('on') === on) return; el.classList.toggle('on', on); requestAnimationFrame(fitBase); }
+function fitBase(){
+  const r = $('course').getBoundingClientRect(); if (!r.width || !r.height || !CUR) return;
+  const w = Math.min(400, 590 * r.width / r.height), c = (CUR.tee.x + CUR.pin.x) / 2;
+  const nb = {x: Math.max(0, Math.min(400 - w, c - w / 2)), y: 36, w, h: 590};
+  if (Math.abs(nb.w - BASE.w) < 0.5 && Math.abs(nb.x - BASE.x) < 0.5) return;
+  BASE = nb; VB = Object.assign({}, BASE); applyVB();
+}
+window.addEventListener('resize', () => requestAnimationFrame(fitBase));
 const toSvg = (cx, cy) => { const svg = $('courseSvg'), m = svg.getScreenCTM(), p = svg.createSVGPoint(); p.x = cx; p.y = cy; return p.matrixTransform(m.inverse()); };
 function applyVB(){
   VB.w = Math.max(BASE.w / 5, Math.min(BASE.w, VB.w)); VB.h = VB.w * BASE.h / BASE.w;
-  const mx = VB.w * 0.25; VB.x = Math.max(-mx, Math.min(400 - VB.w + mx, VB.x)); VB.y = Math.max(-20 - VB.h * 0.1, Math.min(740 - VB.h + VB.h * 0.1, VB.y));
-  if (VB.w >= BASE.w - 0.5) VB = Object.assign({}, BASE);
+  const mx = VB.w * 0.15; VB.x = Math.max(-mx, Math.min(400 - VB.w + mx, VB.x));
+  if (VB.w >= BASE.w - 0.5){ VB.w = BASE.w; VB.h = BASE.h; VB.y = BASE.y; } else VB.y = Math.max(-20 - VB.h * 0.1, Math.min(740 - VB.h + VB.h * 0.1, VB.y));
   $('courseSvg').setAttribute('viewBox', `${VB.x.toFixed(2)} ${VB.y.toFixed(2)} ${VB.w.toFixed(2)} ${VB.h.toFixed(2)}`);
   ZK = Math.pow(VB.w / BASE.w, 0.75);
   $('zreset').classList.toggle('on', VB.w < BASE.w - 1);
@@ -1004,7 +1103,7 @@ $('zreset').addEventListener('click', e => { e.stopPropagation(); resetZoom(); }
     if (g.mode === 'pinch' && pts.size >= 2){ const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
       VB.w = g.w0 * g.d0 / Math.max(10, d); applyVB(); const p1 = toSvg(mx, my); VB.x += g.p0.x - p1.x; VB.y += g.p0.y - p1.y; applyVB(); }
     else if (g.mode !== 'pinch' && pts.size === 1){ const dx = e.clientX - g.sx, dy = e.clientY - g.sy;
-      if (g.mode === 'tap' && Math.hypot(dx, dy) > 9 && VB.w < BASE.w - 1) g.mode = 'pan';
+      if (g.mode === 'tap' && Math.hypot(dx, dy) > 9 && VB.w < 399) g.mode = 'pan';
       if (g.mode === 'pan'){ const k = toSvg(1, 0).x - toSvg(0, 0).x; VB.x = g.vb.x - dx * k; VB.y = g.vb.y - dy * k; applyVB(); } }
   });
   const end = e => {
@@ -1021,8 +1120,8 @@ $('gpsBtn').addEventListener('click', async () => {
   if (view !== 'play' || sheetKind) return;
   const d = hdef(idx), lbl = $('gpsLbl');
   if (!d || !d.geo){ flashMsg('Bei Vorlagen bitte auf die Karte tippen'); return; }
-  lbl.textContent = 'Suche …';
-  const f = await getFix(true); lbl.textContent = 'Hier (GPS)';
+  lbl.textContent = 'Suche GPS …';
+  const f = await getFix(true); lbl.textContent = 'Ich bin am Ball';
   if (!f){ flashMsg('Kein GPS-Signal – tippe auf die Karte'); return; }
   const v = geoView(d.geo, f.lat, f.lon);
   if (v.x < -30 || v.x > 430 || v.y < -30 || v.y > 750){ flashMsg('Du bist nicht auf dieser Bahn'); return; }
@@ -1054,7 +1153,8 @@ function finishHole(){ const h = H(); h.done = true; logClubs(idx); save(); clos
 function clubSheet(k, after){
   const h = H(), s = h.shots[k]; if (!s) return;
   const sug = k === 0 && h.par > 3 ? 'Driver' : null;
-  openSheet('club', `<h2>Welcher Schläger?</h2><p>Schlag ${k + 1}${shotDist(idx, k) ? ' · ' + shotDist(idx, k) + ' m' : ''}</p>
+  const dk = shotDist(idx, k);
+  openSheet('club', `${dk ? `<div class="shotlen"><b>${dk}</b><span>m</span></div>` : ''}<p style="margin-top:-6px">Schlag ${k + 1} · ${esc(s.lie)}${s.gps ? ' · per GPS gemessen' : dk ? ' · aus der Karte' : ''}</p><h2>Welcher Schläger?</h2>
     <div class="clubs">${S.bag.map(c => `<button class="club ${c === s.club ? 'on' : c === sug ? 'sug' : ''}" data-club="${esc(c)}">${esc(c)}</button>`).join('')}</div>
     <div class="row"><button class="btn" data-club="">Überspringen</button><button class="btn" data-a="bag">Schläger anpassen</button></div>`);
   clubAfter = after; clubIdx = k;
@@ -1116,7 +1216,7 @@ $('sheet').addEventListener('click', e => {
   if (b.dataset.setpar){
     const p = +b.dataset.setpar, h = H(), d = hdef(idx); h.par = p;
     if (d){ (S.parOv[S.round.course] = S.parOv[S.round.course] || {})[d.id] = p; }
-    save(); closeSheet(); $('holeTag').innerHTML = `Loch ${esc(label(idx))}<em>Par ${p}</em>`; return;
+    save(); closeSheet(); $('holeTag').innerHTML = `Loch ${esc(label(idx))}<em>Par ${p}</em>`; if ((!d || d.missing) && !h.shots.length) enterPlay(false); return;
   }
   const h = S.round && S.round.holes[idx];
   switch (b.dataset.a){
@@ -1190,8 +1290,8 @@ function renderStats(){
 /* ---------- Start ---------- */
 (async () => {
   try { (await DB.all('courses')).forEach(c => { if (c && c.id) COURSES[c.id] = c; }); } catch(e){}
-  renderStart(); show('start'); locate();
-  window.__test = {processOSM, renderHole, COURSES, DB};
+  renderStart(); show('start'); if (S.useLoc) locate();
+  window.__test = {processOSM, renderHole, COURSES, DB, xmlToElements, outerRings};
 })();
 }
 </script>
