@@ -123,7 +123,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
       </div>
       <p class="note" id="attrLine" style="text-align:center;opacity:.6;font-size:.68rem;margin:0">Kartendaten © OpenStreetMap-Mitwirkende (ODbL) · Gut Kaden: zusätzliche Bunker aus Luftbildern © GeoBasis-DE/LVermGeo SH/CC BY 4.0</p>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 6.12.2026 · v49</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 6.12.2026 · v50</p>
     </div>
   </section>
 
@@ -1283,7 +1283,7 @@ function stats(h){
   const kind = l => l === 'Wasser' ? 'Wasser' : /bunker/i.test(l) ? 'Bunker' : l === 'Aus (OB)' ? 'OB' : 'Rough';
   const firLie = fir === false ? kind(h.shots[0].lie) : null, gir = toGreen !== null && toGreen <= h.par - 2;
   let girMiss = null; if (!gir){ const a = h.shots[Math.max(0, h.par - 3)]; if (a) girMiss = {dir: a.lie === 'Aus (OB)' ? null : (a.gd || null), lie: kind(a.lie)}; }
-  const gs = gi >= 0 ? h.shots[gi] : null, gPos = gs && gs.lie === 'Grün' && gs.gp ? {x: gs.gp.x, y: gs.gp.y, p: putts} : null;
+  const gs = gi >= 0 ? h.shots[gi] : null, gPos = gs && gs.lie === 'Grün' && gs.gp ? {x: gs.gp.x, y: gs.gp.y, p: putts, g: toGreen !== null && toGreen <= h.par - 2} : null;
   const fOff = fir !== null && h.shots[0].lie !== 'Aus (OB)' && typeof h.shots[0].off === 'number' ? {o: h.shots[0].off, lie: fir ? 'Fairway' : firLie} : null;
   return {strokes, pen, putts, fir, miss, firLie, girMiss, fOff, gPos, diff: strokes - h.par, gir, bunker: h.shots.filter(s => /bunker/i.test(s.lie)).length};
 }
@@ -2111,22 +2111,52 @@ function topoSvg(kind, a){
   }
   return `<svg viewBox="0 0 340 300" role="img" aria-label="${kind === 'fw' ? 'Verteilung der Abschläge' : 'Verteilung der Schläge aufs Grün'}" style="width:100%;height:auto;display:block;border-radius:16px">${out}</svg>`;
 }
-// Grün-Statistik als Zielscheibe: wo die Bälle aufs Grün kamen, je Ring Anzahl und Putts
-function boardStats(gp){
+// Grün-Statistik als Zielscheibe: Treffer als Bälle in den Ringen, verfehlte Grüns im roten Außenring (lang, kurz, links, rechts)
+function girBoard(a){
+  const C = 180, R = 24, sh = ['#5fae3c', '#56a136', '#4c9431', '#43872c', '#3a7a27'], hits = (a.gPos || []).filter(g => g.g !== false);
+  const T = (x, y, t, sz, c, anc) => `<text x="${x}" y="${y}" text-anchor="${anc || 'middle'}" font-size="${sz}" font-weight="900" fill="${c}" paint-order="stroke" stroke="#0b1220" stroke-width="3">${t}</text>`;
+  let o = `<rect x="0" y="0" width="360" height="360" rx="24" fill="#24481a"/>`;
+  // rote Segmente für verfehlte Grüns, 4 × 84° mit Abstand
+  const arc = (a0, a1, r0, r1) => { const P = (ang, r) => [C + r * Math.cos(ang * Math.PI / 180), C + r * Math.sin(ang * Math.PI / 180)], [x0, y0] = P(a0, r1), [x1, y1] = P(a1, r1), [x2, y2] = P(a1, r0), [x3, y3] = P(a0, r0);
+    return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r1} ${r1} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)} A${r0} ${r0} 0 0 0 ${x3.toFixed(1)} ${y3.toFixed(1)}Z`; };
+  const seg = {lang: [-90, 'gG'], rechts: [0, 'gR'], kurz: [90, 'gK'], links: [180, 'gL']};
+  Object.entries(seg).forEach(([d, [m, key]]) => { const n = a[key] || 0; o += `<path d="${arc(m - 42, m + 42, 132, 162)}" fill="#b91c1c" fill-opacity="${n ? .9 : .35}" stroke="#fca5a5" stroke-opacity=".6" stroke-width="1"/>`; });
+  for (let k = RINGS; k >= 1; k--) o += `<circle cx="${C}" cy="${C}" r="${k * R}" fill="${sh[k - 1]}" stroke="#d9f99d" stroke-opacity=".55" stroke-width="1.2"/>`;
+  o += `<line x1="${C}" y1="${C - RINGS * R}" x2="${C}" y2="${C + RINGS * R}" stroke="#fff" stroke-opacity=".25" stroke-dasharray="4 5"/><line x1="${C - RINGS * R}" y1="${C}" x2="${C + RINGS * R}" y2="${C}" stroke="#fff" stroke-opacity=".25" stroke-dasharray="4 5"/>`;
+  for (let k = 1; k <= RINGS; k++) o += `<text x="${C + 3}" y="${C - k * R + 10}" font-size="8.5" font-weight="800" fill="#ecfccb" opacity=".85">${k * RING_M}</text>`;
+  o += `<path d="M${C} ${C} v-20" stroke="#fff" stroke-width="2"/><path d="M${C} ${C - 20} l12 4.5 -12 4.5z" fill="#ef4444"/><circle cx="${C}" cy="${C}" r="2.8" fill="#0f172a"/>`;
+  const ball = (x, y, fill, miss) => `<circle cx="${(x + 1.2).toFixed(1)}" cy="${(y + 1.6).toFixed(1)}" r="5.8" fill="#000" fill-opacity=".35"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.4" fill="${fill}" stroke="${miss ? '#7f1d1d' : '#0f172a'}" stroke-width="1.6"/>`;
+  // verfehlte Grüns: Bälle im Segment, Farbe nach Lage (Sand = Bunker, Blau = Wasser)
+  Object.entries(seg).forEach(([d, [m, key]]) => { const nB = a['g_' + d + '_Bunker'] || 0, nW = a['g_' + d + '_Wasser'] || 0, n = a[key] || 0, list = [];
+    for (let i = 0; i < n; i++) list.push(i < nB ? '#e3d2a1' : i < nB + nW ? '#38bdf8' : '#fff');
+    const step = Math.min(11, 76 / Math.max(1, Math.ceil(n / 2)));
+    list.forEach((f, i) => { const row = i % 2, col = i >> 1, cols = Math.ceil(n / 2), ang = (m + (col - (cols - 1) / 2) * step) * Math.PI / 180, r = n > 1 ? (row ? 154 : 140) : 147; o += ball(C + r * Math.cos(ang), C + r * Math.sin(ang), f, true); }); });
+  // Treffer: Lage auf dem Grün (über 15 m am Rand)
+  hits.forEach(g => { const d = Math.hypot(g.x, g.y), k = d > 15.5 ? 15.5 / d : 1; o += ball(C + g.x * k * R / RING_M, C - g.y * k * R / RING_M, '#fff', false); });
+  o += T(C, 14, `lang ${a.gG || 0}`, 13, '#fecaca') + T(C, 354, `kurz ${a.gK || 0}`, 13, '#fecaca') + T(6, C - 92, 'links', 13, '#fecaca', 'start') + T(6, C - 76, a.gL || 0, 13, '#fecaca', 'start') + T(354, C - 92, 'rechts', 13, '#fecaca', 'end') + T(354, C - 76, a.gR || 0, 13, '#fecaca', 'end');
+  o += T(6, 352, `${a.gHit || 0}/${a.gN || 0} GIR`, 12, '#fff', 'start');
+  return `<svg viewBox="0 0 360 360" role="img" aria-label="Grüns in Regulation als Zielscheibe" style="width:100%;height:auto;display:block;border-radius:24px">${o}</svg>`;
+}
+function puttTable(gp){
   const cnt = Array(RINGS + 1).fill(0), pu = Array(RINGS + 1).fill(0); gp.forEach(g => { const r = Math.min(RINGS, Math.floor(Math.hypot(g.x, g.y) / RING_M)); cnt[r]++; pu[r] += g.p || 0; });
-  let o = ''; cnt.forEach((n, r) => { if (!n) return; const y = r < RINGS ? TG.c - (r + 0.5) * TG.r : 22; o += `<text x="${r < RINGS ? TG.c - 14 : 268}" y="${y + 4}" text-anchor="middle" font-size="12" font-weight="900" fill="#fef08a" paint-order="stroke" stroke="#0b1220" stroke-width="3">${n}</text>`; });
-  gp.forEach(g => { const [x, y] = tgXY(g.x, g.y); o += `<circle cx="${x + 1.2}" cy="${y + 1.6}" r="6" fill="#000" fill-opacity=".35"/><circle cx="${x}" cy="${y}" r="5.6" fill="#fff" stroke="#0f172a" stroke-width="1.6"/>`; });
-  const dist = gp.map(g => Math.hypot(g.x, g.y)).sort((x, y) => x - y), avg = dist.reduce((t, d) => t + d, 0) / dist.length, side = (f, t) => gp.filter(f).length + '× ' + t;
-  const rows = cnt.map((n, r) => n ? `<div style="display:flex;justify-content:space-between;gap:8px;font-size:.85rem;padding:3px 0;border-bottom:1px solid var(--line)"><span>${r < RINGS ? `${r * RING_M}–${(r + 1) * RING_M} m` : `über ${RINGS * RING_M} m`}</span><span><b>${n}×</b> · Ø ${(pu[r] / n).toFixed(1).replace('.', ',')} Putts</span></div>` : '').join('');
-  return `<h3 style="margin:8px 0 0">Lage auf dem Grün</h3><svg viewBox="0 0 300 300" style="width:100%;height:auto;display:block;border-radius:22px">${boardSvg(o)}</svg>
-    <p style="font-size:.85rem;margin:0">${gp.length} Bälle aufs Grün · Ø ${avg.toFixed(1).replace('.', ',')} m zur Fahne · Median ${dist[dist.length >> 1].toFixed(1).replace('.', ',')} m · ${side(g => g.y >= 1, 'lang')}, ${side(g => g.y <= -1, 'kurz')}, ${side(g => g.x <= -1, 'links')}, ${side(g => g.x >= 1, 'rechts')}</p><div>${rows}</div>`;
+  return `<span class="lbl" style="margin-top:4px">Putts nach Entfernung zur Fahne</span><div>${cnt.map((n, r) => n ? `<div style="display:flex;justify-content:space-between;gap:8px;font-size:.85rem;padding:3px 0;border-bottom:1px solid var(--line)"><span>${r < RINGS ? `${r * RING_M}–${(r + 1) * RING_M} m` : `über ${RINGS * RING_M} m`}</span><span><b>${n}×</b> · Ø ${(pu[r] / n).toFixed(1).replace('.', ',')} Putts</span></div>` : '').join('')}</div>`;
+}
+function grSheet(a){
+  const pc = (n, d) => d ? Math.round(n / d * 100) + ' %' : '–', hits = (a.gPos || []).filter(g => g.g !== false), dist = hits.map(g => Math.hypot(g.x, g.y)).sort((x, y) => x - y);
+  const f1 = v => v.toFixed(1).replace('.', ','), miss = (a.gN || 0) - (a.gHit || 0);
+  const info = `<b>${a.gHit || 0} von ${a.gN || 0}</b> Grüns in Regulation (${pc(a.gHit, a.gN)})${dist.length ? ` · Ø ${f1(dist.reduce((t, d) => t + d, 0) / dist.length)} m zur Fahne, Median ${f1(dist[dist.length >> 1])} m` : ''}${miss ? `<br>Verfehlt: lang ${a.gG || 0} · kurz ${a.gK || 0} · links ${a.gL || 0} · rechts ${a.gR || 0}${a.gB ? ` · davon ${a.gB}× Bunker` : ''}${a.gW ? ` · ${a.gW}× Wasser` : ''}${a.gO ? ` · ${a.gO}× ohne Richtung (Aus oder ältere Einträge)` : ''}` : ''}`;
+  const noPos = (a.gHit || 0) - hits.length;
+  openSheet('topo', `<h2>Grüns in Regulation</h2>${girBoard(a)}<p style="font-size:.85rem;margin:0">${info}</p>
+    <p style="font-size:.75rem;color:var(--mute);margin:0">Weiße Bälle: Treffer, an der eingegebenen Stelle zur Fahne (Ring = ${RING_M} m)${noPos > 0 ? `; ${noPos} Treffer ohne eingegebene Lage fehlen im Bild` : ''}. Rote Segmente: verfehlte Grüns – die Richtung ermittelt die App automatisch aus dem Schlag, der das Grün in Regulation erreichen sollte (Lage zur Fahne, aus Schlagrichtung gesehen). Sandfarben = Bunker, blau = Wasser. Korrigieren: den Schlag auf der Karte verschieben.</p>
+    ${(a.gPos || []).length ? puttTable(a.gPos) : ''}<button class="btn" data-a="close">Schließen</button>`);
 }
 function topoSheet(kind, a){
+  if (kind === 'gr') return grSheet(a);
   const pc = (n, d) => d ? Math.round(n / d * 100) + ' %' : '–';
   const nOff = (a.fOffs || []).length, med = nOff ? (() => { const v = a.fOffs.map(f => Math.abs(f.o)).sort((x, y) => x - y); return v[nOff >> 1]; })() : 0;
   const info = kind === 'fw' ? `Getroffen ${a.fHit || 0} von ${a.fN || 0} (${pc(a.fHit, a.fN)}) · links ${a.fL || 0}${a.fLW || a.fLB ? ` (Wasser ${a.fLW || 0}, Bunker ${a.fLB || 0})` : ''} · rechts ${a.fR || 0}${a.fRW || a.fRB ? ` (Wasser ${a.fRW || 0}, Bunker ${a.fRB || 0})` : ''}${a.fOB ? ` · Aus ${a.fOB}` : ''}${nOff ? ` · Median ${Math.round(med)} m neben der Mitte${nOff < (a.fN || 0) - (a.fOB || 0) ? ` (${nOff} Abschläge mit Messung, ältere Einträge ohne)` : ''}` : ''}`
     : `Getroffen ${a.gHit || 0} von ${a.gN || 0} (${pc(a.gHit, a.gN)}) · links ${a.gL || 0} · rechts ${a.gR || 0} · kurz ${a.gK || 0} · lang ${a.gG || 0}${a.gB ? ` · ${a.gB}× Bunker` : ''}${a.gW ? ` · ${a.gW}× Wasser` : ''}${a.gO ? ` · ${a.gO}× ohne Richtung` : ''}`;
-  openSheet('topo', `<h2>${kind === 'fw' ? 'Fairways: wo die Abschläge landen' : 'Grüns: wo die Schläge aufs Grün landen'}</h2>${topoSvg(kind, a)}<p style="font-size:.85rem">${info}</p><p style="font-size:.75rem;color:var(--mute)">Jeder Punkt ist ein Ball, rot umrandet = verfehlt${kind === 'fw' && nOff ? '; hellblau = Wasser, gelb = Bunker. Der seitliche Abstand zur Fairway-Mitte ist gemessen, die Höhe im Bild nur verteilt.' : '. Die Lage innerhalb einer Zone ist schematisch.'}</p>${kind === 'gr' && a.gPos && a.gPos.length ? boardStats(a.gPos) : kind === 'gr' ? '<p style="font-size:.8rem;color:var(--mute)">Die Lage auf dem Grün (Zielscheibe) wird ab jetzt nach jedem Schlag aufs Grün abgefragt.</p>' : ''}<button class="btn" data-a="close">Schließen</button>`);
+  openSheet('topo', `<h2>${kind === 'fw' ? 'Fairways: wo die Abschläge landen' : 'Grüns: wo die Schläge aufs Grün landen'}</h2>${topoSvg(kind, a)}<p style="font-size:.85rem">${info}</p><p style="font-size:.75rem;color:var(--mute)">Jeder Punkt ist ein Ball, rot umrandet = verfehlt${kind === 'fw' && nOff ? '; hellblau = Wasser, gelb = Bunker. Der seitliche Abstand zur Fairway-Mitte ist gemessen, die Höhe im Bild nur verteilt.' : '. Die Lage innerhalb einer Zone ist schematisch.'}</p><button class="btn" data-a="close">Schließen</button>`);
 }
 function missGraphics(a){
   const pc = (n, d) => d ? Math.round(n / d * 100) + ' %' : '–', sub = (w, b) => [w ? `${w}× Wasser` : '', b ? `${b}× Bunker` : ''].filter(Boolean).join(' · ');
