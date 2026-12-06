@@ -123,7 +123,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
       </div>
       <p class="note" id="attrLine" style="text-align:center;opacity:.6;font-size:.68rem;margin:0">Kartendaten © OpenStreetMap-Mitwirkende (ODbL) · Gut Kaden: zusätzliche Bunker aus Luftbildern © GeoBasis-DE/LVermGeo SH/CC BY 4.0</p>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 6.12.2026 · v52</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 6.12.2026 · v53</p>
     </div>
   </section>
 
@@ -1526,6 +1526,27 @@ function autoFit(force){
   if (w >= BASE.w - 0.5){ VB = Object.assign({}, BASE); applyVB(); drawShots(); return true; }
   const hh = w * BASE.h / BASE.w; VB = {x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - hh / 2, w, h: hh}; applyVB(); drawShots(); return true;
 }
+// Gehört ein Hindernis zu einer anderen Bahn? (deutlich näher an deren Spiellinie als an der eigenen)
+const HAZ_OWN = new Map();
+function holeLineLL(o){ if (!o || o.missing || !o.geo) return null; const g = o.geo, C = Math.cos(g.la * Math.PI / 180) * 111320;
+  const ms = o.m && o.m.length > 1 ? o.m : [viewM(g, o.tee[0], o.tee[1]), viewM(g, o.pin[0], o.pin[1])]; return ms.map(m => [g.la + m[1] / 110540, g.lo + m[0] / C]); }
+function foreignHaz(raw, water){
+  const c = curCourse(), d = hdef(idx); if (!c || !d || !d.geo || !c.holes) return false;
+  const key = `${S.round.course}|${d.id}|${water ? 'w' : 'b'}|${raw.length}|${raw[0][0].toFixed(0)},${raw[0][1].toFixed(0)}`; if (HAZ_OWN.has(key)) return HAZ_OWN.get(key);
+  const g = d.geo, la0 = g.la, C = Math.cos(la0 * Math.PI / 180) * 111320, toM = ll => [(ll[1] - g.lo) * C, (ll[0] - la0) * 110540];
+  const verts = raw.map(p => viewM(g, p[0], p[1])), dl = line => Math.min(...verts.map(v => GM.lined(v, line)));
+  const own = holeLineLL(d); if (!own){ HAZ_OWN.set(key, false); return false; }
+  const dThis = dl(own.map(toM)); let dOther = Infinity;
+  if (dThis > 20) Object.values(c.holes).forEach(o => { if (o === d || o.id === d.id) return; const L = holeLineLL(o); if (L) dOther = Math.min(dOther, dl(L.map(toM))); });
+  // zweites Kriterium: liegt direkt am Fairway einer Nachbarbahn, das eigene Fairway ist deutlich weiter weg
+  const sc = g.s || 1, inP = (x, y, P) => { let k = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++){ const a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) k = !k; } return k; };
+  const dPoly = P => P.length < 3 ? Infinity : Math.min(...raw.map(v => inP(v[0], v[1], P) ? 0 : GM.lined(v, P.concat([P[0]])))) / sc;
+  const fw = sel => [...$('art').querySelectorAll(sel)].map(el => { try { return dPoly(polyOf(el)); } catch(e){ return Infinity; } }).reduce((a, b) => Math.min(a, b), Infinity);
+  const dOwnFw = fw('[data-zone="Fairway"],[data-zone="Grün"]'), dNbFw = fw('[data-zone="Nachbarbahn"]');
+  // Wasser betrifft oft beide Bahnen: nur ausblenden, wenn es weit (über 45 m) von der eigenen Spiellinie entfernt ist
+  const res = water ? dThis > 45 && dOther + 8 < dThis : dThis > 20 && dOwnFw >= 8 && (dOther + 8 < dThis || (dNbFw <= 6 && dOwnFw - dNbFw >= 12));
+  HAZ_OWN.set(key, res); return res;
+}
 function drawDist0(){
   const g = $('dist'), strip = $('dstrip'), sc = holeScale(idx), h = H();
   g.innerHTML = ''; strip.innerHTML = '';
@@ -1558,6 +1579,7 @@ function drawDist0(){
   $('art').querySelectorAll('[data-zone="Wasser"],[data-zone="Fairwaybunker"],[data-zone="Grünbunker"]').forEach(el => {
     let inside = false; try { inside = el.isPointInFill(pt); } catch(e){} if (inside) return;
     const raw = polyOf(el), type = el.dataset.zone === 'Wasser' ? 'Wasser' : 'Bunker';
+    if (raw.length > 2 && foreignHaz(raw, type === 'Wasser')) return; // gehört zu einer Nachbarbahn
     const pts = []; raw.forEach((p, i) => { const q = raw[(i + 1) % raw.length], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 3)); for (let k = 0; k < n; k++) pts.push([p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n]); });
     // innen = im Trichter; außen = bis knapp das Doppelte der Trichterbreite (kommt bei einem schlechten Schlag ins Spiel)
     const st = () => ({a: Infinity, b: -Infinity, pos: 0, neg: 0, near: null, nd: Infinity, minLat: Infinity}), I = st(), X = st();
