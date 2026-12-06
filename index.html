@@ -123,7 +123,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
       </div>
       <p class="note" id="attrLine" style="text-align:center;opacity:.6;font-size:.68rem;margin:0">Kartendaten © OpenStreetMap-Mitwirkende (ODbL) · Gut Kaden: zusätzliche Bunker aus Luftbildern © GeoBasis-DE/LVermGeo SH/CC BY 4.0</p>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 6.12.2026 · v53</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 6.12.2026 · v54</p>
     </div>
   </section>
 
@@ -1537,14 +1537,14 @@ function foreignHaz(raw, water){
   const verts = raw.map(p => viewM(g, p[0], p[1])), dl = line => Math.min(...verts.map(v => GM.lined(v, line)));
   const own = holeLineLL(d); if (!own){ HAZ_OWN.set(key, false); return false; }
   const dThis = dl(own.map(toM)); let dOther = Infinity;
-  if (dThis > 20) Object.values(c.holes).forEach(o => { if (o === d || o.id === d.id) return; const L = holeLineLL(o); if (L) dOther = Math.min(dOther, dl(L.map(toM))); });
+  if (dThis > 12) Object.values(c.holes).forEach(o => { if (o === d || o.id === d.id) return; const L = holeLineLL(o); if (L) dOther = Math.min(dOther, dl(L.map(toM))); });
   // zweites Kriterium: liegt direkt am Fairway einer Nachbarbahn, das eigene Fairway ist deutlich weiter weg
   const sc = g.s || 1, inP = (x, y, P) => { let k = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++){ const a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) k = !k; } return k; };
   const dPoly = P => P.length < 3 ? Infinity : Math.min(...raw.map(v => inP(v[0], v[1], P) ? 0 : GM.lined(v, P.concat([P[0]])))) / sc;
   const fw = sel => [...$('art').querySelectorAll(sel)].map(el => { try { return dPoly(polyOf(el)); } catch(e){ return Infinity; } }).reduce((a, b) => Math.min(a, b), Infinity);
   const dOwnFw = fw('[data-zone="Fairway"],[data-zone="Grün"]'), dNbFw = fw('[data-zone="Nachbarbahn"]');
   // Wasser betrifft oft beide Bahnen: nur ausblenden, wenn es weit (über 45 m) von der eigenen Spiellinie entfernt ist
-  const res = water ? dThis > 45 && dOther + 8 < dThis : dThis > 20 && dOwnFw >= 8 && (dOther + 8 < dThis || (dNbFw <= 6 && dOwnFw - dNbFw >= 12));
+  const res = water ? dThis > 45 && dOther + 8 < dThis : dThis > 12 && dOwnFw >= 8 && (dOther + 8 < dThis || (dNbFw <= 6 && dOwnFw - dNbFw >= 12));
   HAZ_OWN.set(key, res); return res;
 }
 function drawDist0(){
@@ -1579,7 +1579,7 @@ function drawDist0(){
   $('art').querySelectorAll('[data-zone="Wasser"],[data-zone="Fairwaybunker"],[data-zone="Grünbunker"]').forEach(el => {
     let inside = false; try { inside = el.isPointInFill(pt); } catch(e){} if (inside) return;
     const raw = polyOf(el), type = el.dataset.zone === 'Wasser' ? 'Wasser' : 'Bunker';
-    if (raw.length > 2 && foreignHaz(raw, type === 'Wasser')) return; // gehört zu einer Nachbarbahn
+    const nb = raw.length > 2 && foreignHaz(raw, type === 'Wasser'); // gehört zu einer Nachbarbahn: nur Schild in der Karte, nicht in der Leiste
     const pts = []; raw.forEach((p, i) => { const q = raw[(i + 1) % raw.length], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 3)); for (let k = 0; k < n; k++) pts.push([p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n]); });
     // innen = im Trichter; außen = bis knapp das Doppelte der Trichterbreite (kommt bei einem schlechten Schlag ins Spiel)
     const st = () => ({a: Infinity, b: -Infinity, pos: 0, neg: 0, near: null, nd: Infinity, minLat: Infinity}), I = st(), X = st();
@@ -1588,14 +1588,14 @@ function drawDist0(){
       if (Math.abs((p[0] - q.x) * q.ny - (p[1] - q.y) * q.nx) > Math.max(6 * sc, step * 3 + 2)) return;
       const lat = (p[0] - q.x) * q.nx + (p[1] - q.y) * q.ny, w = wM(q.s / sc);
       if (Math.abs(lat) <= (w + 2) * sc) add(I, p, lat); else if (Math.abs(lat) <= (w * 1.8 + 6) * sc) add(X, p, lat); });
-    if (I.near) hz.push({type, a: I.a, b: I.b, cross: (I.pos && I.neg) || I.minLat < 2 * sc, side: I.pos >= I.neg ? 'rechts' : 'links', near: I.near});
-    else if (X.near) hz.push({type, a: X.a, b: X.b, cross: false, side: X.pos >= X.neg ? 'rechts' : 'links', near: X.near, out: true});
+    if (I.near) hz.push({type, nb, a: I.a, b: I.b, cross: (I.pos && I.neg) || I.minLat < 2 * sc, side: I.pos >= I.neg ? 'rechts' : 'links', near: I.near});
+    else if (X.near) hz.push({type, nb, a: X.a, b: X.b, cross: false, side: X.pos >= X.neg ? 'rechts' : 'links', near: X.near, out: true});
   });
   hz.sort((x, y) => x.a - y.a);
   const merged = [];
-  hz.forEach(z => { const p = merged.find(q => q.type === z.type && !q.out === !z.out && q.cross === z.cross && (z.cross || q.side === z.side) && z.a <= q.b + 4 * sc); if (p){ p.b = Math.max(p.b, z.b); } else merged.push(Object.assign({}, z)); });
+  hz.forEach(z => { const p = merged.find(q => q.type === z.type && !q.nb === !z.nb && !q.out === !z.out && q.cross === z.cross && (z.cross || q.side === z.side) && z.a <= q.b + 4 * sc); if (p){ p.b = Math.max(p.b, z.b); } else merged.push(Object.assign({}, z)); });
   // Mindestentfernung 30 m: was näher beginnt, fällt weg – außer es reicht weit nach vorn (z. B. ein langes Wasser)
-  const show = merged.filter(z => m(z.a) >= 30 || m(z.b) >= 60).sort((x, y) => x.a - y.a).slice(0, 10);
+  const vis = merged.filter(z => m(z.a) >= 30 || m(z.b) >= 60).sort((x, y) => x.a - y.a), show = vis.filter(z => !z.nb).slice(0, 10).concat(vis.filter(z => z.nb).slice(0, 4));
   // Zeichnen: Trichter, Spiellinie, Zielpunkt, Schilder
   const fl = [], fr2 = [];
   path.forEach((q, i) => { if (i % 2 && i !== path.length - 1) return; const w = wM(q.s / sc) * sc; fl.push(`${(q.x + q.nx * w).toFixed(1)} ${(q.y + q.ny * w).toFixed(1)}`); fr2.push(`${(q.x - q.nx * w).toFixed(1)} ${(q.y - q.ny * w).toFixed(1)}`); });
@@ -1623,11 +1623,11 @@ function drawDist0(){
       const a = side(1), b = side(-1); LBL.push({grp: items, anchors: a.x >= b.x ? [a, b] : [b, a], dy: 28 * ZK});
     } else LBL.push([T.x, T.y + 28 * ZK, tt, '#713f12', '#fde68a']); }
   const nx = -dy, ny = dx;
-  show.forEach(z => { const bg = z.type === 'Wasser' ? '#0c4a6e' : '#a1834a', fg = z.type === 'Wasser' ? '#e0f2fe' : '#fff7e0';
+  show.forEach(z => { const bg = z.nb ? (z.type === 'Wasser' ? '#334e5c' : '#5f5440') : z.type === 'Wasser' ? '#0c4a6e' : '#a1834a', fg = z.nb ? '#e2e8f0' : z.type === 'Wasser' ? '#e0f2fe' : '#fff7e0';
     const ox = z.near[0] - O.x, oy = z.near[1] - O.y, ol = Math.hypot(ox, oy) || 1;
     const tx = m(z.a) === m(z.b) ? String(m(z.a)) : `${m(z.a)}–${m(z.b)}`, hw = (tx.length * 8.6 + 14) * ZK / 2, out = Math.sign((z.near[0] - O.x) * nx + (z.near[1] - O.y) * ny) || 1;
     const at = (sg, d) => ({x: z.near[0] + nx * sg * d, y: z.near[1] + ny * sg * d});
-    LBL.push([z.near[0], z.near[1], tx, bg, fg, [at(out, hw + 14 * ZK), at(out, hw + 34 * ZK), at(-out, hw + 14 * ZK), at(out, hw + 60 * ZK), at(-out, hw + 34 * ZK)], z.out]); });
+    LBL.push([z.near[0], z.near[1], tx, bg, fg, [at(out, hw + 14 * ZK), at(out, hw + 34 * ZK), at(-out, hw + 14 * ZK), at(out, hw + 60 * ZK), at(-out, hw + 34 * ZK)], z.out || z.nb]); });
   if (front != null && front > 0){ const F = at(front), B = at(back);
     const gl = (Q, t) => { const d = (t.length * 8.6 + 14) * ZK / 2 + 14 * ZK; return [Q.x - nx * d, Q.y - ny * d, t, '#14532d', '#dcfce7', [{x: Q.x - nx * d, y: Q.y - ny * d}, {x: Q.x + nx * d, y: Q.y + ny * d}, {x: Q.x - nx * (d + 26 * ZK), y: Q.y - ny * (d + 26 * ZK)}, {x: Q.x + nx * (d + 26 * ZK), y: Q.y + ny * (d + 26 * ZK)}]]; };
     LBL.splice(T ? 1 : 0, 0, gl(F, String(m(front))), gl(B, String(m(back)))); }
@@ -1640,14 +1640,14 @@ function drawDist0(){
   let html = '';
   if (T && m(Math.hypot(T.x - O.x, T.y - O.y)) !== pin){
     const tD = Math.hypot(T.x - O.x, T.y - O.y), tm = m(tD);
-    const beyond = show.filter(z => z.a > tD).sort((x, y) => y.a - x.a), before = show.filter(z => z.a <= tD).sort((x, y) => y.a - x.a);
+    const beyond = show.filter(z => !z.nb && z.a > tD).sort((x, y) => y.a - x.a), before = show.filter(z => !z.nb && z.a <= tD).sort((x, y) => y.a - x.a);
     html += `<div class="dl gr sm"><span>Grün Ende</span><b>${bk ?? '–'}<em>m</em></b></div><div class="dl mid"><span>Grün Mitte</span><b>${pin}<em>m</em></b><small>zur Fahne</small></div><div class="dl gr sm"><span>Grün Anfang</span><b>${fr ?? '–'}<em>m</em></b></div>`;
     html += beyond.map(hzTile).join('');
     html += `<div class="dl tg"><span>Target</span><b>${tm}<em>m</em></b><small>nächster Schlag</small></div>`;
     html += before.length ? before.map(hzTile).join('') : `<div class="dh-t">Frei bis zum Target</div>`;
   } else {
     html += `<div class="dl gr"><span>Grün Ende</span><b>${bk ?? '–'}<em>m</em></b></div><div class="dl mid"><span>Grün Mitte</span><b>${pin}<em>m</em></b><small>Target</small></div><div class="dl gr"><span>Grün Anfang</span><b>${fr ?? '–'}<em>m</em></b></div>`;
-    const hzs = show.slice().sort((x, y) => y.a - x.a); html += hzs.length ? hzs.map(hzTile).join('') : `<div class="dh-t">Frei bis zum Grün</div>`;
+    const hzs = show.filter(z => !z.nb).sort((x, y) => y.a - x.a); html += hzs.length ? hzs.map(hzTile).join('') : `<div class="dh-t">Frei bis zum Grün</div>`;
   }
   const tip = clubFor(T ? m(Math.hypot(T.x - O.x, T.y - O.y)) : pin); if (tip && pin > 30 && S.tipOn !== false) html += `<div class="dl tp"><span>Caddie-Tipp</span><b>${esc(tip.c)}</b><small>${tip.own ? 'nach deinen Weiten' : 'Richtwert ' + esc((FUNOPT.find(o => o[0] === (S.funnel || 'normal')) || FUNOPT[1])[2])}</small></div>`;
   strip.innerHTML = html; return true;
