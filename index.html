@@ -123,7 +123,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
       </div>
       <p class="note" id="attrLine" style="text-align:center;opacity:.6;font-size:.68rem;margin:0">Kartendaten © OpenStreetMap-Mitwirkende (ODbL) · Gut Kaden: zusätzliche Bunker aus Luftbildern © GeoBasis-DE/LVermGeo SH/CC BY 4.0</p>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 6.12.2026 · v46</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 6.12.2026 · v47</p>
     </div>
   </section>
 
@@ -373,6 +373,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
   <style>
   .sheet-wrap{position:absolute;inset:0;background:rgba(2,6,23,.55);z-index:40;display:none;align-items:flex-end}
   .sheet-wrap.open{display:flex}
+  .sheet > *{flex-shrink:0}
   .grabz{touch-action:none;display:flex;flex-direction:column;align-items:center;gap:6px;margin:-12px -18px -6px;padding:6px 18px 10px;cursor:grab}
   .grabz .grab{width:46px;height:5px;border-radius:3px;background:#64748b}
   .grabz small{font-size:.72rem;font-weight:700;color:var(--mute);text-align:center}
@@ -1282,8 +1283,9 @@ function stats(h){
   const kind = l => l === 'Wasser' ? 'Wasser' : /bunker/i.test(l) ? 'Bunker' : l === 'Aus (OB)' ? 'OB' : 'Rough';
   const firLie = fir === false ? kind(h.shots[0].lie) : null, gir = toGreen !== null && toGreen <= h.par - 2;
   let girMiss = null; if (!gir){ const a = h.shots[Math.max(0, h.par - 3)]; if (a) girMiss = {dir: a.lie === 'Aus (OB)' ? null : (a.gd || null), lie: kind(a.lie)}; }
+  const gs = gi >= 0 ? h.shots[gi] : null, gPos = gs && gs.lie === 'Grün' && gs.gp ? {x: gs.gp.x, y: gs.gp.y, p: putts} : null;
   const fOff = fir !== null && h.shots[0].lie !== 'Aus (OB)' && typeof h.shots[0].off === 'number' ? {o: h.shots[0].off, lie: fir ? 'Fairway' : firLie} : null;
-  return {strokes, pen, putts, fir, miss, firLie, girMiss, fOff, diff: strokes - h.par, gir, bunker: h.shots.filter(s => /bunker/i.test(s.lie)).length};
+  return {strokes, pen, putts, fir, miss, firLie, girMiss, fOff, gPos, diff: strokes - h.par, gir, bunker: h.shots.filter(s => /bunker/i.test(s.lie)).length};
 }
 const NAMES = {'-3':'Albatros','-2':'Eagle','-1':'Birdie','0':'Par','1':'Bogey','2':'Doppelbogey','3':'Triple-Bogey'};
 const scoreName = st => st.strokes === 1 ? 'Hole-in-One' : (NAMES[st.diff] || ('+' + st.diff));
@@ -1860,8 +1862,43 @@ $('endRound').addEventListener('click', () => openSheet('confirm', `<h2>Runde be
 
 function openSheet(kind, html){ sheetKind = kind; $('sheet').innerHTML = html; $('sheetWrap').classList.add('open'); }
 function closeSheet(){ sheetKind = null; $('sheetWrap').classList.remove('open'); $('sheet').innerHTML = ''; }
-function puttSheet(){
-  openSheet('putts', `<h2>Auf dem Grün</h2><p>Wie viele Putts hast du gebraucht?</p>
+// Zielscheibe: Lage auf dem Grün relativ zur Fahne (jeder Ring = 3 m; oben = lang, rechts = rechts, aus Sicht des Schlags)
+const RING_M = 3, RINGS = 5, TG = {c: 150, r: 26}; // 26 px je Ring -> 15 m Radius
+const tgXY = (gx, gy) => { const d = Math.hypot(gx, gy), k = d > RINGS * RING_M + 1.5 ? (RINGS * RING_M + 1.5) / d : 1; return [TG.c + gx * k * TG.r / RING_M, TG.c - gy * k * TG.r / RING_M]; };
+const gpText = g => { const d = Math.hypot(g.x, g.y); if (d < 0.75) return 'direkt an der Fahne'; const parts = []; if (Math.abs(g.y) >= 1) parts.push(g.y > 0 ? 'lang' : 'kurz'); if (Math.abs(g.x) >= 1) parts.push(g.x > 0 ? 'rechts' : 'links'); return `${d.toFixed(d < 10 ? 1 : 0).replace('.', ',')} m${parts.length ? ' · ' + parts.join(' ') : ''}`; };
+function boardSvg(inner, labels = true){
+  const sh = ['#5fae3c', '#56a136', '#4c9431', '#43872c', '#3a7a27'];
+  let o = `<rect x="0" y="0" width="300" height="300" rx="22" fill="#2f6421"/>`;
+  for (let k = RINGS; k >= 1; k--) o += `<circle cx="${TG.c}" cy="${TG.c}" r="${k * TG.r}" fill="${sh[k - 1]}" stroke="#d9f99d" stroke-opacity=".55" stroke-width="1.2"/>`;
+  o += `<line x1="${TG.c}" y1="${TG.c - RINGS * TG.r}" x2="${TG.c}" y2="${TG.c + RINGS * TG.r}" stroke="#fff" stroke-opacity=".25" stroke-dasharray="4 5"/><line x1="${TG.c - RINGS * TG.r}" y1="${TG.c}" x2="${TG.c + RINGS * TG.r}" y2="${TG.c}" stroke="#fff" stroke-opacity=".25" stroke-dasharray="4 5"/>`;
+  for (let k = 1; k <= RINGS; k++) o += `<text x="${TG.c + 3}" y="${TG.c - k * TG.r + 11}" font-size="9" font-weight="800" fill="#ecfccb" opacity=".85">${k * RING_M}</text>`;
+  o += `<path d="M${TG.c} ${TG.c} v-22" stroke="#fff" stroke-width="2"/><path d="M${TG.c} ${TG.c - 22} l13 5 -13 5z" fill="#ef4444"/><circle cx="${TG.c}" cy="${TG.c}" r="3" fill="#0f172a"/>`;
+  if (labels){ const L = (x, y, t, a) => `<text x="${x}" y="${y}" text-anchor="${a || 'middle'}" font-size="12" font-weight="900" fill="#fff" paint-order="stroke" stroke="#0b1220" stroke-width="3">${t}</text>`;
+    o += L(150, 15, 'lang') + L(150, 294, 'kurz') + L(8, 154, 'links', 'start') + L(292, 154, 'rechts', 'end'); }
+  return o + inner;
+}
+let GP = null;
+function greenShot(h){ const k = h.shots.length - 1; return k >= 0 && h.shots[k].lie === 'Grün' ? k : -1; }
+function targetSheet(){
+  const h = H(), k = greenShot(h); if (k < 0) return puttSheet(true);
+  const s0 = h.shots[k], P = def().pin, sc = holeScale(idx); GP = s0.gp ? {...s0.gp} : null; let est = false;
+  if (!GP && P && sc){ const o = prevPt(h, k); let ux = P.x - o.x, uy = P.y - o.y; const L = Math.hypot(ux, uy) || 1; ux /= L; uy /= L; const vx = s0.x - P.x, vy = s0.y - P.y;
+    GP = {x: Math.round((vx * -uy + vy * ux) / sc * 2) / 2, y: Math.round((vx * ux + vy * uy) / sc * 2) / 2}; est = true; }
+  openSheet('target', `<h2>Wo liegt der Ball?</h2><p style="margin-top:-6px">Tippe auf die Stelle im Verhältnis zur Fahne. Jeder Ring = ${RING_M} m.${est ? ' Vorschlag aus der Karte (Grünmitte) – bitte an die echte Fahnenposition anpassen.' : ''}</p>
+    <svg id="tgSvg" viewBox="0 0 300 300" style="width:100%;max-width:340px;align-self:center;touch-action:none;border-radius:22px">${boardSvg('<g id="tgBall"></g>')}</svg>
+    <p id="tgTxt" style="text-align:center;font-weight:800;font-size:1.05rem;margin:0">–</p>
+    <button class="btn go" data-a="tgok" id="tgOk">Weiter zu den Putts</button><button class="btn" data-a="tgskip">Ohne Lage weiter</button><button class="btn" data-a="unputt">Zurück</button>`);
+  const draw = () => { const [x, y] = GP ? tgXY(GP.x, GP.y) : [0, 0]; $('tgBall').innerHTML = GP ? `<circle cx="${x + 1.5}" cy="${y + 2}" r="9" fill="#000" fill-opacity=".35"/><circle cx="${x}" cy="${y}" r="8.5" fill="#fff" stroke="#0f172a" stroke-width="2"/>` : ''; $('tgTxt').textContent = GP ? gpText(GP) : 'Noch keine Lage gewählt'; $('tgOk').disabled = !GP; $('tgOk').style.opacity = GP ? 1 : .45; };
+  const pick = e => { const r = $('tgSvg').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 300, y = (e.clientY - r.top) / r.height * 300;
+    GP = {x: Math.round((x - TG.c) / TG.r * RING_M * 2) / 2, y: Math.round((TG.c - y) / TG.r * RING_M * 2) / 2}; draw(); };
+  let down = false; $('tgSvg').addEventListener('pointerdown', e => { down = true; pick(e); }); $('tgSvg').addEventListener('pointermove', e => { if (down) pick(e); }); window.addEventListener('pointerup', () => down = false, {once: false});
+  draw();
+}
+function puttSheet(skipTarget){
+  const h = H(), k = greenShot(h);
+  if (!skipTarget && k >= 0 && !h.shots[k].gp && !h.shots[k].gpSkip) return targetSheet();
+  const g = k >= 0 ? h.shots[k].gp : null;
+  openSheet('putts', `<h2>Auf dem Grün</h2>${g ? `<p style="margin:-6px 0 0;font-weight:800">Lage: ${gpText(g)} <button class="linkbtn" data-a="tgedit" style="display:inline;padding:0 0 0 6px">ändern</button></p>` : ''}<p>Wie viele Putts hast du gebraucht?</p>
     <div class="putts">${[1,2,3,4].map(n => `<button class="putt" data-putts="${n}">${n === 4 ? '4+' : n}</button>`).join('')}</div><button class="btn" data-a="unputt">Zurück</button>`);
 }
 function finishHole(){ const h = H(); h.done = true; logClubs(idx); save(); closeSheet(); resultSheet(); }
@@ -1962,6 +1999,9 @@ $('sheet').addEventListener('click', e => {
     case 'teeMode': TEEMODE = true; closeSheet(); $('bannerSub').innerHTML = '<i style="background:#facc15"></i>Tippe auf den neuen Abschlag'; break;
     case 'resetHole': RESET_ID = hdef(idx).id; closeSheet(); enterPlay(false); break;
     case 'unputt': h.shots.pop(); save(); closeSheet(); drawShots(); banner(true); break;
+    case 'tgok': { const k = greenShot(h); if (k >= 0 && GP){ h.shots[k].gp = GP; delete h.shots[k].gpSkip; save(); } puttSheet(true); break; }
+    case 'tgskip': { const k = greenShot(h); if (k >= 0){ delete h.shots[k].gp; h.shots[k].gpSkip = 1; save(); } puttSheet(true); break; }
+    case 'tgedit': targetSheet(); break;
     case 'next':
       if (idx < S.round.holes.length - 1){ const n = S.round.holes[idx+1];
         if (n && n.done){ idx++; resultSheet(); } else if (n){ idx++; closeSheet(); enterPlay(true); } else if (S.round.seq) startCourseHole(idx + 1); else openPar(idx + 1); }
@@ -1996,9 +2036,9 @@ function ringSvg(p, color){
 }
 // Verfehlte Fairways und Grüns zählen (für eine Runde oder als Summe aller Runden)
 function aggOf(sts){
-  const a = {fOffs: [], fN: 0, fHit: 0, fL: 0, fR: 0, fOB: 0, fLW: 0, fLB: 0, fRW: 0, fRB: 0, gN: 0, gHit: 0, gL: 0, gR: 0, gK: 0, gG: 0, gB: 0, gW: 0, gO: 0};
+  const a = {gPos: [], fOffs: [], fN: 0, fHit: 0, fL: 0, fR: 0, fOB: 0, fLW: 0, fLB: 0, fRW: 0, fRB: 0, gN: 0, gHit: 0, gL: 0, gR: 0, gK: 0, gG: 0, gB: 0, gW: 0, gO: 0};
   sts.forEach(st => {
-    if (st.fOff) a.fOffs.push(st.fOff);
+    if (st.fOff) a.fOffs.push(st.fOff); if (st.gPos) a.gPos.push(st.gPos);
     if (st.fir !== null){ a.fN++; if (st.fir) a.fHit++; else if (st.miss === 'OB') a.fOB++; else if (st.miss === 'links'){ a.fL++; if (st.firLie === 'Wasser') a.fLW++; if (st.firLie === 'Bunker') a.fLB++; } else { a.fR++; if (st.firLie === 'Wasser') a.fRW++; if (st.firLie === 'Bunker') a.fRB++; } }
     a.gN++; if (st.gir) a.gHit++; else if (st.girMiss){ const d = st.girMiss.dir; if (d === 'links') a.gL++; else if (d === 'rechts') a.gR++; else if (d === 'kurz') a.gK++; else if (d === 'lang') a.gG++; else a.gO++;
       if (st.girMiss.lie === 'Bunker') a.gB++; if (st.girMiss.lie === 'Wasser') a.gW++; if (d){ const k = 'g_' + d + '_' + st.girMiss.lie; a[k] = (a[k] || 0) + 1; } } else a.gO++; });
@@ -2060,12 +2100,22 @@ function topoSvg(kind, a){
   }
   return `<svg viewBox="0 0 340 300" role="img" aria-label="${kind === 'fw' ? 'Verteilung der Abschläge' : 'Verteilung der Schläge aufs Grün'}" style="width:100%;height:auto;display:block;border-radius:16px">${out}</svg>`;
 }
+// Grün-Statistik als Zielscheibe: wo die Bälle aufs Grün kamen, je Ring Anzahl und Putts
+function boardStats(gp){
+  const cnt = Array(RINGS + 1).fill(0), pu = Array(RINGS + 1).fill(0); gp.forEach(g => { const r = Math.min(RINGS, Math.floor(Math.hypot(g.x, g.y) / RING_M)); cnt[r]++; pu[r] += g.p || 0; });
+  let o = ''; cnt.forEach((n, r) => { if (!n) return; const y = r < RINGS ? TG.c - (r + 0.5) * TG.r : 22; o += `<text x="${r < RINGS ? TG.c - 14 : 268}" y="${y + 4}" text-anchor="middle" font-size="12" font-weight="900" fill="#fef08a" paint-order="stroke" stroke="#0b1220" stroke-width="3">${n}</text>`; });
+  gp.forEach(g => { const [x, y] = tgXY(g.x, g.y); o += `<circle cx="${x + 1.2}" cy="${y + 1.6}" r="6" fill="#000" fill-opacity=".35"/><circle cx="${x}" cy="${y}" r="5.6" fill="#fff" stroke="#0f172a" stroke-width="1.6"/>`; });
+  const dist = gp.map(g => Math.hypot(g.x, g.y)).sort((x, y) => x - y), avg = dist.reduce((t, d) => t + d, 0) / dist.length, side = (f, t) => gp.filter(f).length + '× ' + t;
+  const rows = cnt.map((n, r) => n ? `<div style="display:flex;justify-content:space-between;gap:8px;font-size:.85rem;padding:3px 0;border-bottom:1px solid var(--line)"><span>${r < RINGS ? `${r * RING_M}–${(r + 1) * RING_M} m` : `über ${RINGS * RING_M} m`}</span><span><b>${n}×</b> · Ø ${(pu[r] / n).toFixed(1).replace('.', ',')} Putts</span></div>` : '').join('');
+  return `<h3 style="margin:8px 0 0">Lage auf dem Grün</h3><svg viewBox="0 0 300 300" style="width:100%;height:auto;display:block;border-radius:22px">${boardSvg(o)}</svg>
+    <p style="font-size:.85rem;margin:0">${gp.length} Bälle aufs Grün · Ø ${avg.toFixed(1).replace('.', ',')} m zur Fahne · Median ${dist[dist.length >> 1].toFixed(1).replace('.', ',')} m · ${side(g => g.y >= 1, 'lang')}, ${side(g => g.y <= -1, 'kurz')}, ${side(g => g.x <= -1, 'links')}, ${side(g => g.x >= 1, 'rechts')}</p><div>${rows}</div>`;
+}
 function topoSheet(kind, a){
   const pc = (n, d) => d ? Math.round(n / d * 100) + ' %' : '–';
   const nOff = (a.fOffs || []).length, med = nOff ? (() => { const v = a.fOffs.map(f => Math.abs(f.o)).sort((x, y) => x - y); return v[nOff >> 1]; })() : 0;
   const info = kind === 'fw' ? `Getroffen ${a.fHit || 0} von ${a.fN || 0} (${pc(a.fHit, a.fN)}) · links ${a.fL || 0}${a.fLW || a.fLB ? ` (Wasser ${a.fLW || 0}, Bunker ${a.fLB || 0})` : ''} · rechts ${a.fR || 0}${a.fRW || a.fRB ? ` (Wasser ${a.fRW || 0}, Bunker ${a.fRB || 0})` : ''}${a.fOB ? ` · Aus ${a.fOB}` : ''}${nOff ? ` · Median ${Math.round(med)} m neben der Mitte${nOff < (a.fN || 0) - (a.fOB || 0) ? ` (${nOff} Abschläge mit Messung, ältere Einträge ohne)` : ''}` : ''}`
     : `Getroffen ${a.gHit || 0} von ${a.gN || 0} (${pc(a.gHit, a.gN)}) · links ${a.gL || 0} · rechts ${a.gR || 0} · kurz ${a.gK || 0} · lang ${a.gG || 0}${a.gB ? ` · ${a.gB}× Bunker` : ''}${a.gW ? ` · ${a.gW}× Wasser` : ''}${a.gO ? ` · ${a.gO}× ohne Richtung` : ''}`;
-  openSheet('topo', `<h2>${kind === 'fw' ? 'Fairways: wo die Abschläge landen' : 'Grüns: wo die Schläge aufs Grün landen'}</h2>${topoSvg(kind, a)}<p style="font-size:.85rem">${info}</p><p style="font-size:.75rem;color:var(--mute)">Jeder Punkt ist ein Ball, rot umrandet = verfehlt${kind === 'fw' && nOff ? '; hellblau = Wasser, gelb = Bunker. Der seitliche Abstand zur Fairway-Mitte ist gemessen, die Höhe im Bild nur verteilt.' : '. Die Lage innerhalb einer Zone ist schematisch.'}</p><button class="btn" data-a="close">Schließen</button>`);
+  openSheet('topo', `<h2>${kind === 'fw' ? 'Fairways: wo die Abschläge landen' : 'Grüns: wo die Schläge aufs Grün landen'}</h2>${topoSvg(kind, a)}<p style="font-size:.85rem">${info}</p><p style="font-size:.75rem;color:var(--mute)">Jeder Punkt ist ein Ball, rot umrandet = verfehlt${kind === 'fw' && nOff ? '; hellblau = Wasser, gelb = Bunker. Der seitliche Abstand zur Fairway-Mitte ist gemessen, die Höhe im Bild nur verteilt.' : '. Die Lage innerhalb einer Zone ist schematisch.'}</p>${kind === 'gr' && a.gPos && a.gPos.length ? boardStats(a.gPos) : kind === 'gr' ? '<p style="font-size:.8rem;color:var(--mute)">Die Lage auf dem Grün (Zielscheibe) wird ab jetzt nach jedem Schlag aufs Grün abgefragt.</p>' : ''}<button class="btn" data-a="close">Schließen</button>`);
 }
 function missGraphics(a){
   const pc = (n, d) => d ? Math.round(n / d * 100) + ' %' : '–', sub = (w, b) => [w ? `${w}× Wasser` : '', b ? `${b}× Bunker` : ''].filter(Boolean).join(' · ');
