@@ -113,6 +113,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <div class="foldin">
       <button class="crow tpl" id="nameBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><span><b>Dein Name</b><small id="nameSub"></small></span></button>
       <button class="crow tpl" id="bagBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21l5-18M10 21l4-14M15 21l3-10"/></svg></span><span><b>Meine Schläger</b><small id="bagSub"></small></span></button>
+      <button class="crow tpl" id="clubResetBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></span><span><b>Schlägerweiten zurücksetzen</b><small id="clubResetSub"></small></span></button>
       <button class="crow tpl" id="askBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9a3 3 0 1 1 4 2.8c-.6.3-1 .9-1 1.6V14M12 18h.01"/></svg></span><span><b>Schläger abfragen</b><small>Nach jedem Schlag fragen</small></span><span class="sw" id="askSw"></span></button>
       <button class="crow tpl" id="tipBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></span><span><b>Caddie-Tipp anzeigen</b><small id="tipSub">Schlägerempfehlung unten in der Leiste</small></span><span class="sw" id="tipSw"></span></button>
       <button class="crow tpl" id="airBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="10" r="2.5"/><path d="M14 15c1.5-2 4-2 7 0"/></svg></span><span><b>Luftbild-Abgleich beim Laden</b><small id="airSub"></small></span><span class="sw" id="airSw"></span></button>
@@ -122,7 +123,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
       </div>
       <p class="note" id="attrLine" style="text-align:center;opacity:.6;font-size:.68rem;margin:0">Kartendaten © OpenStreetMap-Mitwirkende (ODbL) · Gut Kaden: zusätzliche Bunker aus Luftbildern © GeoBasis-DE/LVermGeo SH/CC BY 4.0</p>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 5.12.2026 · v45</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 6.12.2026 · v46</p>
     </div>
   </section>
 
@@ -535,6 +536,7 @@ function renderStart(){ renderAttr();
   $('resumeBox').innerHTML = open ? `<button class="crow resume" data-a="resume"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l12 8-12 8z"/></svg></span><span><b>Runde fortsetzen</b><small>${esc(r.name)} · ${r.holes.filter(h => h && h.done).length} von ${r.holes.length} Löchern</small></span></button>` : '';
   const list = Object.values(COURSES).map(c => ({c, d: here && c.lat ? km(here, c) : null}));
   list.sort((a, b) => a.d != null && b.d != null ? a.d - b.d : a.c.name.localeCompare(b.c.name, 'de'));
+  $('clubResetSub').textContent = S.clubLog.length ? `${S.clubLog.length} Schläge aus ${clubRounds().length} Runde${clubRounds().length === 1 ? '' : 'n'} gespeichert` : 'Noch keine Weiten gespeichert';
   $('bagSub').textContent = `${S.bag.length} im Bag` + (clubAvg().length ? ' · Weiten aus ' + S.clubLog.length + ' Schlägen' : '');
   $('courseLbl').textContent = here ? 'Deine Plätze · nach Entfernung' : 'Deine Plätze · alphabetisch';
   $('askSw').classList.toggle('on', !!S.askClub); $('tipSw').classList.toggle('on', S.tipOn !== false); $('airSw').classList.toggle('on', S.aerial !== false); $('airSub').textContent = S.aerial !== false ? 'Ergänzt fehlende Bunker (Schleswig-Holstein, USA)' : 'Aus · nur OpenStreetMap'; $('tipSub').textContent = S.tipOn !== false ? 'Schlägerempfehlung unten in der Leiste' : 'Aus · z. B. für Turnierrunden';
@@ -1852,7 +1854,7 @@ $('holeTag').addEventListener('click', () => { const c = curCourse(), d = hdef(i
   <div class="putts" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[3,4,5].map(p => `<button class="putt" data-setpar="${p}" style="${p === H().par ? 'outline:3px solid var(--go2)' : ''}">${p}</button>`).join('')}</div>${d && d.geo && !SETUP ? '<button class="btn" data-a="teeMode">Abschlag auf der Karte setzen</button>' : ''}${canSet ? '<button class="btn" data-a="resetHole">Bahn neu festlegen (Grün und Abschlag antippen)</button>' : ''}<button class="btn" data-a="close">Abbrechen</button>`); });
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { const t = b.dataset.go; if (t === 'start'){ renderStart(); show('start'); } else goHome(); }));
 $('toStats').addEventListener('click', () => { renderStats(); show('stats'); });
-$('statsBody').addEventListener('click', e => { const b = e.target.closest('[data-scope]'); if (b){ S.statScope = b.dataset.scope; save(); renderStats(); return; } const d = e.target.closest('[data-detail]'); if (d && STAT_AGG) topoSheet(d.dataset.detail, STAT_AGG); });
+$('statsBody').addEventListener('click', e => { const cb = e.target.closest('[data-cscope]'); if (cb){ S.clubScope = cb.dataset.cscope; save(); renderStats(); return; } const b = e.target.closest('[data-scope]'); if (b){ S.statScope = b.dataset.scope; save(); renderStats(); return; } const d = e.target.closest('[data-detail]'); if (d && STAT_AGG) topoSheet(d.dataset.detail, STAT_AGG); });
 $('endRound').addEventListener('click', () => openSheet('confirm', `<h2>Runde beenden?</h2><p>Die Runde wird im Verlauf gespeichert. Danach wählst du einen neuen Platz.</p>
   <button class="btn go" data-a="end">Ja, beenden</button><button class="btn" data-a="close">Abbrechen</button>`));
 
@@ -1885,8 +1887,11 @@ function logClubs(i){
   h.shots.forEach((s, k) => { if (s.club && s.lie !== 'Aus (OB)'){ const d = shotDist(i, k); if (d && d > 3) S.clubLog.push({r: r.id, h: i, c: s.club, d}); } });
   if (S.clubLog.length > 3000) S.clubLog = S.clubLog.slice(-3000);
 }
-function clubAvg(){
-  const by = {}; S.clubLog.forEach(e => { (by[e.c] = by[e.c] || []).push(e.d); });
+// Runden-IDs im Schlägerprotokoll, neueste zuletzt (für „letzte Runde“ / „letzte 10 Runden“)
+function clubRounds(){ const ord = []; S.clubLog.forEach(e => { const i = ord.indexOf(e.r); if (i >= 0) ord.splice(i, 1); ord.push(e.r); }); return ord; }
+function clubAvg(scope){
+  const keep = scope === '1' || scope === '10' ? new Set(clubRounds().slice(scope === '1' ? -1 : -10)) : null;
+  const by = {}; S.clubLog.forEach(e => { if (keep && !keep.has(e.r)) return; (by[e.c] = by[e.c] || []).push(e.d); });
   return Object.keys(by).map(c => { const a = by[c].slice().sort((x, y) => x - y), n = a.length; const trim = n >= 5 ? a.slice(Math.floor(n * .1), n - Math.floor(n * .1)) : a;
     return {c, n, avg: Math.round(trim.reduce((x, y) => x + y, 0) / trim.length), max: a[n - 1]}; });
 }
@@ -2081,6 +2086,13 @@ function missGraphics(a){
     <small>${[a.gB ? `${a.gB}× im Bunker` : '', a.gW ? `${a.gW}× im Wasser` : '', a.gO ? `${a.gO}× ohne Richtung (alte Einträge oder OB)` : ''].filter(Boolean).join(' · ') || 'Verfehlte Grüns: Lage des Schlags, der aufs Grün sollte'}</small></div>`;
   return fw + gr;
 }
+// Schlägerweiten mit Auswahl: alle Runden, letzte 10, letzte Runde
+function clubBlock(){
+  const cs = ['all', '10', '1'].includes(S.clubScope) ? S.clubScope : 'all', nR = clubRounds().length;
+  const ca = clubAvg(cs).sort((a, b) => ALL_CLUBS.indexOf(a.c) - ALL_CLUBS.indexOf(b.c)), cmax = Math.max(1, ...ca.map(x => x.avg));
+  return `${S.clubLog.length ? `<span class="lbl">Deine Schlägerweiten</span><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px">${[['all', `Alle (${nR})`], ['10', 'Letzte 10'], ['1', 'Letzte Runde']].map(([k, t]) => `<button class="chip ${cs === k ? 'on' : ''}" data-cscope="${k}" style="min-height:42px;padding:6px 4px;font-size:.92rem;justify-content:center;text-align:center">${t}</button>`).join('')}</div>` : ''}
+    ${ca.length ? `<div style="display:flex;flex-direction:column;gap:6px">${ca.map(x => `<div style="display:grid;grid-template-columns:72px minmax(0,1fr) 64px;align-items:center;gap:8px;font-size:.8rem"><b>${esc(x.c)}</b><div style="height:10px;border-radius:5px;background:#334155;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(x.avg / cmax * 100)}%;background:#4ade80"></i></div><span style="text-align:right;white-space:nowrap"><b>${x.avg} m</b> <small style="color:var(--mute)">×${x.n}</small></span></div>`).join('')}</div>` : ''}`;
+}
 function renderStats(){
   const r = S.round, body = $('statsBody');
   const done = r ? r.holes.filter(h => h && h.done) : [];
@@ -2089,15 +2101,14 @@ function renderStats(){
   if (scope === 'all'){ const tot = hist.reduce((a, x) => addAgg(a, x.agg), done.length ? aggOf(done.map(stats)) : {});
     $('statsSub').textContent = `Alle Runden · ${hist.length + (done.length ? 1 : 0)} Runden`;
     STAT_AGG = tot; const pc = (n, d) => d ? Math.round(n / d * 100) : 0;
-    body.innerHTML = chips + (tot.gN ? `<div class="rings"><button class="ring" data-detail="fw">${ringSvg(pc(tot.fHit, tot.fN), '#4ade80')}<small>Fairways · ${tot.fHit}/${tot.fN}</small><em>Verteilung ansehen</em></button><button class="ring" data-detail="gr">${ringSvg(pc(tot.gHit, tot.gN), '#38bdf8')}<small>Grüns in Reg. · ${tot.gHit}/${tot.gN}</small><em>Verteilung ansehen</em></button></div>` : `<div class="empty">Noch keine ausgewerteten Runden. Die Auswertung über alle Runden beginnt mit dieser Version.</div>`); return; }
-  if (!done.length){ body.innerHTML = chips + `<div class="empty">Noch kein Loch gespielt. Nach jedem Loch füllt sich hier deine Statistik.</div>`; return; }
+    body.innerHTML = chips + (tot.gN ? `<div class="rings"><button class="ring" data-detail="fw">${ringSvg(pc(tot.fHit, tot.fN), '#4ade80')}<small>Fairways · ${tot.fHit}/${tot.fN}</small><em>Verteilung ansehen</em></button><button class="ring" data-detail="gr">${ringSvg(pc(tot.gHit, tot.gN), '#38bdf8')}<small>Grüns in Reg. · ${tot.gHit}/${tot.gN}</small><em>Verteilung ansehen</em></button></div>` : `<div class="empty">Noch keine ausgewerteten Runden. Die Auswertung über alle Runden beginnt mit dieser Version.</div>`) + clubBlock(); return; }
+  if (!done.length){ body.innerHTML = chips + `<div class="empty">Noch kein Loch gespielt. Nach jedem Loch füllt sich hier deine Statistik.</div>` + clubBlock(); return; }
   const sts = done.map(stats);
   const firH = sts.filter(s => s.fir !== null), fir = firH.filter(s => s.fir).length;
   const gir = sts.filter(s => s.gir).length, putts = sts.reduce((a,s) => a + s.putts, 0);
   const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
   const missL = firH.filter(s => s.miss === 'links').length, missR = firH.filter(s => s.miss === 'rechts').length;
   const drives = []; r.holes.forEach((h, i) => { if (h && h.done && h.par > 3 && h.shots[0] && h.shots[0].lie !== 'Aus (OB)'){ const d = shotDist(i, 0); if (d) drives.push(d); } });
-  const ca = clubAvg().sort((a, b) => ALL_CLUBS.indexOf(a.c) - ALL_CLUBS.indexOf(b.c)), cmax = Math.max(1, ...ca.map(x => x.avg));
   const groups = [['Birdie+', sts.filter(s => s.diff < 0).length, '#f87171'], ['Par', sts.filter(s => s.diff === 0).length, '#4ade80'], ['Bogey', sts.filter(s => s.diff === 1).length, '#cbd5e1'], ['Doppel+', sts.filter(s => s.diff >= 2).length, '#64748b']];
   $('statsSub').textContent = `${r.name} · ${done.length} Loch · ${sts.reduce((a,s) => a + s.strokes, 0)} Schläge · ${fmtDiff(sts.reduce((a,s) => a + s.diff, 0))}`;
   STAT_AGG = aggOf(sts);
@@ -2111,7 +2122,7 @@ function renderStats(){
       <div><strong>${sts.reduce((a,s) => a + s.pen, 0)}</strong><small>Strafschläge</small></div>
     </div>
     ${drives.length ? `<div class="mini" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><strong>${Math.round(drives.reduce((a, b) => a + b, 0) / drives.length)} m</strong><small>Ø Abschlag (Par 4/5)</small></div><div><strong>${Math.max(...drives)} m</strong><small>Längster Abschlag</small></div></div>` : ''}
-    ${ca.length ? `<span class="lbl">Deine Schlägerweiten · alle Runden</span><div style="display:flex;flex-direction:column;gap:6px">${ca.map(x => `<div style="display:grid;grid-template-columns:72px minmax(0,1fr) 64px;align-items:center;gap:8px;font-size:.8rem"><b>${esc(x.c)}</b><div style="height:10px;border-radius:5px;background:#334155;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(x.avg / cmax * 100)}%;background:#4ade80"></i></div><span style="text-align:right;white-space:nowrap"><b>${x.avg} m</b> <small style="color:var(--mute)">×${x.n}</small></span></div>`).join('')}</div>` : ''}
+    ${clubBlock()}
     <span class="lbl">Ergebnisse</span>
     <div class="dist">${groups.filter(g => g[1]).map(g => `<div style="width:${g[1] / sts.length * 100}%;background:${g[2]}">${g[1]}</div>`).join('')}</div>
     <div class="legend">${groups.map(g => `<span><i style="background:${g[2]}"></i>${g[0]}</span>`).join('')}</div>
@@ -2202,6 +2213,9 @@ function confirmRestore(b, src){
   openSheet('confirm', `<h2>Wiederherstellen?</h2><p>Sicherung vom ${new Date(b.ts).toLocaleString('de-DE')} aus ${src}: ${rounds} Runde${rounds === 1 ? '' : 'n'}, ${(b.state.clubLog || []).length} gemessene Schläge, ${(b.courses || []).length} geladene Plätze.</p><p>Deine aktuellen Daten auf diesem iPhone werden ersetzt.</p>
     <button class="btn go" data-a="dorestore">Ja, wiederherstellen</button><button class="btn" data-a="close">Abbrechen</button>`);
 }
+$('clubResetBtn').addEventListener('click', () => { if (!S.clubLog.length){ openSheet('confirm', `<h2>Schlägerweiten</h2><p>Es sind noch keine Weiten gespeichert.</p><button class="btn" data-a="close">OK</button>`); return; }
+  openSheet('confirm', `<h2>Schlägerweiten zurücksetzen?</h2><p>${S.clubLog.length} gemessene Schläge aus ${clubRounds().length} Runde${clubRounds().length === 1 ? '' : 'n'} werden gelöscht. Runden, Scores und übrige Statistiken bleiben erhalten.</p><p>Der Caddie-Tipp nutzt danach wieder die Richtwerte deines Handicaps, bis neue Weiten gemessen sind.</p>
+    <button class="btn" data-a="clubreset" style="background:#7f1d1d;color:#fff">Ja, zurücksetzen</button><button class="btn" data-a="close">Abbrechen</button>`); });
 $('ghBtn').addEventListener('click', () => ghSheet());
 $('fileBtn').addEventListener('click', () => fileSheet());
 $('sheet').addEventListener('click', async e => {
@@ -2223,6 +2237,7 @@ $('sheet').addEventListener('click', async e => {
     try { const u = URL.createObjectURL(file), l = document.createElement('a'); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); fileSheet('Sicherung wurde heruntergeladen.'); }
     catch(err){ fileSheet('<span style="color:#fca5a5">Speichern ist hier nicht möglich.</span>'); } }
   if (a === 'fimport'){ $('fIn').click(); }
+  if (a === 'clubreset'){ S.clubLog = []; save(); closeSheet(); renderStart(); return; }
   if (a === 'dorestore' && pendingRestore){ try { await applyBackup(pendingRestore); pendingRestore = null; if (S.gh && S.gh.token){ S.gh.synced = loadedCourses().map(c => courseTag(c)); save(); }
       closeSheet(); renderStart(); show('start'); openSheet('confirm', '<h2>Wiederhergestellt</h2><p>Deine Runden, Statistik und Plätze sind wieder da.</p><button class="btn go" data-a="close">Fertig</button>'); }
     catch(err){ openSheet('confirm', `<h2>Fehler</h2><p>${esc(err.message || err)}</p><button class="btn" data-a="close">Schließen</button>`); } }
