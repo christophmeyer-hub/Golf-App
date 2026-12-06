@@ -123,7 +123,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
       </div>
       <p class="note" id="attrLine" style="text-align:center;opacity:.6;font-size:.68rem;margin:0">Kartendaten © OpenStreetMap-Mitwirkende (ODbL) · Gut Kaden: zusätzliche Bunker aus Luftbildern © GeoBasis-DE/LVermGeo SH/CC BY 4.0</p>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 6.12.2026 · v48</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 6.12.2026 · v49</p>
     </div>
   </section>
 
@@ -1884,22 +1884,27 @@ function targetSheet(){
   const s0 = h.shots[k], P = def().pin, sc = holeScale(idx); GP = s0.gp ? {...s0.gp} : null; let est = false;
   if (!GP && P && sc){ const o = prevPt(h, k); let ux = P.x - o.x, uy = P.y - o.y; const L = Math.hypot(ux, uy) || 1; ux /= L; uy /= L; const vx = s0.x - P.x, vy = s0.y - P.y;
     GP = {x: Math.round((vx * -uy + vy * ux) / sc * 2) / 2, y: Math.round((vx * ux + vy * uy) / sc * 2) / 2}; est = true; }
-  openSheet('target', `<h2>Wo liegt der Ball?</h2><p style="margin-top:-6px">Tippe auf die Stelle im Verhältnis zur Fahne. Jeder Ring = ${RING_M} m.${est ? ' Vorschlag aus der Karte (Grünmitte) – bitte an die echte Fahnenposition anpassen.' : ''}</p>
+  openSheet('target', `<h2>Wo liegt der Ball?</h2><p style="margin-top:-6px">Tippe auf die Stelle im Verhältnis zur Fahne – danach geht es direkt zu den Putts. Jeder Ring = ${RING_M} m.${est ? ' Der blasse Ball ist ein Vorschlag aus der Karte (Grünmitte).' : ''}</p>
     <svg id="tgSvg" viewBox="0 0 300 300" style="width:100%;max-width:340px;align-self:center;touch-action:none;border-radius:22px">${boardSvg('<g id="tgBall"></g>')}</svg>
     <p id="tgTxt" style="text-align:center;font-weight:800;font-size:1.05rem;margin:0">–</p>
-    <button class="btn go" data-a="tgok" id="tgOk">Weiter zu den Putts</button><button class="btn" data-a="tgskip">Ohne Lage weiter</button><button class="btn" data-a="unputt">Zurück</button>`);
-  const draw = () => { const [x, y] = GP ? tgXY(GP.x, GP.y) : [0, 0]; $('tgBall').innerHTML = GP ? `<circle cx="${x + 1.5}" cy="${y + 2}" r="9" fill="#000" fill-opacity=".35"/><circle cx="${x}" cy="${y}" r="8.5" fill="#fff" stroke="#0f172a" stroke-width="2"/>` : ''; $('tgTxt').textContent = GP ? gpText(GP) : 'Noch keine Lage gewählt'; $('tgOk').disabled = !GP; $('tgOk').style.opacity = GP ? 1 : .45; };
+    <button class="btn" data-a="tgskip">Ohne Lage weiter</button><button class="btn" data-a="unputt">Schlag zurücknehmen</button>`);
+  const draw = () => { const [x, y] = GP ? tgXY(GP.x, GP.y) : [0, 0]; $('tgBall').innerHTML = GP ? `<circle cx="${x + 1.5}" cy="${y + 2}" r="9" fill="#000" fill-opacity="${est ? .2 : .35}"/><circle cx="${x}" cy="${y}" r="8.5" fill="#fff" fill-opacity="${est ? .55 : 1}" stroke="#0f172a" stroke-width="2" ${est ? 'stroke-dasharray="3 3"' : ''}/>` : ''; $('tgTxt').textContent = GP ? (est ? 'Vorschlag: ' : '') + gpText(GP) : 'Tippe, wo dein Ball liegt'; };
   const pick = e => { const r = $('tgSvg').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 300, y = (e.clientY - r.top) / r.height * 300;
     GP = {x: Math.round((x - TG.c) / TG.r * RING_M * 2) / 2, y: Math.round((TG.c - y) / TG.r * RING_M * 2) / 2}; draw(); };
-  let down = false; $('tgSvg').addEventListener('pointerdown', e => { down = true; pick(e); }); $('tgSvg').addEventListener('pointermove', e => { if (down) pick(e); }); window.addEventListener('pointerup', () => down = false, {once: false});
+  // Antippen (oder Ziehen und Loslassen) übernimmt die Lage und geht direkt zu den Putts
+  const svg = $('tgSvg'); let down = false;
+  svg.addEventListener('pointerdown', e => { down = true; est = false; try { svg.setPointerCapture(e.pointerId); } catch(_){} pick(e); });
+  svg.addEventListener('pointermove', e => { if (down) pick(e); });
+  const done = () => { if (!down) return; down = false; const k2 = greenShot(h); if (k2 >= 0 && GP){ h.shots[k2].gp = GP; delete h.shots[k2].gpSkip; save(); } setTimeout(() => { if (sheetKind === 'target') puttSheet(true); }, 220); };
+  svg.addEventListener('pointerup', done); svg.addEventListener('pointercancel', () => { down = false; });
   draw();
 }
 function puttSheet(skipTarget){
   const h = H(), k = greenShot(h);
   if (!skipTarget && k >= 0 && !h.shots[k].gp && !h.shots[k].gpSkip) return targetSheet();
   const g = k >= 0 ? h.shots[k].gp : null;
-  openSheet('putts', `<h2>Auf dem Grün</h2>${g ? `<p style="margin:-6px 0 0;font-weight:800">Lage: ${gpText(g)} <button class="linkbtn" data-a="tgedit" style="display:inline;padding:0 0 0 6px">ändern</button></p>` : ''}<p>Wie viele Putts hast du gebraucht?</p>
-    <div class="putts">${[1,2,3,4].map(n => `<button class="putt" data-putts="${n}">${n === 4 ? '4+' : n}</button>`).join('')}</div><button class="btn" data-a="unputt">Zurück</button>`);
+  openSheet('putts', `<h2>Auf dem Grün</h2>${g ? `<p style="margin:-6px 0 0;font-weight:800">Lage: ${gpText(g)}</p>` : ''}<p>Wie viele Putts hast du gebraucht?</p>
+    <div class="putts">${[1,2,3,4].map(n => `<button class="putt" data-putts="${n}">${n === 4 ? '4+' : n}</button>`).join('')}</div>${k >= 0 ? `<button class="btn" data-a="tgedit">◀ Zurück zur Zielscheibe</button>` : ''}<button class="btn" data-a="unputt">Schlag zurücknehmen</button>`);
 }
 function finishHole(){ const h = H(); h.done = true; logClubs(idx); save(); closeSheet(); resultSheet(); }
 function clubSheet(k, after){
@@ -2006,7 +2011,6 @@ $('sheet').addEventListener('click', e => {
     case 'teeMode': TEEMODE = true; closeSheet(); $('bannerSub').innerHTML = '<i style="background:#facc15"></i>Tippe auf den neuen Abschlag'; break;
     case 'resetHole': RESET_ID = hdef(idx).id; closeSheet(); enterPlay(false); break;
     case 'unputt': h.shots.pop(); save(); closeSheet(); drawShots(); banner(true); break;
-    case 'tgok': { const k = greenShot(h); if (k >= 0 && GP){ h.shots[k].gp = GP; delete h.shots[k].gpSkip; save(); } puttSheet(true); break; }
     case 'tgskip': { const k = greenShot(h); if (k >= 0){ delete h.shots[k].gp; h.shots[k].gpSkip = 1; save(); } puttSheet(true); break; }
     case 'tgedit': targetSheet(); break;
     case 'next':
