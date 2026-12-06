@@ -123,7 +123,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
       </div>
       <p class="note" id="attrLine" style="text-align:center;opacity:.6;font-size:.68rem;margin:0">Kartendaten © OpenStreetMap-Mitwirkende (ODbL) · Gut Kaden: zusätzliche Bunker aus Luftbildern © GeoBasis-DE/LVermGeo SH/CC BY 4.0</p>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 6.12.2026 · v51</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 6.12.2026 · v52</p>
     </div>
   </section>
 
@@ -1818,10 +1818,30 @@ function commitTee(){
   save(); drawShots(); banner(false); flashMsg(`Abschlag ${cn} verschoben und gemerkt`);
 }
 // Farbige Punkte auf den Abschlägen aller Farben (Standardpositionen)
+// Abschläge: rechteckige, gemähte Box (in Spielrichtung ausgerichtet) um jede Abschlagposition, darauf die Farbpunkte
+function teeBoxes(d){
+  const sc = d.geo ? d.geo.s : d.scale; if (!sc) return '';
+  const pts = []; TEECOL.forEach(([col, , hex]) => { const p = teeStd(S.round.course, d, col); if (p) pts.push({x: p.x, y: p.y}); });
+  (teePolys(S.round.course, d) || []).forEach(p => pts.push({x: p[0], y: p[1]}));
+  if (!pts.length) pts.push({x: d.tee[0], y: d.tee[1]});
+  const line = d.m && d.geo ? d.m.map(p => mView(d.geo, p)) : [{x: d.tee[0], y: d.tee[1]}, {x: d.pin[0], y: d.pin[1]}], pin = {x: d.pin[0], y: d.pin[1]};
+  const groups = []; pts.forEach(p => { const g = groups.find(g => g.some(q => Math.hypot(q.x - p.x, q.y - p.y) < 9 * sc)); if (g) g.push(p); else groups.push([p]); });
+  return groups.map(g => {
+    const cx = g.reduce((t, p) => t + p.x, 0) / g.length, cy = g.reduce((t, p) => t + p.y, 0) / g.length;
+    const tgt = line.find(q => Math.hypot(q.x - cx, q.y - cy) > 90 * sc) || pin; let ux = tgt.x - cx, uy = tgt.y - cy; const L = Math.hypot(ux, uy) || 1; ux /= L; uy /= L;
+    const al = g.map(p => (p.x - cx) * ux + (p.y - cy) * uy), la = g.map(p => Math.abs((p.x - cx) * -uy + (p.y - cy) * ux));
+    const mA = Math.max(7 * sc, 12 * ZK), mW = Math.max(5.5 * sc, 9.5 * ZK), a0 = Math.min(...al) - mA, a1 = Math.max(...al) + mA, hw = Math.max(...la) + mW, rot = Math.atan2(ux, -uy) * 180 / Math.PI, st = Math.max(1.4 * sc, 1.6);
+    let stripes = ''; for (let y = -a1 + st; y < -a0; y += st * 2) stripes += `<rect x="${(-hw).toFixed(1)}" y="${y.toFixed(1)}" width="${(2 * hw).toFixed(1)}" height="${st.toFixed(1)}" fill="#fff" opacity=".08"/>`;
+    const w = (2 * hw).toFixed(1), h = (a1 - a0).toFixed(1), r = Math.max(1.6 * sc, 3 * ZK).toFixed(1);
+    return `<g transform="translate(${cx.toFixed(1)},${cy.toFixed(1)}) rotate(${rot.toFixed(1)})"><rect x="${(-hw + 0.8).toFixed(1)}" y="${(-a1 + 1.2).toFixed(1)}" width="${w}" height="${h}" rx="${r}" fill="#000" opacity=".22"/>
+      <clipPath id="tc${Math.round(cx)}_${Math.round(cy)}"><rect x="${(-hw).toFixed(1)}" y="${(-a1).toFixed(1)}" width="${w}" height="${h}" rx="${r}"/></clipPath>
+      <rect x="${(-hw).toFixed(1)}" y="${(-a1).toFixed(1)}" width="${w}" height="${h}" rx="${r}" fill="#86cf5a" stroke="#c9eba9" stroke-opacity=".75" stroke-width="${Math.max(0.5 * sc, 0.8).toFixed(2)}"/>
+      <g clip-path="url(#tc${Math.round(cx)}_${Math.round(cy)})">${stripes}</g></g>`; }).join('');
+}
 function drawTeeCols(){
   const el = $('teeCols'), d = hdef(idx); if (!el) return; if (!d || d.missing || SETUP){ el.innerHTML = ''; return; }
   const k = ZK.toFixed(3), act = teeColOf();
-  el.innerHTML = TEECOL.map(([col, , hex]) => { const p = teeStd(S.round.course, d, col); if (!p) return '';
+  el.innerHTML = `<g pointer-events="none">${teeBoxes(d)}</g>` + TEECOL.map(([col, , hex]) => { const p = teeStd(S.round.course, d, col); if (!p) return '';
     return `<g transform="translate(${p.x},${p.y}) scale(${k})" pointer-events="none"><circle r="${col === act ? 5.5 : 4.5}" fill="${hex}" stroke="#0f172a" stroke-width="1.6"/></g>`; }).join('');
 }
 // Schlag nachträglich verschieben: Lage neu bestimmen, Weiten neu berechnen
