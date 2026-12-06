@@ -112,6 +112,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="fold" id="setFold" aria-expanded="false"><span class="fs"><h3>Einstellungen</h3><small id="setSum"></small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="foldin">
       <button class="crow tpl" id="nameBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><span><b>Dein Name</b><small id="nameSub"></small></span></button>
+      <button class="crow tpl" id="hiBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span><b>Dein Handicap-Index</b><small id="hiSub"></small></span></button>
       <button class="crow tpl" id="bagBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21l5-18M10 21l4-14M15 21l3-10"/></svg></span><span><b>Meine Schläger</b><small id="bagSub"></small></span></button>
       <button class="crow tpl" id="clubResetBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></span><span><b>Schlägerweiten zurücksetzen</b><small id="clubResetSub"></small></span></button>
       <button class="crow tpl" id="askBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9a3 3 0 1 1 4 2.8c-.6.3-1 .9-1 1.6V14M12 18h.01"/></svg></span><span><b>Schläger abfragen</b><small>Nach jedem Schlag fragen</small></span><span class="sw" id="askSw"></span></button>
@@ -123,7 +124,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
       </div>
       <p class="note" id="attrLine" style="text-align:center;opacity:.6;font-size:.68rem;margin:0">Kartendaten © OpenStreetMap-Mitwirkende (ODbL) · Gut Kaden: zusätzliche Bunker aus Luftbildern © GeoBasis-DE/LVermGeo SH/CC BY 4.0</p>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 6.12.2026 · v54</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 6.12.2026 · v55</p>
     </div>
   </section>
 
@@ -352,6 +353,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
   .mini div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 8px;text-align:center}
   .mini strong{display:block;font-size:1.5rem;font-weight:900}
   .mini small{font-size:.7rem;color:var(--mute);font-weight:700}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px}
   .dist{display:flex;height:34px;border-radius:12px;overflow:hidden;background:var(--card)}
   .dist div{display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:800;color:#0f172a}
   .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.72rem;color:var(--mute)}
@@ -537,6 +539,7 @@ function renderStart(){ renderAttr();
   $('resumeBox').innerHTML = open ? `<button class="crow resume" data-a="resume"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l12 8-12 8z"/></svg></span><span><b>Runde fortsetzen</b><small>${esc(r.name)} · ${r.holes.filter(h => h && h.done).length} von ${r.holes.length} Löchern</small></span></button>` : '';
   const list = Object.values(COURSES).map(c => ({c, d: here && c.lat ? km(here, c) : null}));
   list.sort((a, b) => a.d != null && b.d != null ? a.d - b.d : a.c.name.localeCompare(b.c.name, 'de'));
+  $('hiSub').textContent = typeof S.hi === 'number' ? `${String(S.hi).replace('.', ',')} · für Spielvorgabe und gespieltes Handicap` : 'Noch nicht eingetragen';
   $('clubResetSub').textContent = S.clubLog.length ? `${S.clubLog.length} Schläge aus ${clubRounds().length} Runde${clubRounds().length === 1 ? '' : 'n'} gespeichert` : 'Noch keine Weiten gespeichert';
   $('bagSub').textContent = `${S.bag.length} im Bag` + (clubAvg().length ? ' · Weiten aus ' + S.clubLog.length + ' Schlägen' : '');
   $('courseLbl').textContent = here ? 'Deine Plätze · nach Entfernung' : 'Deine Plätze · alphabetisch';
@@ -571,6 +574,8 @@ $('askBtn').addEventListener('click', () => { S.askClub = !S.askClub; save(); re
 $('nameBtn').addEventListener('click', () => { openSheet('name', `<h2>Wie heißt du?</h2><p>Für die Begrüßung auf der Startseite. Der Name bleibt nur auf diesem Gerät.</p><input class="field" id="nameIn" maxlength="30" autocomplete="given-name" autocapitalize="words" value="${esc(S.name || '')}" placeholder="Vorname"/><div class="row"><button class="btn" data-a="close">Abbrechen</button><button class="btn go" id="nameOk">Speichern</button></div>`);
   setTimeout(() => { const i = $('nameIn'); if (i){ i.focus(); i.addEventListener('keydown', e => { if (e.key === 'Enter') $('nameOk').click(); }); } }, 50);
   $('nameOk').addEventListener('click', () => { S.name = $('nameIn').value.trim().slice(0, 30); save(); closeSheet(); renderStart(); }); });
+$('hiBtn').addEventListener('click', () => { openSheet('hi', `<h2>Dein Handicap-Index</h2><p>Dein offizielles Handicap (z. B. 18,4). Damit berechnet die App deine Spielvorgabe und das „gespielt wie Handicap“ nach jeder Runde.</p><input class="field" id="hiIn" inputmode="decimal" maxlength="5" placeholder="z. B. 18,4" value="${typeof S.hi === 'number' ? String(S.hi).replace('.', ',') : ''}"/><p id="hiErr" style="color:#fca5a5;margin:0;min-height:1em"></p><div class="row"><button class="btn" data-a="close">Abbrechen</button><button class="btn go" id="hiOk">Speichern</button></div>`);
+  $('hiOk').addEventListener('click', () => { const t = $('hiIn').value.trim(); if (!t){ delete S.hi; save(); closeSheet(); renderStart(); return; } const v = parseFloat(t.replace(',', '.').replace('+', '-')); if (!(v >= -10 && v <= 54)){ $('hiErr').textContent = 'Bitte einen Wert zwischen +10 und 54 eingeben.'; return; } S.hi = Math.round(v * 10) / 10; save(); closeSheet(); renderStart(); }); });
 $('tipBtn').addEventListener('click', () => { S.tipOn = S.tipOn === false; save(); renderStart(); });
 $('airBtn').addEventListener('click', () => { S.aerial = S.aerial === false; save(); renderStart(); });
 $('bagBtn').addEventListener('click', () => { sheetReturn = null; bagSheet(); });
@@ -612,7 +617,7 @@ function pickCourse(id){
 function archive(){
   const r = S.round; if (!r) return;
   const done = r.holes.filter(x => x && x.done);
-  if (done.length){ const sts = done.map(stats); S.history.push({course: r.course, agg: aggOf(sts), name: r.name, date: r.date, holes: done.length, strokes: sts.reduce((a,s) => a + s.strokes, 0), diff: sts.reduce((a,s) => a + s.diff, 0)}); }
+  if (done.length){ const sts = done.map(stats); const hc = roundHcp(r); S.history.push({course: r.course, agg: aggOf(sts), name: r.name, date: r.date, holes: done.length, strokes: sts.reduce((a,s) => a + s.strokes, 0), diff: sts.reduce((a,s) => a + s.diff, 0), ...(typeof hc.wd === 'number' ? {wd: hc.wd, est: hc.est} : {})}); }
   S.round = null; save();
 }
 let pickId = null, sel1 = 0, sel2 = 1;
@@ -1898,7 +1903,7 @@ $('holeTag').addEventListener('click', () => { const c = curCourse(), d = hdef(i
   <div class="putts" style="grid-template-columns:repeat(3,minmax(0,1fr))">${[3,4,5].map(p => `<button class="putt" data-setpar="${p}" style="${p === H().par ? 'outline:3px solid var(--go2)' : ''}">${p}</button>`).join('')}</div>${d && d.geo && !SETUP ? '<button class="btn" data-a="teeMode">Abschlag auf der Karte setzen</button>' : ''}${canSet ? '<button class="btn" data-a="resetHole">Bahn neu festlegen (Grün und Abschlag antippen)</button>' : ''}<button class="btn" data-a="close">Abbrechen</button>`); });
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { const t = b.dataset.go; if (t === 'start'){ renderStart(); show('start'); } else goHome(); }));
 $('toStats').addEventListener('click', () => { renderStats(); show('stats'); });
-$('statsBody').addEventListener('click', e => { const cb = e.target.closest('[data-cscope]'); if (cb){ S.clubScope = cb.dataset.cscope; save(); renderStats(); return; } const b = e.target.closest('[data-scope]'); if (b){ S.statScope = b.dataset.scope; save(); renderStats(); return; } const d = e.target.closest('[data-detail]'); if (d && STAT_AGG) topoSheet(d.dataset.detail, STAT_AGG); });
+$('statsBody').addEventListener('click', e => { if (e.target.closest('[data-a="rating"]')){ ratingSheet(); return; } const cb = e.target.closest('[data-cscope]'); if (cb){ S.clubScope = cb.dataset.cscope; save(); renderStats(); return; } const b = e.target.closest('[data-scope]'); if (b){ S.statScope = b.dataset.scope; save(); renderStats(); return; } const d = e.target.closest('[data-detail]'); if (d && STAT_AGG) topoSheet(d.dataset.detail, STAT_AGG); });
 $('endRound').addEventListener('click', () => openSheet('confirm', `<h2>Runde beenden?</h2><p>Die Runde wird im Verlauf gespeichert. Danach wählst du einen neuen Platz.</p>
   <button class="btn go" data-a="end">Ja, beenden</button><button class="btn" data-a="close">Abbrechen</button>`));
 
@@ -2234,6 +2239,61 @@ function clubBlock(){
   return `${S.clubLog.length ? `<span class="lbl">Deine Schlägerweiten</span><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px">${[['all', `Alle (${nR})`], ['10', 'Letzte 10'], ['1', 'Letzte Runde']].map(([k, t]) => `<button class="chip ${cs === k ? 'on' : ''}" data-cscope="${k}" style="min-height:42px;padding:6px 4px;font-size:.92rem;justify-content:center;text-align:center">${t}</button>`).join('')}</div>` : ''}
     ${ca.length ? `<div style="display:grid;grid-template-columns:72px minmax(0,1fr) 118px;gap:4px 8px;font-size:.68rem;color:var(--mute);font-weight:800;margin-bottom:2px"><span></span><span><i style="display:inline-block;width:10px;height:8px;border-radius:2px;background:#4ade80;margin-right:4px"></i>Ø &nbsp;<i style="display:inline-block;width:10px;height:8px;border-radius:2px;background:#166534;margin:0 4px 0 6px"></i>bester</span><span style="text-align:right">Ø · bester · Anzahl</span></div><div style="display:flex;flex-direction:column;gap:6px">${ca.map(x => `<div style="display:grid;grid-template-columns:72px minmax(0,1fr) 118px;align-items:center;gap:8px;font-size:.8rem"><b>${esc(x.c)}</b><div style="position:relative;height:10px;border-radius:5px;background:#334155;overflow:hidden"><i style="position:absolute;left:0;top:0;height:100%;width:${Math.round(x.max / cmax * 100)}%;background:#166534"></i><i style="position:absolute;left:0;top:0;height:100%;width:${Math.round(x.avg / cmax * 100)}%;background:#4ade80"></i></div><span style="text-align:right;white-space:nowrap"><b>${x.avg} m</b> · <span style="color:#86efac">${x.max}</span> <small style="color:var(--mute)">×${x.n}</small></span></div>`).join('')}</div><p style="font-size:.72rem;color:var(--mute);margin:6px 0 0">Ø aus den mittleren 90 % (je 5 % schwächste und stärkste Schläge zählen nicht; erst ab 20 Schlägen je Schläger wird etwas weggelassen). Bester Schlag aus allen Schlägen. Der Caddie-Tipp nutzt die letzten 20 Schläge ohne die 2 besten und 2 schwächsten.</p></div>` : ''}`;
 }
+// ---------- Rechnerisches Handicap (WHS-Methode) ----------
+const f1c = v => v.toFixed(1).replace('.', ',');
+const rateKey = r => r && r.seq ? `${r.course}|${r.seq.join(',')}|${r.teeCol || 'yellow'}` : null;
+function roundHcp(r){
+  if (!r || !r.seq) return {err: 'Für eigene Bahnen gibt es kein Course Rating.'};
+  const n = r.seq.length, done = r.holes.filter(h => h && h.done);
+  if (n !== 9 && n !== 18) return {err: 'Nur für Runden über 9 oder 18 Löcher.'};
+  if (done.length < n) return {err: `Wird nach dem letzten Loch berechnet (${done.length}/${n} gespielt).`, part: true};
+  const pars = r.holes.map(h => h.par), par = pars.reduce((a, b) => a + b, 0), rt = (S.ratings || {})[rateKey(r)];
+  const cr = rt ? rt.cr : par, slope = rt ? rt.slope : 113, hiKnown = typeof S.hi === 'number', HI = hiKnown ? S.hi : 36, hiN = n === 9 ? HI / 2 : HI;
+  const ch = Math.round(hiN * slope / 113 + (cr - par));
+  // Vorgabeschläge je Loch: ohne Hcp-Reihenfolge der Scorekarte nach Länge im Verhältnis zum Par (schwerste zuerst)
+  const base = {3: 150, 4: 340, 5: 470, 6: 560}, c = COURSES[r.course] || {}, len = (id, p) => cardLen(r.course, r.teeCol || 'yellow', id) || (c.holes && c.holes[id] && c.holes[id].len) || base[p] || 340;
+  const order = r.seq.map((id, i) => ({i, k: len(id, pars[i]) - (base[pars[i]] || 340)})).sort((a, b) => b.k - a.k).map(o => o.i), recv = Array(n).fill(Math.floor(ch / n));
+  const rest = ch - recv[0] * n; order.slice(0, rest).forEach(i => recv[i]++);
+  const ags = r.holes.reduce((t, h, i) => t + Math.min(stats(h).strokes, h.par + 2 + recv[i]), 0), gross = r.holes.reduce((t, h) => t + stats(h).strokes, 0);
+  let diff = 113 / slope * (ags - cr); if (n === 9) diff += hiKnown ? 0.52 * HI + 1.2 : diff; // 9 Löcher: + erwartetes Ergebnis der anderen 9 (WHS 2024)
+  return {wd: Math.min(54, Math.round(diff * 10) / 10), ags, gross, cr, slope, ch, par, n, est: !rt, hiKnown};
+}
+// Virtuelles Handicap: letzte 10 Runden mit Wert, Auswahl wie im WHS (bei 9–10 Runden Ø der besten 3)
+function virtualHcp(){
+  const cur = S.round ? roundHcp(S.round) : null, list = S.history.filter(x => typeof x.wd === 'number').map(x => ({wd: x.wd, date: x.date, name: x.name, est: x.est}));
+  if (cur && typeof cur.wd === 'number') list.push({wd: cur.wd, date: S.round.date, name: S.round.name, est: cur.est, now: true});
+  const last = list.slice(-10), n = last.length; if (n < 3) return {n, last};
+  const rule = {3: [1, -2], 4: [1, -1], 5: [1, 0], 6: [2, -1], 7: [2, 0], 8: [2, 0], 9: [3, 0], 10: [3, 0]}[n], best = last.map((x, i) => ({...x, i})).sort((a, b) => a.wd - b.wd).slice(0, rule[0]);
+  best.forEach(b => last[b.i].best = true);
+  return {n, last, take: rule[0], adj: rule[1], hi: Math.min(54, Math.round((best.reduce((t, b) => t + b.wd, 0) / rule[0] + rule[1]) * 10) / 10), avg: last.reduce((t, x) => t + x.wd, 0) / n};
+}
+function hcpBlock(withRound){
+  const r = S.round, h = withRound && r ? roundHcp(r) : null, v = virtualHcp();
+  let o = '<span class="lbl">Handicap</span>';
+  if (withRound){
+    if (h && typeof h.wd === 'number') o += `<div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span>Gespielt wie Handicap</span><strong style="font-size:1.7rem">${f1c(h.wd)}</strong></div>
+      <small style="color:var(--mute)">${h.gross} Schläge, für das Handicap bereinigt ${h.ags} (höchstens Netto-Doppelbogey je Loch) · Course Rating ${f1c(h.cr)} · Slope ${h.slope} · Spielvorgabe ${h.ch}${h.n === 9 ? ' · 9 Löcher, auf 18 hochgerechnet' : ''}</small>
+      ${h.est ? `<small style="color:#fde68a">Geschätzt: Course Rating und Slope dieses Platzes fehlen (gerechnet mit Par ${h.par} und Slope 113).</small>` : ''}${h.hiKnown ? '' : `<small style="color:#fde68a">Dein Handicap-Index fehlt (gerechnet mit 36) – bitte in den Einstellungen eintragen.</small>`}
+      <button class="btn" data-a="rating" style="min-height:42px">${h.est ? 'Course Rating & Slope eintragen' : 'Course Rating & Slope ändern'}</button></div>`;
+    else o += `<div class="card" style="padding:12px 14px"><small>${h ? h.err : ''}</small>${r && r.seq ? `<button class="btn" data-a="rating" style="min-height:42px;margin-top:8px">Course Rating & Slope eintragen</button>` : ''}</div>`;
+  }
+  if (v.n >= 3) o += `<div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:6px;margin-top:8px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span>Virtuelles Handicap · letzte ${v.n} Runden</span><strong style="font-size:1.7rem;color:#86efac">${f1c(v.hi)}</strong></div>
+      <small style="color:var(--mute)">Ø der besten ${v.take} von ${v.n}${v.adj ? ` ${v.adj > 0 ? '+' : '−'} ${f1c(Math.abs(v.adj))}` : ''} (WHS-Regel) · Ø aller ${v.n}: ${f1c(v.avg)}</small>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">${v.last.map(x => `<span title="${esc(x.name || '')}" style="padding:3px 8px;border-radius:999px;font-size:.78rem;font-weight:800;background:${x.best ? '#166534' : '#334155'};color:${x.best ? '#dcfce7' : '#cbd5e1'}">${x.est ? '≈' : ''}${f1c(x.wd)}${x.now ? ' ·heute' : ''}</span>`).join('')}</div>
+      <small style="color:var(--mute)">Grün = gewertet. ≈ = ohne Course Rating/Slope geschätzt. Das ist kein offizielles Handicap.</small></div>`;
+  else o += `<div class="card" style="padding:12px 14px;margin-top:8px"><small>Virtuelles Handicap ab 3 abgeschlossenen Runden (bisher ${v.n}).</small></div>`;
+  return o;
+}
+function ratingSheet(){
+  const r = S.round; if (!r || !r.seq) return; const k = rateKey(r), cur = (S.ratings || {})[k] || {}, n = r.seq.length, col = (TEECOL.find(t => t[0] === (r.teeCol || 'yellow')) || [, 'Gelb'])[1];
+  openSheet('rating', `<h2>Course Rating & Slope</h2><p>Für <b>${esc(r.name)}</b>, Abschlag ${col}, ${n} Löcher. Steht auf der Scorekarte oder der Website des Clubs (Herren/Damen beachten).${n === 9 ? ' Bei 9 Löchern die 9-Loch-Werte eintragen.' : ''}</p>
+    <label class="lbl" for="crIn">Course Rating</label><input class="field" id="crIn" inputmode="decimal" placeholder="${n === 9 ? 'z. B. 35,7' : 'z. B. 71,4'}" value="${cur.cr ? String(cur.cr).replace('.', ',') : ''}"/>
+    <label class="lbl" for="slIn">Slope</label><input class="field" id="slIn" inputmode="numeric" placeholder="z. B. 128" value="${cur.slope || ''}"/>
+    <p id="rtErr" style="color:#fca5a5;margin:0;min-height:1em"></p><div class="row"><button class="btn" data-a="close">Abbrechen</button><button class="btn go" id="rtOk">Speichern</button></div>`);
+  $('rtOk').addEventListener('click', () => { const cr = parseFloat($('crIn').value.replace(',', '.')), sl = parseInt($('slIn').value, 10), lo = n === 9 ? 25 : 55, hi = n === 9 ? 45 : 85;
+    if (!(cr >= lo && cr <= hi) || !(sl >= 55 && sl <= 155)){ $('rtErr').textContent = `Bitte prüfen: Course Rating ${lo}–${hi}, Slope 55–155.`; return; }
+    S.ratings = S.ratings || {}; S.ratings[k] = {cr, slope: sl}; save(); closeSheet(); renderStats(); });
+}
 function renderStats(){
   const r = S.round, body = $('statsBody');
   const done = r ? r.holes.filter(h => h && h.done) : [];
@@ -2242,7 +2302,7 @@ function renderStats(){
   if (scope === 'all'){ const tot = hist.reduce((a, x) => addAgg(a, x.agg), done.length ? aggOf(done.map(stats)) : {});
     $('statsSub').textContent = `Alle Runden · ${hist.length + (done.length ? 1 : 0)} Runden`;
     STAT_AGG = tot; const pc = (n, d) => d ? Math.round(n / d * 100) : 0;
-    body.innerHTML = chips + (tot.gN ? `<div class="rings"><button class="ring" data-detail="fw">${ringSvg(pc(tot.fHit, tot.fN), '#4ade80')}<small>Fairways · ${tot.fHit}/${tot.fN}</small><em>Verteilung ansehen</em></button><button class="ring" data-detail="gr">${ringSvg(pc(tot.gHit, tot.gN), '#38bdf8')}<small>Grüns in Reg. · ${tot.gHit}/${tot.gN}</small><em>Verteilung ansehen</em></button></div>` : `<div class="empty">Noch keine ausgewerteten Runden. Die Auswertung über alle Runden beginnt mit dieser Version.</div>`) + clubBlock(); return; }
+    body.innerHTML = chips + (tot.gN ? `<div class="rings"><button class="ring" data-detail="fw">${ringSvg(pc(tot.fHit, tot.fN), '#4ade80')}<small>Fairways · ${tot.fHit}/${tot.fN}</small><em>Verteilung ansehen</em></button><button class="ring" data-detail="gr">${ringSvg(pc(tot.gHit, tot.gN), '#38bdf8')}<small>Grüns in Reg. · ${tot.gHit}/${tot.gN}</small><em>Verteilung ansehen</em></button></div>` : `<div class="empty">Noch keine ausgewerteten Runden. Die Auswertung über alle Runden beginnt mit dieser Version.</div>`) + hcpBlock(false) + clubBlock(); return; }
   if (!done.length){ body.innerHTML = chips + `<div class="empty">Noch kein Loch gespielt. Nach jedem Loch füllt sich hier deine Statistik.</div>` + clubBlock(); return; }
   const sts = done.map(stats);
   const firH = sts.filter(s => s.fir !== null), fir = firH.filter(s => s.fir).length;
@@ -2263,6 +2323,7 @@ function renderStats(){
       <div><strong>${sts.reduce((a,s) => a + s.pen, 0)}</strong><small>Strafschläge</small></div>
     </div>
     ${drives.length ? `<div class="mini" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><strong>${Math.round(drives.reduce((a, b) => a + b, 0) / drives.length)} m</strong><small>Ø Abschlag (Par 4/5)</small></div><div><strong>${Math.max(...drives)} m</strong><small>Längster Abschlag</small></div></div>` : ''}
+    ${hcpBlock(true)}
     ${clubBlock()}
     <span class="lbl">Ergebnisse</span>
     <div class="dist">${groups.filter(g => g[1]).map(g => `<div style="width:${g[1] / sts.length * 100}%;background:${g[2]}">${g[1]}</div>`).join('')}</div>
