@@ -123,7 +123,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--go2);outline-of
       <button class="crow tpl" id="fileBtn"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg></span><span><b>Sicherungsdatei</b><small>Speichern oder wiederherstellen</small></span></button>
       </div>
       <p class="note" id="attrLine" style="text-align:center;opacity:.6;font-size:.68rem;margin:0">Kartendaten © OpenStreetMap-Mitwirkende (ODbL) · Gut Kaden: zusätzliche Bunker aus Luftbildern © GeoBasis-DE/LVermGeo SH/CC BY 4.0</p>
-      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 6.12.2026 · v47</p>
+      <p class="note" id="ver" style="text-align:center;opacity:.7">Version 6.12.2026 · v48</p>
     </div>
   </section>
 
@@ -1929,8 +1929,15 @@ function clubRounds(){ const ord = []; S.clubLog.forEach(e => { const i = ord.in
 function clubAvg(scope){
   const keep = scope === '1' || scope === '10' ? new Set(clubRounds().slice(scope === '1' ? -1 : -10)) : null;
   const by = {}; S.clubLog.forEach(e => { if (keep && !keep.has(e.r)) return; (by[e.c] = by[e.c] || []).push(e.d); });
-  return Object.keys(by).map(c => { const a = by[c].slice().sort((x, y) => x - y), n = a.length; const trim = n >= 5 ? a.slice(Math.floor(n * .1), n - Math.floor(n * .1)) : a;
-    return {c, n, avg: Math.round(trim.reduce((x, y) => x + y, 0) / trim.length), max: a[n - 1]}; });
+  // Durchschnitt aus den mittleren 90 % (je 5 % schwächste und stärkste Schläge zählen nicht), bester Schlag aus allen
+  return Object.keys(by).map(c => { const a = by[c].slice().sort((x, y) => x - y), n = a.length, t = Math.floor(n * 0.05), mid = a.slice(t, n - t);
+    return {c, n, avg: Math.round(mid.reduce((x, y) => x + y, 0) / mid.length), max: a[n - 1], cut: t}; });
+}
+// Caddie-Tipp: die letzten 20 Schläge des Schlägers, ohne die 2 besten und die 2 schwächsten
+function caddieAvg(c){
+  const last = S.clubLog.filter(e => e.c === c).slice(-20).map(e => e.d).sort((x, y) => x - y), n = last.length; if (!n) return null;
+  const t = n >= 7 ? 2 : n >= 5 ? 1 : 0, mid = last.slice(t, n - t);
+  return {n, avg: Math.round(mid.reduce((x, y) => x + y, 0) / mid.length)};
 }
 // Richtweiten (Meter, Carry plus Rollen) je Handicap-Gruppe, passend zur Trichterbreite
 const CLUB_REF = {
@@ -1939,7 +1946,7 @@ const CLUB_REF = {
   breit:  {'Driver':175,'Holz 3':160,'Holz 5':148,'Holz 7':140,'Hybrid 3':145,'Hybrid 4':137,'Hybrid 5':128,'Eisen 3':140,'Eisen 4':132,'Eisen 5':125,'Eisen 6':117,'Eisen 7':108,'Eisen 8':100,'Eisen 9':90,'PW':80,'GW':70,'SW':60,'LW':50}};
 // Weite eines Schlägers: ab 5 eigenen Schlägen deine Weite, ab 2 gemischt, sonst Richtwert deiner Handicap-Gruppe
 function clubVal(c){
-  const ref = (CLUB_REF[S.funnel] || CLUB_REF.normal)[c], x = clubAvg().find(z => z.c === c);
+  const ref = (CLUB_REF[S.funnel] || CLUB_REF.normal)[c], x = caddieAvg(c);
   if (x && x.n >= 5) return {d: x.avg, own: true};
   if (x && x.n >= 2 && ref) return {d: Math.round((x.avg + ref) / 2), own: true};
   return ref ? {d: ref, own: false} : null;
@@ -2139,9 +2146,9 @@ function missGraphics(a){
 // Schlägerweiten mit Auswahl: alle Runden, letzte 10, letzte Runde
 function clubBlock(){
   const cs = ['all', '10', '1'].includes(S.clubScope) ? S.clubScope : 'all', nR = clubRounds().length;
-  const ca = clubAvg(cs).sort((a, b) => ALL_CLUBS.indexOf(a.c) - ALL_CLUBS.indexOf(b.c)), cmax = Math.max(1, ...ca.map(x => x.avg));
+  const ca = clubAvg(cs).sort((a, b) => ALL_CLUBS.indexOf(a.c) - ALL_CLUBS.indexOf(b.c)), cmax = Math.max(1, ...ca.map(x => x.max));
   return `${S.clubLog.length ? `<span class="lbl">Deine Schlägerweiten</span><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px">${[['all', `Alle (${nR})`], ['10', 'Letzte 10'], ['1', 'Letzte Runde']].map(([k, t]) => `<button class="chip ${cs === k ? 'on' : ''}" data-cscope="${k}" style="min-height:42px;padding:6px 4px;font-size:.92rem;justify-content:center;text-align:center">${t}</button>`).join('')}</div>` : ''}
-    ${ca.length ? `<div style="display:flex;flex-direction:column;gap:6px">${ca.map(x => `<div style="display:grid;grid-template-columns:72px minmax(0,1fr) 64px;align-items:center;gap:8px;font-size:.8rem"><b>${esc(x.c)}</b><div style="height:10px;border-radius:5px;background:#334155;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(x.avg / cmax * 100)}%;background:#4ade80"></i></div><span style="text-align:right;white-space:nowrap"><b>${x.avg} m</b> <small style="color:var(--mute)">×${x.n}</small></span></div>`).join('')}</div>` : ''}`;
+    ${ca.length ? `<div style="display:grid;grid-template-columns:72px minmax(0,1fr) 118px;gap:4px 8px;font-size:.68rem;color:var(--mute);font-weight:800;margin-bottom:2px"><span></span><span><i style="display:inline-block;width:10px;height:8px;border-radius:2px;background:#4ade80;margin-right:4px"></i>Ø &nbsp;<i style="display:inline-block;width:10px;height:8px;border-radius:2px;background:#166534;margin:0 4px 0 6px"></i>bester</span><span style="text-align:right">Ø · bester · Anzahl</span></div><div style="display:flex;flex-direction:column;gap:6px">${ca.map(x => `<div style="display:grid;grid-template-columns:72px minmax(0,1fr) 118px;align-items:center;gap:8px;font-size:.8rem"><b>${esc(x.c)}</b><div style="position:relative;height:10px;border-radius:5px;background:#334155;overflow:hidden"><i style="position:absolute;left:0;top:0;height:100%;width:${Math.round(x.max / cmax * 100)}%;background:#166534"></i><i style="position:absolute;left:0;top:0;height:100%;width:${Math.round(x.avg / cmax * 100)}%;background:#4ade80"></i></div><span style="text-align:right;white-space:nowrap"><b>${x.avg} m</b> · <span style="color:#86efac">${x.max}</span> <small style="color:var(--mute)">×${x.n}</small></span></div>`).join('')}</div><p style="font-size:.72rem;color:var(--mute);margin:6px 0 0">Ø aus den mittleren 90 % (je 5 % schwächste und stärkste Schläge zählen nicht; erst ab 20 Schlägen je Schläger wird etwas weggelassen). Bester Schlag aus allen Schlägen. Der Caddie-Tipp nutzt die letzten 20 Schläge ohne die 2 besten und 2 schwächsten.</p></div>` : ''}`;
 }
 function renderStats(){
   const r = S.round, body = $('statsBody');
